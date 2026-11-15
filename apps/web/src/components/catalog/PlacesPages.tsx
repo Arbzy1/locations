@@ -329,6 +329,7 @@ export function PlacePage() {
           favourite={Boolean(meta?.favourite)}
           color={meta?.color ?? null}
           tags={meta?.tags ?? []}
+          mergedFrom={data.merged_from}
         />
       )}
       <div>

@@ -46,6 +46,7 @@ export default function PlaceActions({
   favourite = false,
   color = null,
   tags = [],
+  mergedFrom = 1,
 }: {
   placeKey: string;
   label: string;
@@ -53,6 +54,7 @@ export default function PlaceActions({
   favourite?: boolean;
   color?: string | null;
   tags?: string[];
+  mergedFrom?: number;
 }) {
   const navigate = useNavigate();
   const invalidate = useInvalidateLocationQueries();
@@ -91,6 +93,23 @@ export default function PlaceActions({
       ),
     ].slice(0, 5);
     void save({ tags: nextTags }, nextTags.length ? 'Tags saved.' : 'Tags cleared.');
+  };
+
+  const split = async () => {
+    setBusy(true);
+    const res = await fetch('/api/places/split', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: placeKey }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      toast.error('Could not split that place.');
+      return;
+    }
+    invalidate();
+    toast.success('Split. They count as separate places again.');
   };
 
   const deleteAll = async () => {
@@ -234,6 +253,17 @@ export default function PlaceActions({
           {hidden ? <Eye size={14} /> : <EyeOff size={14} />}
           {hidden ? 'Show again' : 'Hide'}
         </Button>
+        {mergedFrom > 1 && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            title="Count these as separate places again"
+            onClick={() => void split()}
+          >
+            Split {mergedFrom} places
+          </Button>
+        )}
         <Button
           type="button"
           variant="destructive"

@@ -7,6 +7,7 @@ import {
   lifeChapters,
   namedTrips,
   placeLabels,
+  placeMerges,
   placeCache,
   userSettings,
   visits,
@@ -23,6 +24,9 @@ import {
   journeyTrace,
   thinTrace,
   haversineM,
+  canonicalPlaceKey,
+  suggestPlaceMerges,
+  PLACE_MERGE_NEAR_M,
   makeCoordPlaceKey,
   markAggregatesStale,
   titleFromPlaceCache,
@@ -45,6 +49,141 @@ async function hiddenPlaceKeySet(db: Db, tenant: TenantId): Promise<Set<string>>
 /** Real-place keys start with `g:` (Google placeId) or `c:` (snapped position); anything else is a region. */
 export function isRealPlaceKey(key: string): boolean {
   return key.startsWith("g:") || key.startsWith("c:");
+}
+
+/** member place key -> the place the user kept. One row per member, flattened on write. */
+export async function placeMergeMap(db: Db, tenant: TenantId): Promise<Map<string, string>> {
+  const rows = await db
+    .select({ placeKey: placeMerges.placeKey, intoKey: placeMerges.intoKey })
+    .from(placeMerges)
+    .where(eq(placeMerges.tenant, tenant));
+  return new Map(rows.map((row) => [row.placeKey, row.intoKey]));
+}
+
+/** The kept place plus every member that counts as it. A region key is just itself. */
+export function keysForCanonical(key: string, intoByMember: ReadonlyMap<string, string>): string[] {
+  const canon = canonicalPlaceKey(key, intoByMember);
+  const keys = new Set<string>([key, canon]);
+  for (const member of intoByMember.keys()) {
+    if (canonicalPlaceKey(member, intoByMember) === canon) keys.add(member);
+  }
+  return [...keys];
+}
+
+/** Add up places the user merged. Position and name stay with the kept place when we have it. */
+function foldPlaceGroups(groups: PlaceGroup[], intoByMember: ReadonlyMap<string, string>): PlaceGroup[] {
+  if (!intoByMember.size) return groups;
+  const byKey = new Map<string, { group: PlaceGroup; sourceMinutes: number; sawCanonical: boolean }>();
+  for (const g of groups) {
+    const key = canonicalPlaceKey(g.key, intoByMember);
+    const prev = byKey.get(key);
+    if (!prev) {
+      byKey.set(key, { group: { ...g, key }, sourceMinutes: g.duration, sawCanonical: g.key === key });
+      continue;
+    }
+    prev.group.count += g.count;
+    prev.group.duration += g.duration;
+    if (g.first < prev.group.first) prev.group.first = g.first;
+    if (g.last > prev.group.last) prev.group.last = g.last;
+    const thisIsCanonical = g.key === key;
+    if (thisIsCanonical || (!prev.sawCanonical && g.duration > prev.sourceMinutes)) {
+      prev.group.lat = g.lat;
+      prev.group.lon = g.lon;
+      prev.group.repLat = g.repLat;
+      prev.group.repLon = g.repLon;
+      prev.group.googleName = g.googleName;
+      prev.group.semanticType = g.semanticType;
+      prev.group.region = g.region;
+      prev.sourceMinutes = g.duration;
+      if (thisIsCanonical) prev.sawCanonical = true;
+    }
+  }
+  return [...byKey.values()].map((row) => row.group);
+}
+
+const MERGE_MAX_PLACES = 12;
+
+/** Fold the given places into `into`. The name, when set, is saved on the place you keep. */
+export async function mergePlaceKeys(
+  db: Db,
+  tenant: TenantId,
+  input: { keys: string[]; into: string; label?: string },
+): Promise<{ into: string; members: string[] } | { error: string; status: 400 }> {
+  const keys = [...new Set(input.keys.map((key) => key.trim().slice(0, 200)))].filter(isRealPlaceKey);
+  const into = input.into.trim().slice(0, 200);
+  if (!isRealPlaceKey(into) || !keys.includes(into)) return { error: "Choose a place to keep", status: 400 };
+  if (keys.length < 2) return { error: "Choose at least two places", status: 400 };
+  if (keys.length > MERGE_MAX_PLACES) return { error: "Merge up to 12 places at a time", status: 400 };
+
+  const existing = await placeMergeMap(db, tenant);
+  const selected = new Set(keys);
+  const members = new Set<string>(keys.filter((key) => key !== into));
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const [member, dest] of existing) {
+      if (member === into || members.has(member)) continue;
+      if (selected.has(member) || selected.has(dest) || members.has(dest)) {
+        members.add(member);
+        grew = true;
+      }
+    }
+  }
+  members.delete(into);
+
+  const now = new Date();
+  await db.delete(placeMerges).where(and(eq(placeMerges.tenant, tenant), eq(placeMerges.placeKey, into)));
+  for (const member of members) {
+    await db
+      .insert(placeMerges)
+      .values({ tenant, placeKey: member, intoKey: into, updatedAt: now })
+      .onConflictDoUpdate({
+        target: [placeMerges.tenant, placeMerges.placeKey],
+        set: { intoKey: into, updatedAt: now },
+      });
+  }
+
+  const label = input.label?.trim().slice(0, 200);
+  if (label) await setKeptPlaceLabel(db, tenant, into, label);
+  return { into, members: [...members] };
+}
+
+/** Count a merged place as separate places again. */
+export async function splitPlaceMerge(
+  db: Db,
+  tenant: TenantId,
+  key: string,
+): Promise<{ key: string } | { error: string; status: 400 }> {
+  const placeKey = key.trim().slice(0, 200);
+  if (!isRealPlaceKey(placeKey)) return { error: "Choose a place to split", status: 400 };
+  const map = await placeMergeMap(db, tenant);
+  const canon = canonicalPlaceKey(placeKey, map);
+  await db
+    .delete(placeMerges)
+    .where(and(eq(placeMerges.tenant, tenant), or(eq(placeMerges.placeKey, canon), eq(placeMerges.intoKey, canon))));
+  return { key: canon };
+}
+
+/** Save the name on the kept place without clearing hide, favourite, colour or tags. */
+async function setKeptPlaceLabel(db: Db, tenant: TenantId, placeKey: string, label: string) {
+  const rows = await db
+    .select()
+    .from(placeLabels)
+    .where(and(eq(placeLabels.tenant, tenant), eq(placeLabels.placeKey, placeKey)))
+    .limit(1);
+  const current = rows[0];
+  const now = new Date();
+  const hidden = current?.hidden ?? false;
+  const favourite = current?.favourite ?? false;
+  const color = current?.color ?? null;
+  const tags = current?.tags ?? [];
+  await db
+    .insert(placeLabels)
+    .values({ tenant, placeKey, label, hidden, favourite, color, tags, updatedAt: now })
+    .onConflictDoUpdate({
+      target: [placeLabels.tenant, placeLabels.placeKey],
+      set: { label, hidden, favourite, color, tags, updatedAt: now },
+    });
 }
 
 type PlaceGroup = {
@@ -478,7 +617,11 @@ export async function listClusters(
   opts: { q?: string; sort?: string; limit?: number; cursor?: string },
 ) {
   const hidden = await hiddenPlaceKeySet(db, tenant);
-  const groups = (await placeGroups(db, tenant)).filter((g) => !hidden.has(g.key));
+  const merges = await placeMergeMap(db, tenant);
+  const groups = foldPlaceGroups(
+    (await placeGroups(db, tenant)).filter((g) => !hidden.has(g.key)),
+    merges,
+  ).filter((g) => !hidden.has(g.key));
   const names = await placeDisplayNames(db, tenant, groups);
 
   let list = groups.map((g) => ({
@@ -515,9 +658,10 @@ export async function listClusters(
   return { clusters: page, cursor: next };
 }
 
-/** Visits filter for a place key: a real place, or a region for older links. */
-function placeFilter(key: string) {
-  return isRealPlaceKey(key) ? eq(visits.placeKey, key) : eq(visits.cluster, key);
+/** Visits for a place: every key the user merged into it, or the region for an older link. */
+function visitFilter(key: string, keys: string[]) {
+  if (!isRealPlaceKey(key)) return eq(visits.cluster, key);
+  return keys.length === 1 ? eq(visits.placeKey, keys[0]) : inArray(visits.placeKey, keys);
 }
 
 function validTimeZoneOrNull(tz?: string | null): string | null {
@@ -554,7 +698,14 @@ function localHourInZone(iso: string, timeZone: string | null): number {
 export async function getCluster(db: Db, tenant: TenantId, key: string, tz?: string | null) {
   const placeKey = key.slice(0, 200);
   const hidden = await hiddenPlaceKeySet(db, tenant);
-  const group = (await placeGroups(db, tenant, placeKey))[0];
+  const merges = await placeMergeMap(db, tenant);
+  const keys = isRealPlaceKey(placeKey) ? keysForCanonical(placeKey, merges) : [placeKey];
+  const found = isRealPlaceKey(placeKey)
+    ? await placeGroups(db, tenant, undefined, keys)
+    : await placeGroups(db, tenant, placeKey);
+  const canon = isRealPlaceKey(placeKey) ? canonicalPlaceKey(placeKey, merges) : placeKey;
+  const folded = foldPlaceGroups(found, merges);
+  const group = folded.find((g) => g.key === canon) ?? folded[0];
   if (!group) return null;
   const names = await placeDisplayNames(db, tenant, [group]);
 
@@ -571,7 +722,7 @@ export async function getCluster(db: Db, tenant: TenantId, key: string, tz?: str
   const sample = await db
     .select({ start: visits.start, date: visits.date })
     .from(visits)
-    .where(and(eq(visits.tenant, tenant), placeFilter(placeKey)))
+    .where(and(eq(visits.tenant, tenant), visitFilter(placeKey, keys)))
     .limit(400);
   const hours = Array.from({ length: 24 }, () => 0);
   for (const v of sample) {
@@ -605,6 +756,7 @@ export async function getCluster(db: Db, tenant: TenantId, key: string, tz?: str
     timezone: resolvedTz ?? "UTC",
     hour_histogram: hours,
     corridors: related,
+    merged_from: keys.length,
   };
 }
 
@@ -615,7 +767,9 @@ export async function listClusterVisits(
   opts: { from?: string; to?: string; limit?: number; cursor?: string },
 ) {
   const placeKey = key.slice(0, 200);
-  const filters = [eq(visits.tenant, tenant), placeFilter(placeKey)];
+  const merges = isRealPlaceKey(placeKey) ? await placeMergeMap(db, tenant) : new Map<string, string>();
+  const keys = isRealPlaceKey(placeKey) ? keysForCanonical(placeKey, merges) : [placeKey];
+  const filters = [eq(visits.tenant, tenant), visitFilter(placeKey, keys)];
   if (opts.from) filters.push(gte(visits.date, opts.from));
   if (opts.to) filters.push(lte(visits.date, opts.to));
   if (opts.cursor) filters.push(sql`${visits.start} < ${opts.cursor}`);
@@ -650,14 +804,16 @@ export const PLACE_DELETE_RADIUS_M = 200;
 export async function deletePlaceData(db: Db, tenant: TenantId, key: string) {
   const placeKey = key.slice(0, 200);
   if (!isRealPlaceKey(placeKey)) return { error: "Choose a single place to delete" as const, status: 400 as const };
-  const group = (await placeGroups(db, tenant, placeKey))[0];
-  if (!group) return { error: "Place not found" as const, status: 404 as const };
+  const merges = await placeMergeMap(db, tenant);
+  const keys = keysForCanonical(placeKey, merges);
+  const groups = await placeGroups(db, tenant, undefined, keys);
+  if (!groups.length) return { error: "Place not found" as const, status: 404 as const };
   const near = (lat: number, lon: number) =>
-    haversineM(group.lat, group.lon, lat, lon) <= PLACE_DELETE_RADIUS_M;
+    groups.some((group) => haversineM(group.lat, group.lon, lat, lon) <= PLACE_DELETE_RADIUS_M);
 
   const removedVisits = await db
     .delete(visits)
-    .where(and(eq(visits.tenant, tenant), eq(visits.placeKey, placeKey)))
+    .where(and(eq(visits.tenant, tenant), inArray(visits.placeKey, keys)))
     .returning({ id: visits.id });
 
   const journeys = await db
@@ -691,7 +847,12 @@ export async function deletePlaceData(db: Db, tenant: TenantId, key: string) {
       .delete(activities)
       .where(and(eq(activities.tenant, tenant), inArray(activities.id, dropIds.slice(i, i + 500))));
   }
-  await db.delete(placeLabels).where(and(eq(placeLabels.tenant, tenant), eq(placeLabels.placeKey, placeKey)));
+  await db.delete(placeLabels).where(and(eq(placeLabels.tenant, tenant), inArray(placeLabels.placeKey, keys)));
+  await db
+    .delete(placeMerges)
+    .where(
+      and(eq(placeMerges.tenant, tenant), or(inArray(placeMerges.placeKey, keys), inArray(placeMerges.intoKey, keys))),
+    );
   await markAggregatesStale(db, tenant);
   return { visitCount: removedVisits.length, activityCount: dropIds.length, trimmedPaths };
 }
@@ -734,7 +895,7 @@ async function periodSummary(db: Db, tenant: TenantId, from: string, to: string)
   const [stays] = await db
     .select({
       visits: sql<number>`count(*)::int`,
-      places: sql<number>`count(distinct ${visits.placeKey})::int`,
+      places: sql<number>`count(distinct coalesce((select ${placeMerges.intoKey} from ${placeMerges} where ${placeMerges.tenant} = ${visits.tenant} and ${placeMerges.placeKey} = ${visits.placeKey}), ${visits.placeKey}))::int`,
     })
     .from(visits)
     .where(and(eq(visits.tenant, tenant), gte(visits.date, from), lte(visits.date, to)));
@@ -772,6 +933,7 @@ export async function getRangeInsights(db: Db, tenant: TenantId, opts: { from: s
     return { error: "Choose a period of up to 100 years" as const };
   }
   const hidden = await hiddenPlaceKeySet(db, tenant);
+  const merges = await placeMergeMap(db, tenant);
   // Hidden places are left out in SQL, so only the rows shown come back.
   const visible = [eq(visits.tenant, tenant), sql`${visits.placeKey} is not null`];
   if (hidden.size) visible.push(sql`not ${inArray(visits.placeKey, [...hidden])}`);
@@ -779,21 +941,31 @@ export async function getRangeInsights(db: Db, tenant: TenantId, opts: { from: s
   const last = sameRangeLastYear(from, to);
   const previous = await periodSummary(db, tenant, last.from, last.to);
 
+  // Group by the place the user kept, so a house split across Google place ids
+  // and 100 m cells comes back as one row with the time added together.
+  const keptKey = sql<string>`coalesce(${placeMerges.intoKey}, ${visits.placeKey})`;
+  const placeFilters = [...visible, gte(visits.date, from), lte(visits.date, to)];
+  if (hidden.size) {
+    placeFilters.push(sql`${keptKey} not in (${sql.join([...hidden].map((key) => sql`${key}`), sql`, `)})`);
+  }
   const placeRows = await db
     .select({
-      key: sql<string>`${visits.placeKey}`,
+      key: keptKey,
       minutes: sql<number>`coalesce(sum(${visits.durationMinutes}), 0)`,
       visits: sql<number>`count(*)::int`,
+      members: sql<number>`count(distinct ${visits.placeKey})::int`,
     })
     .from(visits)
-    .where(and(...visible, gte(visits.date, from), lte(visits.date, to)))
-    .groupBy(visits.placeKey)
+    .leftJoin(placeMerges, and(eq(placeMerges.tenant, visits.tenant), eq(placeMerges.placeKey, visits.placeKey)))
+    .where(and(...placeFilters))
+    .groupBy(keptKey)
     .orderBy(desc(sql`coalesce(sum(${visits.durationMinutes}), 0)`))
     .limit(8);
   const topKeys = placeRows.map((r) => r.key);
 
   // First visits: places whose earliest stay ever falls inside the period. Counted in
-  // the database; only the newest eight come back to name.
+  // the database; only the newest eight come back to name. Merged-away keys are not
+  // their own place, so they are left out of the sample.
   const firsts = db
     .select({ key: sql<string>`${visits.placeKey}`.as("key"), first: sql<string>`min(${visits.date})`.as("first") })
     .from(visits)
@@ -803,11 +975,22 @@ export async function getRangeInsights(db: Db, tenant: TenantId, opts: { from: s
     .as("firsts");
   const [newCount] = await db.select({ n: sql<number>`count(*)::int` }).from(firsts);
   const newSample = await db.select({ key: firsts.key }).from(firsts).orderBy(desc(firsts.first), firsts.key).limit(8);
-  const newKeys = newSample.map((f) => f.key);
+  const shownNew = newSample.map((f) => f.key).filter((key) => !merges.has(key));
 
-  const groups = await placeGroups(db, tenant, undefined, [...new Set([...topKeys, ...newKeys])]);
-  const names = await placeDisplayNames(db, tenant, groups);
+  const lookupKeys = [
+    ...new Set([...topKeys.flatMap((key) => keysForCanonical(key, merges)), ...shownNew]),
+  ];
+  const groups = await placeGroups(db, tenant, undefined, lookupKeys);
+  const foldedGroups = foldPlaceGroups(groups, merges);
+  const names = await placeDisplayNames(db, tenant, foldedGroups);
   const byKey = new Map(placeRows.map((r) => [r.key, r]));
+  const byPos = new Map(foldedGroups.map((g) => [g.key, g]));
+  const suggestions = suggestPlaceMerges(
+    topKeys.flatMap((key) => {
+      const g = byPos.get(key);
+      return g ? [{ key, lat: g.lat, lon: g.lon }] : [];
+    }),
+  );
 
   return {
     current,
@@ -817,12 +1000,26 @@ export async function getRangeInsights(db: Db, tenant: TenantId, opts: { from: s
       label: names.get(key) ?? key,
       minutes: Math.round(Number(byKey.get(key)?.minutes ?? 0)),
       visits: byKey.get(key)?.visits ?? 0,
+      members: Math.max(byKey.get(key)?.members ?? 1, mappedMemberCount(key, merges)),
     })),
     new_places: {
       count: newCount?.n ?? 0,
-      sample: newKeys.map((key) => ({ key, label: names.get(key) ?? key })),
+      sample: shownNew.map((key) => ({ key, label: names.get(key) ?? key })),
     },
+    merge_suggestions: suggestions.map((keys) => ({
+      keys,
+      labels: keys.map((key) => names.get(key) ?? key),
+    })),
+    merge_near_m: PLACE_MERGE_NEAR_M,
   };
+}
+
+function mappedMemberCount(canon: string, merges: ReadonlyMap<string, string>): number {
+  let n = 1;
+  for (const member of merges.keys()) {
+    if (member !== canon && canonicalPlaceKey(member, merges) === canon) n += 1;
+  }
+  return n;
 }
 
 /**

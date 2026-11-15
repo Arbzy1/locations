@@ -85,6 +85,8 @@ import {
   getExportRows,
   deletePlaceData,
   getRangeInsights,
+  mergePlaceKeys,
+  splitPlaceMerge,
   getOnThisDay,
   saveTimelineOverride,
   applyRetention,
@@ -1603,6 +1605,39 @@ app.patch("/api/places/labels", async (c) => {
     }),
   );
   return c.json(row);
+});
+
+app.post("/api/places/merge", async (c) => {
+  const blocked = blockDemo(c.get("user"));
+  if (blocked) return c.json(blocked, 403);
+  const body = (await c.req.json().catch(() => null)) as { keys?: unknown; into?: unknown; label?: unknown } | null;
+  if (!body || !Array.isArray(body.keys) || typeof body.into !== "string") {
+    return c.json({ error: "Choose at least two places" }, 400);
+  }
+  const keys = body.keys.filter((key): key is string => typeof key === "string");
+  const db = requestDb(c);
+  const tenant = c.get("tenant");
+  const result = await withTenant(db, tenant, (tx) =>
+    mergePlaceKeys(tx, tenant, {
+      keys,
+      into: body.into as string,
+      label: typeof body.label === "string" ? body.label : undefined,
+    }),
+  );
+  if ("error" in result) return c.json({ error: result.error }, result.status);
+  return c.json(result);
+});
+
+app.post("/api/places/split", async (c) => {
+  const blocked = blockDemo(c.get("user"));
+  if (blocked) return c.json(blocked, 403);
+  const body = (await c.req.json().catch(() => null)) as { key?: unknown } | null;
+  if (!body || typeof body.key !== "string") return c.json({ error: "Choose a place to split" }, 400);
+  const db = requestDb(c);
+  const tenant = c.get("tenant");
+  const result = await withTenant(db, tenant, (tx) => splitPlaceMerge(tx, tenant, body.key as string));
+  if ("error" in result) return c.json({ error: result.error }, result.status);
+  return c.json(result);
 });
 
 app.post("/api/billing/checkout", async (c) => {

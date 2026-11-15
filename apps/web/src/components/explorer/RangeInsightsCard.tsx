@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarRange } from 'lucide-react';
+import { toast } from 'sonner';
 import { Card, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { Skeleton } from '../ui/skeleton';
 import { ErrorState } from '../ui/states';
-import { useOverview, useRangeInsights } from '../../hooks/useApi';
+import { useInvalidateLocationQueries, useOverview, useRangeInsights, type RangeInsights } from '../../hooks/useApi';
 import { useUnits } from '../../lib/units';
+import { useSession } from '../../lib/auth';
 import { formatDuration, formatMilesOrKm } from '../../utils/format';
 import { placePath } from '../../lib/nav/paths';
 import { localTodayIso } from '../../lib/explorer/year-review';
@@ -23,6 +25,12 @@ function presetRange(preset: Preset, firstDay?: string, todayIso = localTodayIso
   const anchorMs = Date.parse(`${todayIso}T00:00:00Z`);
   const fromIso = new Date(anchorMs - (days - 1) * 86_400_000).toISOString().slice(0, 10);
   return { from: fromIso, to: todayIso };
+}
+
+function joinNames(labels: string[]) {
+  if (labels.length < 2) return labels[0] ?? '';
+  if (labels.length === 2) return `${labels[0]} and ${labels[1]}`;
+  return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
 }
 
 const PRESETS: { id: Preset; label: string; title: string }[] = [
@@ -63,7 +71,13 @@ function Stat({ label, value, now, before }: { label: string; value: string; now
 export default function RangeInsightsCard() {
   const { unit, timezone } = useUnits();
   const todayIso = localTodayIso(timezone);
+  const { data: session } = useSession();
+  const isDemo = (session?.user as { role?: string } | undefined)?.role === 'demo';
+  const invalidate = useInvalidateLocationQueries();
   const [preset, setPreset] = useState<Preset>('year');
+  const [selected, setSelected] = useState<string[]>([]);
+  const [mergeName, setMergeName] = useState('');
+  const [busy, setBusy] = useState(false);
   const [custom, setCustom] = useState(() => presetRange('12m', undefined, todayIso));
   const firstDay = useOverview().data?.date_range?.[0];
   const range = useMemo(
@@ -71,6 +85,60 @@ export default function RangeInsightsCard() {
     [preset, custom, firstDay, todayIso],
   );
   const { data, isLoading, isError, error, refetch } = useRangeInsights(range);
+
+  const toggle = (key: string, places: RangeInsights['top_places']) => {
+    const next = selected.includes(key) ? selected.filter((item) => item !== key) : [...selected, key];
+    setSelected(next);
+    const lead = places.filter((p) => next.includes(p.key)).sort((a, b) => b.minutes - a.minutes)[0];
+    setMergeName(lead?.label ?? '');
+  };
+
+  const merge = async (keys: string[], into: string, label: string) => {
+    const name = label.trim();
+    if (keys.length < 2 || !into || !name || busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch('/api/places/merge', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ keys, into, label: name }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        toast.error(body.error || 'Could not merge those places.');
+        return;
+      }
+      setSelected([]);
+      setMergeName('');
+      invalidate();
+      toast.success('Merged. They now count as one place.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const split = async (key: string) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch('/api/places/split', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        toast.error(body.error || 'Could not split that place.');
+        return;
+      }
+      invalidate();
+      toast.success('Split. They count as separate places again.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Card>
@@ -168,19 +236,93 @@ export default function RangeInsightsCard() {
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <div>
               <h3 className="mb-2 text-sm font-semibold text-text">Where you spent the most time</h3>
+              {!isDemo &&
+                (data.merge_suggestions ?? []).map((group) => (
+                  <form
+                    key={group.keys.join('|')}
+                    className="mb-3 flex flex-wrap items-center gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const name = new FormData(e.currentTarget).get('merge-name');
+                      void merge(group.keys, group.keys[0], typeof name === 'string' ? name : '');
+                    }}
+                  >
+                    <p className="w-full text-sm text-text-muted">
+                      {joinNames(group.labels)} are within {data.merge_near_m ?? 180} m of each other, so they may be one place.
+                    </p>
+                    <input
+                      name="merge-name"
+                      defaultValue={group.labels[0] ?? ''}
+                      maxLength={200}
+                      aria-label="Name for the merged place"
+                      title="Name for the merged place"
+                      className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-bg px-2 text-sm text-text"
+                    />
+                    <Button type="submit" size="sm" disabled={busy} title="Count these as one place">
+                      Merge
+                    </Button>
+                  </form>
+                ))}
               {data.top_places.length ? (
                 <ol className="space-y-1 text-sm">
                   {data.top_places.map((p) => (
-                    <li key={p.key} className="flex justify-between gap-2">
-                      <Link to={placePath(p.key)} title={`Open ${p.label}`} className="min-h-11 truncate text-accent hover:underline">
+                    <li key={p.key} className="flex items-center gap-2">
+                      {!isDemo && (
+                        <label className="flex h-11 w-11 shrink-0 items-center justify-center">
+                          <input
+                            type="checkbox"
+                            className="h-5 w-5"
+                            checked={selected.includes(p.key)}
+                            aria-label={`Select ${p.label}`}
+                            onChange={() => toggle(p.key, data.top_places)}
+                          />
+                        </label>
+                      )}
+                      <Link to={placePath(p.key)} title={`Open ${p.label}`} className="min-h-11 min-w-0 flex-1 truncate text-accent hover:underline">
                         {p.label}
                       </Link>
                       <span className="shrink-0 text-text-muted">{formatDuration(p.minutes)}</span>
+                      {!isDemo && (p.members ?? 0) > 1 && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          disabled={busy}
+                          title="Count these as separate places again"
+                          onClick={() => void split(p.key)}
+                        >
+                          Split
+                        </Button>
+                      )}
                     </li>
                   ))}
                 </ol>
               ) : (
                 <p className="text-sm text-text-muted">No stays in this period.</p>
+              )}
+              {!isDemo && selected.length >= 2 && (
+                <form
+                  className="mt-2 flex flex-wrap items-center gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const chosen = data.top_places
+                      .filter((p) => selected.includes(p.key))
+                      .sort((a, b) => b.minutes - a.minutes);
+                    if (chosen[0]) void merge(chosen.map((p) => p.key), chosen[0].key, mergeName);
+                  }}
+                >
+                  <input
+                    value={mergeName}
+                    maxLength={200}
+                    aria-label="Name for the merged place"
+                    title="Name for the merged place"
+                    onChange={(e) => setMergeName(e.target.value)}
+                    className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-bg px-2 text-sm text-text"
+                  />
+                  <Button type="submit" size="sm" disabled={busy || !mergeName.trim()} title="Count the selected places as one">
+                    Merge selected
+                  </Button>
+                </form>
               )}
             </div>
             <div>

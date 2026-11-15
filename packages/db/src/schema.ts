@@ -297,6 +297,24 @@ export const placeLabels = pgTable(
   (t) => [primaryKey({ columns: [t.tenant, t.placeKey] })],
 );
 
+/**
+ * A place the user has folded into another. `placeKey` counts as `intoKey` when we
+ * read. Visits stay as imported, so the same export does not split the place again.
+ */
+export const placeMerges = pgTable(
+  "place_merges",
+  {
+    tenant: text("tenant").notNull(),
+    placeKey: text("place_key").notNull(),
+    intoKey: text("into_key").notNull(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenant, t.placeKey] }),
+    index("place_merges_tenant_into_idx").on(t.tenant, t.intoKey),
+  ],
+);
+
 export const namedTrips = pgTable(
   "named_trips",
   {

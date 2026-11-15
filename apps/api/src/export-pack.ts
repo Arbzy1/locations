@@ -30,6 +30,7 @@ export type ExportAccountPayload = {
   sources: Array<{ id: string; label: string; visitCount?: number; activityCount?: number }>;
   settings: unknown;
   labels: unknown;
+  placeMerges?: unknown[];
   namedTrips?: unknown[];
   lifeChapters?: unknown[];
   timelineOverrides?: unknown[];
@@ -85,7 +86,7 @@ export function buildExportReadmeHtml(payload: ExportAccountPayload): string {
   <p>Exported at ${escapeHtml(payload.exportedAt)} for tenant ${escapeHtml(payload.tenant)}.</p>
   <h2>Contents</h2>
   <ul>
-    <li><code>account.json</code>: overview, sources, settings, place labels, named trips, life chapters, subscription summary, and job history</li>
+    <li><code>account.json</code>: overview, sources, settings, place labels, merged places, named trips, life chapters, subscription summary, and job history</li>
     <li><code>visits.jsonl</code>: one visit per line</li>
     <li><code>activities.jsonl</code>: one activity per line</li>
     <li><code>overrides.jsonl</code>: timeline notes and transport-mode fixes</li>
