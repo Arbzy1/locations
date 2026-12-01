@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, Circle, CreditCard, Mail, Upload } from 'lucide-react';
+import { CheckCircle2, Circle, CreditCard, Mail, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { authClient, useSession } from '../../lib/auth';
-import { useImportStatus, usePublicConfig } from '../../hooks/useApi';
+import { useOverview, usePublicConfig } from '../../hooks/useApi';
 import { useUnits } from '../../lib/units';
 import ImportDropZone from '../explorer/ImportDropZone';
+import TimelineExportGuide from '../explorer/TimelineExportGuide';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { EjectField } from '../ui/eject-field';
@@ -30,18 +31,16 @@ export default function GetStarted({ isDemo = false }: { isDemo?: boolean }) {
   const { entitlements } = useUnits();
   const user = session?.user as { email?: string; emailVerified?: boolean; role?: string } | undefined;
   const effectiveIsDemo = isDemo || user?.role === 'demo';
+  const isStaff = user?.role === 'admin' || user?.role === 'developer';
   const email = user?.email ?? '';
   const verified = Boolean(user?.emailVerified);
-  const { data: importStatus } = useImportStatus();
-  const hasData = (importStatus?.visitCount ?? 0) > 0;
+  const { data: overview } = useOverview();
+  const hasData = (overview?.total_visits ?? 0) > 0 || (overview?.total_activities ?? 0) > 0;
 
-  const billingRequired = Boolean(publicConfig?.billingConfigured) && !effectiveIsDemo;
-  const readOnlyGrace = Boolean(
-    (entitlements as { readOnlyGrace?: boolean } | undefined)?.readOnlyGrace,
-  );
+  const billingRequired = Boolean(publicConfig?.billingConfigured) && !effectiveIsDemo && !isStaff;
+  const readOnlyGrace = Boolean(entitlements?.readOnlyGrace);
   const planReady = !billingRequired || (Boolean(entitlements?.entitled) && !readOnlyGrace);
 
-  const [importError, setImportError] = useState('');
   const [otp, setOtp] = useState('');
   const [otpError, setOtpError] = useState('');
   const [otpStatus, setOtpStatus] = useState('');
@@ -72,7 +71,7 @@ export default function GetStarted({ isDemo = false }: { isDemo?: boolean }) {
         return;
       }
       setOtp('');
-      toast.success('Email verified. You can import your Timeline now.');
+      toast.success('Email verified.');
       await refetchSession();
     } catch {
       setOtpError('Unable to verify code right now.');
@@ -106,7 +105,7 @@ export default function GetStarted({ isDemo = false }: { isDemo?: boolean }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col items-center overflow-y-auto bg-bg px-4 py-8">
-      <div className="w-full max-w-lg space-y-5">
+      <div className="w-full max-w-2xl space-y-5">
         <div className="flex items-center gap-3">
           <div className="rounded-full bg-accent/15 p-3 text-accent">
             <Upload size={22} />
@@ -117,24 +116,17 @@ export default function GetStarted({ isDemo = false }: { isDemo?: boolean }) {
           </div>
         </div>
 
-        <ol className="space-y-3 text-sm">
-          <Step done={verified || effectiveIsDemo}>
-            Confirm your email address (check your inbox for the link or 6-digit code).
-          </Step>
-          {billingRequired && (
-            <Step done={planReady}>
-              {readOnlyGrace
-                ? 'Update your billing method in Settings so imports resume.'
-                : 'Start a monthly or yearly plan in Settings to unlock Timeline imports.'}
-            </Step>
-          )}
-          <Step done={hasData}>
-            On your phone, open Google Maps, tap your picture, then <strong>Your Timeline</strong>, the{' '}
-            <strong>⋮</strong> menu, <strong>Location and privacy settings</strong>,{' '}
-            <strong>Export Timeline data</strong>. Older exports from Google Takeout (a .zip) work too.
-          </Step>
-          <Step done={hasData}>Drop the file below. Big histories take a minute or two.</Step>
-        </ol>
+        <TimelineExportGuide />
+
+        {!effectiveIsDemo && (
+          <ul className="space-y-2 text-sm">
+            <Step done={verified}>Confirm your Locations email address.</Step>
+            {billingRequired && (
+              <Step done={planReady}>{readOnlyGrace ? 'Update your payment method.' : 'Activate your plan.'}</Step>
+            )}
+            <Step done={hasData}>Import your Timeline file.</Step>
+          </ul>
+        )}
 
         {!verified && !effectiveIsDemo && (
           <div className="space-y-3 rounded-xl border border-border bg-surface p-4">
@@ -143,7 +135,7 @@ export default function GetStarted({ isDemo = false }: { isDemo?: boolean }) {
               <span>Verify your email</span>
             </div>
             <p className="text-xs text-text-muted">
-              Enter the 6-digit verification code sent to {email || 'your email'}, or send a fresh code.
+              Open the verification link or enter the 6-digit code sent to {email || 'your email'}. Check your spam folder or send a fresh code if needed.
             </p>
             <EjectField label="Verification code" htmlFor="onboarding-otp">
               <Input
@@ -194,7 +186,7 @@ export default function GetStarted({ isDemo = false }: { isDemo?: boolean }) {
                 ? 'Your existing map stays readable during the grace period, while new Timeline imports pause until payment succeeds.'
                 : 'Choose a monthly or yearly plan in Billing Settings to import your Google Timeline.'}
             </p>
-            <Button asChild title="Open Billing Settings to subscribe">
+            <Button asChild title="Open Billing Settings">
               <Link to="/settings?section=billing">
                 {readOnlyGrace ? 'Manage billing in Settings' : 'Subscribe in Billing Settings'}
               </Link>
@@ -202,26 +194,16 @@ export default function GetStarted({ isDemo = false }: { isDemo?: boolean }) {
           </div>
         )}
 
-        {importError ? (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-          >
-            <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-            <span>{importError}</span>
-          </div>
-        ) : null}
-
         <ImportDropZone
-          disabled={effectiveIsDemo}
           disabledReason={
             effectiveIsDemo
               ? 'The demo account cannot import. Sign up to bring in your own Timeline.'
-              : undefined
+              : !verified
+                ? 'Verify your email above to choose a file.'
+                : !planReady
+                  ? 'Complete the billing step above to choose a file.'
+                  : undefined
           }
-          onError={(msg) => {
-            setImportError(msg);
-          }}
         />
 
         {hasData && (

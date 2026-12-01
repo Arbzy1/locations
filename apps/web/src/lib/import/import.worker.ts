@@ -74,9 +74,14 @@ async function handle(req: WorkerRequest): Promise<WorkerResponse> {
       // Strip a UTF-8 byte-order mark, which some exports start with.
       raw = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
     } catch {
-      throw new Error('This file is not valid JSON. Export Timeline again, or use the Takeout zip.');
+      throw new Error('This file could not be read as JSON. Choose the original .json from your phone, or download the Takeout .zip again.');
     }
-    const format = detectTimelineFormat(raw);
+    let format: ReturnType<typeof detectTimelineFormat>;
+    try {
+      format = detectTimelineFormat(raw);
+    } catch {
+      throw new Error('This JSON does not contain Timeline history. Choose the file from Export Timeline data, or a Takeout ZIP containing Location History.');
+    }
     const parsedCount = countTimelineRecords(raw);
     const parsed = parseTimelineJson(raw);
     // Trains Google labelled as driving (and similar): fixed before upload.

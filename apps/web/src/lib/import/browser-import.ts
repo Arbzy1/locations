@@ -28,6 +28,14 @@ function getWorker(): Worker {
       if (event.data.ok && event.data.res) job.resolve(event.data.res);
       else job.reject(new Error(event.data.error || 'Import worker failed'));
     };
+    worker.onerror = () => {
+      worker?.terminate();
+      worker = null;
+      for (const job of pending.values()) {
+        job.reject(new Error('Your browser stopped reading the file. Close other tabs and try again, or use a computer with more memory.'));
+      }
+      pending.clear();
+    };
   }
   return worker;
 }
@@ -35,8 +43,14 @@ function getWorker(): Worker {
 function runInWorker(req: WorkerRequest): Promise<WorkerResponse> {
   const id = ++nextId;
   return new Promise((resolve, reject) => {
+    const activeWorker = getWorker();
     pending.set(id, { resolve, reject });
-    getWorker().postMessage({ id, ...req });
+    try {
+      activeWorker.postMessage({ id, ...req });
+    } catch (err) {
+      pending.delete(id);
+      reject(err);
+    }
   });
 }
 
@@ -88,9 +102,6 @@ export type ImportPreview = {
   newDays: number;
   existingDays: number;
   overlappingSample: string[];
-  replaceWouldRemoveVisits: number;
-  mergeWouldAppendVisits: number;
-  skipOverlapWouldAppendVisits: number;
   timezoneWarning: { warn: boolean; skewedShare: number; sampleCount: number };
 };
 
@@ -103,14 +114,13 @@ export async function prepareImport(
 ): Promise<PreparedImport> {
   const parsed = (await runInWorker({ type: 'parse', file })) as ParsedExport;
   if (!parsed.visits.length && !parsed.activities.length) {
-    throw new Error('No stays or journeys found in this file. Export Timeline again, or try the Takeout zip.');
+    throw new Error('No stays or journeys were found. Check that the trips appear in Google Maps under Your Timeline, then export from that device and Google account.');
   }
   const existing = opts.sourceId
-    ? await api<{ visitCount: number; dates: string[] }>(`/api/import/existing?sourceId=${encodeURIComponent(opts.sourceId)}`)
-    : { visitCount: 0, dates: [] as string[] };
+    ? await api<{ dates: string[] }>(`/api/import/existing?sourceId=${encodeURIComponent(opts.sourceId)}`)
+    : { dates: [] as string[] };
   const incoming = [...new Set([...parsed.visits, ...parsed.activities].map((r) => r.date))].sort();
   const diff = importDayDiff(incoming, existing.dates);
-  const existSet = new Set(existing.dates);
   const basename = (p: string) => p.replace(/\\/g, '/').split('/').pop() || p;
   return {
     parsed,
@@ -127,9 +137,6 @@ export async function prepareImport(
       newDays: diff.newDays,
       existingDays: diff.existingDays,
       overlappingSample: diff.overlappingSample,
-      replaceWouldRemoveVisits: existing.visitCount,
-      mergeWouldAppendVisits: parsed.visits.length,
-      skipOverlapWouldAppendVisits: parsed.visits.filter((v) => !existSet.has(v.date)).length,
       timezoneWarning: timezoneSkewWarning(parsed.visits, opts.timezone),
     },
   };
@@ -208,7 +215,7 @@ export async function runImport(
     timezone: string | null;
     onProgress: (p: ImportProgress) => void;
   },
-): Promise<{ visitCount: number; activityCount: number; skipped: number }> {
+): Promise<{ visitCount: number; activityCount: number; skipped: number; statisticsReady: boolean }> {
   const { parsed } = prepared;
   const skip = opts.policy === 'skip-overlap' ? new Set(prepared.existingDates) : null;
   const visits = skip ? parsed.visits.filter((v) => !skip.has(v.date)) : parsed.visits;
@@ -259,8 +266,10 @@ export async function runImport(
     await api(`/api/import/${started.jobId}/cancel`, { method: 'POST' }, 1).catch(() => undefined);
     throw err;
   }
-  await rebuildAggregates({ timezone: opts.timezone, onProgress: opts.onProgress });
-  return { visitCount: visits.length, activityCount: activities.length, skipped };
+  // The Timeline is committed at this point. The shell can retry the stats refresh if it fails.
+  const statisticsReady = await rebuildAggregates({ timezone: opts.timezone, onProgress: opts.onProgress })
+    .then(() => true, () => false);
+  return { visitCount: visits.length, activityCount: activities.length, skipped, statisticsReady };
 }
 
 let rebuilding: Promise<void> | null = null;

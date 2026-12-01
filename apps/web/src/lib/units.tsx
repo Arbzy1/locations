@@ -14,7 +14,7 @@ type MeResponse = {
     mapTileLightUrl?: string | null;
     retentionYears?: number | null;
   };
-  entitlements?: { entitled: boolean; status: string; graceUntil: string | null };
+  entitlements?: { entitled: boolean; status: string; graceUntil: string | null; readOnlyGrace?: boolean };
   uploadLimitBytes?: number;
 };
 

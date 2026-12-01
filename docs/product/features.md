@@ -72,8 +72,9 @@ What the hosted app does today. Nothing here is a roadmap.
 
 ## Import
 
-- Upload Google Timeline JSON or a Takeout zip (`Timeline.json` / `Records.json`). Your browser parses the file and works out the statistics, then uploads checked batches with a live progress bar, so imports of any size work on the Workers free plan
-- Drag-drop on the empty Hotspots state and in Settings; a preview shows which zip file won, date overlap, and replace vs merge vs skip-overlap counts
+- Export instructions and troubleshooting for Android, iPhone and iPad, and older Takeout archives at `/timeline-guide`, in onboarding, and in Timeline settings
+- Upload Google Timeline JSON or a Takeout ZIP. Your browser reads the file and computes statistics, then uploads checked batches with progress updates. File and record limits depend on your plan
+- Choose or drop a file in onboarding or Timeline settings. The preview shows the file used, date range and counts. When updating a source, it also shows date overlap and explains the update choices
 - One source per Google account; label, colour, rename, re-upload, merge (optional skip overlapping days), or delete a source
 - Delete a date range (optionally per source) from Settings
 - Delete everything at a place (stays, journeys to or from it, GPS points within 200 m)
@@ -87,7 +88,7 @@ What the hosted app does today. Nothing here is a roadmap.
 ## Account
 
 - Sign up with Google (when configured) or email and password (unless signup is turned off; then `/signup` shows a closed-signup page)
-- Onboarding steps at `/onboarding` (verify, Takeout, import). Empty accounts are sent there from Hotspots.
+- Onboarding at `/onboarding` guides users through export, email verification, billing if required, and import. Empty accounts are sent there from Hotspots.
 - Import history and data-health counts under Explore
 - Verify email with a link or a 6-digit code; resend from Settings
 - Sign in with Google (when `GET /api/config` `googleAuth` is true), password, a one-time email link, or a 6-digit code
