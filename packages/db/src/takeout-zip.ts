@@ -26,6 +26,10 @@ function isLegacyMonth(name: string): boolean {
   return /semantic location history/i.test(name) && /\d{4}_[a-z]+\.json$/i.test(name);
 }
 
+function isLocationHistoryExport(name: string): boolean {
+  return /^location-history\.json$/i.test(basename(name));
+}
+
 /** All monthly files as one `{ timelineObjects }` document, so no month is skipped. */
 function mergeLegacyMonths(files: Record<string, Uint8Array>, names: string[]): string {
   const decoder = new TextDecoder();
@@ -46,6 +50,7 @@ function mergeLegacyMonths(files: Record<string, Uint8Array>, names: string[]): 
 function pickPreferred(names: string[]): string | undefined {
   return (
     names.find((n) => /timeline\.json$/i.test(n)) ??
+    names.find(isLocationHistoryExport) ??
     names.find((n) => /semantic/i.test(n) && !/settings/i.test(n)) ??
     names.find((n) => /records\.json$/i.test(n)) ??
     names.find((n) => /edits/i.test(n))
@@ -93,7 +98,7 @@ export async function extractTimelineJsonFromZip(
 
   const names = Object.keys(files);
   if (names.length === 0) {
-    throw new Error("Zip has no JSON files. Include Timeline.json or Records.json.");
+    throw new Error("This ZIP has no JSON files. Choose the ZIP that contains your Timeline data. If it contains another ZIP, open it and choose the inner archive.");
   }
   if (names.length > MAX_ZIP_ENTRIES) {
     throw new Error("Zip has too many JSON files.");
@@ -105,7 +110,7 @@ export async function extractTimelineJsonFromZip(
     throw new Error("Uncompressed zip is too large.");
   }
 
-  const hasTimeline = names.some((n) => /timeline\.json$/i.test(n));
+  const hasTimeline = names.some((n) => /timeline\.json$/i.test(n) || isLocationHistoryExport(n));
   const months = names.filter(isLegacyMonth);
   if (!hasTimeline && months.length) {
     return {
@@ -118,7 +123,7 @@ export async function extractTimelineJsonFromZip(
   const preferred = pickPreferred(names);
   if (!preferred) {
     throw new Error(
-      `Found ${listNames(names)}. Zip should include Timeline.json or Records.json.`,
+      `Found ${listNames(names)}. Zip should include Timeline.json or Records.json from Takeout, or location-history.json from your phone. Settings.json only contains preferences.`,
     );
   }
 

@@ -53,7 +53,7 @@ export default function LandingPage() {
   return (
     <AuthShell
       title="Locations"
-      subtitle="Turn a Google Takeout export into a private map journal: heatmaps, day views, trips, and UK journey costs."
+      subtitle="Turn your Google Maps Timeline into a private map journal with heatmaps, day views, trips, and UK journey costs."
     >
       <div className="flex flex-col gap-2">
         <Button
@@ -103,6 +103,9 @@ export default function LandingPage() {
       </div>
 
       <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <Button asChild variant="ghost" title="Learn how to export your Google Maps Timeline">
+          <Link to="/timeline-guide">Timeline export guide</Link>
+        </Button>
         <Button asChild variant="ghost" title="Plans and import access">
           <Link to="/pricing">Pricing</Link>
         </Button>

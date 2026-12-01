@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Loader2, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
 import type { DataSourceInfo } from "../../types";
-import { useImportStatus, useInvalidateLocationQueries, useRouteProgress, useSources } from "../../hooks/useApi";
+import { useImportStatus, useInvalidateLocationQueries, usePublicConfig, useRouteProgress, useSources } from "../../hooks/useApi";
 import { useSession } from "../../lib/auth";
+import { useUnits } from "../../lib/units";
 import { PLACE_COLOR_TOKENS, sourceTokenVar } from "../../lib/explorer/hotspots";
 import { Button } from "../ui/button";
 import { Card, CardTitle } from "../ui/card";
@@ -19,24 +21,27 @@ import {
   AlertDialogTitle,
 } from "../ui/alert-dialog";
 import ImportDropZone, { TIMEZONE_SKEW_COPY } from "../explorer/ImportDropZone";
+import TimelineExportGuide from "../explorer/TimelineExportGuide";
 
 type Props = {
-  onMessage: (msg: string) => void;
   onError: (msg: string) => void;
 };
 
-export default function SettingsTimeline({ onMessage, onError }: Props) {
+export default function SettingsTimeline({ onError }: Props) {
   const { data: session } = useSession();
+  const { data: config } = usePublicConfig();
+  const { entitlements } = useUnits();
   const { data: sources, isLoading } = useSources();
-  const [poll, setPoll] = useState(false);
-  const { data: importStatus } = useImportStatus({ poll });
+  const { data: importStatus } = useImportStatus();
   const invalidate = useInvalidateLocationQueries();
-  const user = session?.user as { role?: string } | undefined;
+  const user = session?.user as { role?: string; emailVerified?: boolean } | undefined;
   const isDemo = user?.role === "demo";
+  const isStaff = user?.role === "admin" || user?.role === "developer";
+  const verified = Boolean(user?.emailVerified);
+  const needsPlan = config?.billingConfigured && !isStaff && (!entitlements?.entitled || entitlements.readOnlyGrace);
 
   const [label, setLabel] = useState("");
   const [reuploadSourceId, setReuploadSourceId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [renameId, setRenameId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [deleteSource, setDeleteSource] = useState<DataSourceInfo | null>(null);
@@ -49,20 +54,11 @@ export default function SettingsTimeline({ onMessage, onError }: Props) {
   const [rewarmMsg, setRewarmMsg] = useState("");
 
   const latest = importStatus?.latestJob;
+  const labelInUse = !reuploadSourceId && Boolean(label.trim()) && sources?.some((source) => source.label === label.trim());
 
   useEffect(() => {
-    if (latest?.status === "ready") {
-      setPoll(false);
-      setBusy(false);
-      invalidate();
-      setLabel("");
-      setReuploadSourceId(null);
-    } else if (latest?.status === "error") {
-      setPoll(false);
-      setBusy(false);
-      onError(latest.error || "Import failed");
-    }
-  }, [latest?.status, latest?.error, latest?.id, invalidate, onError]);
+    if (latest?.status === "error") onError(latest.error || "Import failed");
+  }, [latest?.status, latest?.error, latest?.id, onError]);
 
   const onRename = async (source: DataSourceInfo) => {
     const next = renameValue.trim();
@@ -167,11 +163,9 @@ export default function SettingsTimeline({ onMessage, onError }: Props) {
     <div className="space-y-4">
       <Card>
         <CardTitle className="text-base">Add or replace Timeline</CardTitle>
-        <p className="mt-1 mb-4 text-sm leading-relaxed text-text-muted">
-          Upload Google Timeline JSON or a Takeout zip (Timeline.json / Records.json). Zip the
-          Takeout folder if you have a directory. After a drop we preview which file won and how
-          days overlap, then you choose replace, merge, or skip overlapping days.
-        </p>
+        <div className="my-4">
+          <TimelineExportGuide collapsible />
+        </div>
 
         {importStatus?.timezoneWarning?.warn && (
           <p className="mb-4 rounded-lg border border-border bg-bg/60 px-3 py-2 text-sm text-text-muted">
@@ -179,7 +173,7 @@ export default function SettingsTimeline({ onMessage, onError }: Props) {
           </p>
         )}
 
-        {(busy || latest?.status === "pending" || latest?.status === "processing") && (
+        {(latest?.status === "pending" || latest?.status === "processing") && (
           <div className="mb-4 flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-sm text-accent">
             <Loader2 size={16} className="animate-spin" />
             Importing…{" "}
@@ -191,7 +185,7 @@ export default function SettingsTimeline({ onMessage, onError }: Props) {
           </div>
         )}
 
-        {latest?.status === "ready" && !busy && (
+        {latest?.status === "ready" && (
           <div className="mb-4 rounded-lg border border-walk/40 bg-walk/10 px-3 py-2 text-sm text-walk">
             Imported {latest.visitCount ?? 0} visits, {latest.activityCount ?? 0} activities
             {latest.chosenFile ? ` from ${latest.chosenFile}` : ""}. Map views will refresh
@@ -201,32 +195,47 @@ export default function SettingsTimeline({ onMessage, onError }: Props) {
 
         <div id="timeline-upload" className="space-y-3 rounded-lg border border-border bg-bg/50 p-4">
           <div className="text-sm font-medium text-text">
-            {reuploadSourceId ? `Replace data: ${label}` : "Add or update Timeline"}
+            {reuploadSourceId ? `Update ${label}` : "Add a Timeline source"}
           </div>
           {!reuploadSourceId && (
             <div>
-              <EjectField label="Label (Google account name)" htmlFor="src-label">
+              <EjectField label="Source label (optional)" htmlFor="src-label">
                 <Input
                   id="src-label"
                   value={label}
+                  maxLength={80}
                   onChange={(e) => setLabel(e.target.value)}
                   title="Label for this Google account / Timeline source"
                 />
               </EjectField>
+              <p className="mt-2 text-xs text-text-muted">Give each account or device a distinct label. To update an existing source, choose Re-upload beside it below.</p>
             </div>
           )}
           <ImportDropZone
+            key={reuploadSourceId}
             sourceId={reuploadSourceId}
             label={label}
-            disabled={isDemo || busy}
-            disabledReason={isDemo ? "Demo accounts cannot import Timeline data." : undefined}
-            onStarted={() => {
-              setPoll(true);
-              setBusy(true);
-              onMessage("");
+            disabledReason={
+              isDemo ? "Demo accounts cannot import Timeline data." : !verified
+                ? "Verify your email to choose a file." : needsPlan
+                  ? "An active plan is required to import Timeline data."
+                  : labelInUse ? "This label belongs to an existing source. Choose Re-upload for that source or use a different label." : undefined
+            }
+            onCompleted={() => {
+              setLabel("");
+              setReuploadSourceId(null);
             }}
-            onError={(msg) => onError(msg)}
           />
+          {!isDemo && !verified && (
+            <Button asChild variant="outline" title="Open onboarding to verify your email">
+              <Link to="/onboarding">Verify email</Link>
+            </Button>
+          )}
+          {!isDemo && verified && needsPlan && (
+            <Button asChild variant="outline" title="Manage your plan in Billing Settings">
+              <Link to="/settings?section=billing">Open Billing Settings</Link>
+            </Button>
+          )}
           {reuploadSourceId && (
             <Button
               type="button"
@@ -324,7 +333,7 @@ export default function SettingsTimeline({ onMessage, onError }: Props) {
                       type="button"
                       variant="outline"
                       size="sm"
-                      title="Re-upload Timeline JSON to replace this source"
+                      title="Choose a new Timeline file for this source"
                       onClick={() => beginReupload(source)}
                     >
                       <RefreshCw size={12} />

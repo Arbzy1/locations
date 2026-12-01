@@ -42,6 +42,15 @@ describe("extractTimelineJsonFromZip", () => {
     expect(result.text).toContain("2024-02-01");
   });
 
+  it("recognises a compressed phone export named location-history.json", async () => {
+    const text = JSON.stringify({ semanticSegments: [] });
+    const zipped = zipSync({ "Downloads/location-history.json": new TextEncoder().encode(text) });
+    await expect(extractTimelineJsonFromZip(zipped)).resolves.toMatchObject({
+      chosenPath: "Downloads/location-history.json",
+      text,
+    });
+  });
+
   it("explains a Settings-only zip", async () => {
     const zipped = zipSync({
       "Takeout/Location History/Settings.json": new TextEncoder().encode(

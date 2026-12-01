@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '../../lib/utils';
 import { hoverSpring } from '../../lib/motion';
 import { Button } from '../ui/button';
-import { AlertDialog, AlertDialogContent } from '../ui/alert-dialog';
+import { AlertDialog, AlertDialogContent, AlertDialogDescription } from '../ui/alert-dialog';
 import { useInvalidateLocationQueries } from '../../hooks/useApi';
 import { useUnits } from '../../lib/units';
 import {
@@ -26,50 +26,47 @@ export const TIMEZONE_SKEW_COPY =
 export default function ImportDropZone({
   sourceId,
   label,
-  disabled,
   disabledReason,
-  onStarted,
-  onError,
+  onCompleted,
 }: {
   sourceId?: string | null;
   label?: string;
-  disabled?: boolean;
   disabledReason?: string;
-  onStarted?: () => void;
-  onError?: (message: string) => void;
+  onCompleted?: () => void;
 }) {
   const reduce = useReducedMotion();
   const { uploadLimitBytes, timezone } = useUnits();
   const invalidate = useInvalidateLocationQueries();
   const fileRef = useRef<HTMLInputElement>(null);
+  const chooseRef = useRef<HTMLButtonElement>(null);
+  const previewTitleRef = useRef<HTMLHeadingElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [prepared, setPrepared] = useState<PreparedImport | null>(null);
+  const [fileName, setFileName] = useState('');
+  const [error, setError] = useState('');
   const preview: ImportPreview | null = prepared?.preview ?? null;
   const [progress, setProgress] = useState<ImportProgress | null>(null);
-
-  const fail = (message: string) => {
-    onError?.(message);
-    setBusy(false);
-  };
+  const disabled = Boolean(disabledReason);
 
   const runPreview = async (next: File) => {
-    if (disabled) return;
+    if (disabled || busy || prepared) return;
     if (uploadLimitBytes && next.size > uploadLimitBytes) {
-      onError?.(
-        `${next.name} is ${formatMb(next.size)}; your plan accepts up to ${formatMb(uploadLimitBytes)}. ` +
-          'Export Location History only (not the whole Takeout), or zip the JSON.',
+      setError(
+        `This file is ${formatMb(next.size)}. Your plan accepts up to ${formatMb(uploadLimitBytes)}. ` +
+          'Try a ZIP containing only your Timeline JSON, or download a Takeout archive with only Location History.',
       );
       return;
     }
     setBusy(true);
-    onError?.('');
+    setFileName(next.name);
+    setError('');
     setProgress({ stage: 'Reading your file', done: 0, total: 0 });
     try {
       // Parsed on this device: the server's free plan cannot afford the CPU.
       setPrepared(await prepareImport(next, { sourceId, timezone }));
     } catch (err) {
-      fail(err instanceof Error ? err.message : String(err));
+      setError(err instanceof Error ? err.message : String(err));
       setPrepared(null);
     } finally {
       setBusy(false);
@@ -78,34 +75,45 @@ export default function ImportDropZone({
   };
 
   const confirm = async (policy: 'replace' | 'merge' | 'skip-overlap') => {
-    if (!prepared) return;
+    if (!prepared || busy || disabled) return;
     setBusy(true);
-    onError?.('');
+    setError('');
     try {
-      onStarted?.();
       const result = await runImport(prepared, { policy, sourceId, label, timezone, onProgress: setProgress });
-      if (result.skipped > 0) {
+      if (!result.statisticsReady) {
+        toast.message('Timeline imported. Statistics will retry updating automatically.');
+      } else if (result.skipped > 0) {
         toast.message(
           `Imported. ${result.skipped.toLocaleString()} ${result.skipped === 1 ? 'record was' : 'records were'} left out because the data in the file was malformed.`,
         );
+      } else {
+        toast.success('Timeline imported.');
       }
       setPrepared(null);
-      if (fileRef.current) fileRef.current.value = '';
-      invalidate();
+      onCompleted?.();
     } catch (err) {
-      fail(
-        `${(err instanceof Error ? err.message : String(err)).replace(/\.$/, '')}. Nothing was changed. You can start the import again.`,
-      );
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
+      invalidate();
       setBusy(false);
       setProgress(null);
     }
   };
 
+  const cancelPreview = () => {
+    setError('');
+    setPrepared(null);
+  };
+
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     setDragOver(false);
-    const next = e.dataTransfer.files?.[0];
+    if (disabled || busy || prepared) return;
+    if (e.dataTransfer.files.length > 1) {
+      setError('Choose or drop one Timeline file at a time.');
+      return;
+    }
+    const next = e.dataTransfer.files[0];
     if (next) void runPreview(next);
   };
 
@@ -114,7 +122,7 @@ export default function ImportDropZone({
       <motion.div
         onDragOver={(e) => {
           e.preventDefault();
-          if (!disabled) setDragOver(true);
+          if (!disabled && !busy && !prepared) setDragOver(true);
         }}
         onDragLeave={() => setDragOver(false)}
         onDrop={onDrop}
@@ -130,11 +138,13 @@ export default function ImportDropZone({
           disabled && 'opacity-60',
         )}
       >
+        <h3 className="mb-1 font-display text-base font-semibold text-text">Upload your Timeline file</h3>
         <p className="mb-3 text-sm text-text-muted">
-          Drop a Timeline JSON or Takeout zip here, or choose a file. Zip the Takeout folder if you
-          have a directory of files.{uploadLimitBytes ? ` Up to ${formatMb(uploadLimitBytes)}.` : ''}
+          Choose or drop a Timeline .json file or a Takeout .zip. Check the date range and counts in the preview before confirming.
+          {uploadLimitBytes ? ` File limit ${formatMb(uploadLimitBytes)}.` : ''}
         </p>
         {disabledReason && <p className="mb-3 text-sm text-text-muted">{disabledReason}</p>}
+        {!preview && error && <p role="alert" className="mb-3 text-sm text-destructive">{error}</p>}
         {!preview && progress && (
           <div className="mt-3 space-y-1" aria-live="polite">
             <div className="flex justify-between text-xs text-text-muted">
@@ -161,13 +171,15 @@ export default function ImportDropZone({
             accept=".json,.zip,application/json,application/zip"
             title="Choose a Google Timeline JSON or Takeout zip"
             disabled={disabled || busy}
+            hidden
             onChange={(e) => {
               const next = e.target.files?.[0];
+              e.target.value = '';
               if (next) void runPreview(next);
             }}
-            className="sr-only"
           />
           <Button
+            ref={chooseRef}
             type="button"
             variant="outline"
             disabled={disabled || busy}
@@ -180,36 +192,49 @@ export default function ImportDropZone({
         </div>
       </motion.div>
 
-      <AlertDialog open={Boolean(preview)} onOpenChange={(open) => !open && !busy && setPrepared(null)}>
-        <AlertDialogContent title="Import preview">
-          <h2 className="text-lg font-semibold">What this import would change</h2>
+      <AlertDialog open={Boolean(preview)} onOpenChange={(open) => !open && !busy && cancelPreview()}>
+        <AlertDialogContent
+          title="Import preview"
+          className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            previewTitleRef.current?.focus();
+          }}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            chooseRef.current?.focus();
+          }}
+        >
+          <h2 ref={previewTitleRef} tabIndex={-1} className="text-lg font-semibold">What this import would change</h2>
+          <AlertDialogDescription>
+            Check that the dates match the history you want. If dates are missing, cancel and check the export guide.
+          </AlertDialogDescription>
           {preview && (
             <div className="mt-3 space-y-2 text-sm text-text">
-              <p>
-                File used: {preview.chosenPath || 'JSON upload'} ({preview.format})
-              </p>
+              <p className="wrap-anywhere">File used: {preview.chosenPath || fileName}</p>
               {preview.candidates.length > 1 && (
-                <p className="text-text-muted">Also found: {preview.candidates.slice(0, 8).join(', ')}</p>
+                <p className="wrap-anywhere text-text-muted">Also found: {preview.candidates.slice(0, 8).join(', ')}</p>
               )}
               <p>
-                {preview.visitCount} visits, {preview.activityCount} journeys
+                {preview.visitCount.toLocaleString()} visits, {preview.activityCount.toLocaleString()} journeys
                 {preview.dateMin && preview.dateMax ? ` (${preview.dateMin} to ${preview.dateMax})` : ''}
               </p>
-              <p>
-                {preview.newDays} new days, {preview.overlappingDays} overlapping,{' '}
-                {preview.existingDays} already stored
-              </p>
+              {sourceId && (
+                <p>{preview.newDays} new days, {preview.overlappingDays} overlapping, {preview.existingDays} already stored</p>
+              )}
               {preview.overlappingDays > 0 && preview.overlappingSample.length > 0 && (
                 <p className="text-xs text-text-muted">
                   Overlapping sample: {preview.overlappingSample.slice(0, 5).join(', ')}
                   {preview.overlappingDays > 5 ? ` (+${preview.overlappingDays - 5} more)` : ''}
                 </p>
               )}
-              <p className="text-text-muted">
-                Replace would remove {preview.replaceWouldRemoveVisits} existing visits. Merge would
-                append {preview.mergeWouldAppendVisits}. Skip overlap would add{' '}
-                {preview.skipOverlapWouldAppendVisits}.
-              </p>
+              {sourceId && (
+                <ul className="list-disc space-y-1 pl-5 text-text-muted">
+                  <li><strong>Replace source</strong> removes the source’s existing visits and journeys, including dates missing from this file.</li>
+                  <li><strong>Merge</strong> adds the whole file and can duplicate trips on overlapping days.</li>
+                  <li><strong>Skip overlapping days</strong> adds only dates that are new to this source.</li>
+                </ul>
+              )}
               {preview.timezoneWarning.warn && (
                 <p className="rounded-lg border border-border bg-bg/60 px-3 py-2 text-text-muted">
                   {TIMEZONE_SKEW_COPY}
@@ -217,6 +242,7 @@ export default function ImportDropZone({
               )}
             </div>
           )}
+          {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
           {progress && (
             <div className="mt-3 space-y-1" aria-live="polite">
               <div className="flex justify-between text-xs text-text-muted">
@@ -242,36 +268,40 @@ export default function ImportDropZone({
               variant="outline"
               title="Cancel this import"
               disabled={busy}
-              onClick={() => setPrepared(null)}
+              onClick={cancelPreview}
             >
               Cancel
             </Button>
+            {sourceId && (
+              <>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  title="Replace this source with the file"
+                  disabled={busy || disabled}
+                  onClick={() => void confirm('replace')}
+                >
+                  Replace source
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  title="Append all rows from the file"
+                  disabled={busy || disabled}
+                  onClick={() => void confirm('merge')}
+                >
+                  Merge
+                </Button>
+              </>
+            )}
             <Button
               type="button"
-              variant="outline"
-              title="Replace this source with the file"
-              disabled={busy}
-              onClick={() => void confirm('replace')}
-            >
-              Replace source
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              title="Append all rows from the file"
-              disabled={busy}
-              onClick={() => void confirm('merge')}
-            >
-              Merge
-            </Button>
-            <Button
-              type="button"
-              title="Append only days that are not already stored"
-              disabled={busy}
-              onClick={() => void confirm('skip-overlap')}
+              title={sourceId ? 'Add only dates that are new to this source' : 'Import this Timeline file'}
+              disabled={busy || disabled || Boolean(sourceId && preview?.newDays === 0)}
+              onClick={() => void confirm(sourceId ? 'skip-overlap' : 'merge')}
             >
               {busy ? <Loader2 size={16} className="animate-spin" /> : null}
-              Merge, skip overlapping days
+              {sourceId ? 'Skip overlapping days' : 'Import Timeline'}
             </Button>
           </div>
         </AlertDialogContent>
