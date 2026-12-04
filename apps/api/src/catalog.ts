@@ -1,3 +1,4 @@
+import { cleanGoogleName } from "./place-name";
 import {
   activities,
   analyticsCache,
@@ -282,7 +283,7 @@ async function placeDisplayNames(db: Db, tenant: TenantId, groups: PlaceGroup[])
     names.set(
       g.key,
       labelByKey.get(g.key) ||
-        g.googleName ||
+        cleanGoogleName(g.googleName) ||
         geocoded ||
         semantic ||
         `Near ${g.lat.toFixed(3)}, ${g.lon.toFixed(3)}`,
@@ -418,7 +419,7 @@ async function labelsForClusterRefs(
       const titled = cacheHit ? titleFromPlaceCache(lat, lon, cacheHit).name : "";
       const topLabel = r.topPlaceKey ? topNames.get(r.topPlaceKey) : undefined;
       const cleanTop = topLabel && !topLabel.startsWith("Near ") ? topLabel : "";
-      const resolved = settlement || cleanTop || r.googleName || titled;
+      const resolved = settlement || cleanTop || cleanGoogleName(r.googleName) || titled;
       if (resolved) names.set(r.cluster, resolved);
     }
   }

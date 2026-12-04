@@ -545,7 +545,7 @@ export default function DayView({ initialDate }: Props) {
           )}
 
           <div className="mt-3">
-            <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-text-muted">Journey lines</div>
+            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-text-muted">Journey lines</div>
             <div className="grid grid-cols-4 gap-1 rounded-lg bg-bg p-1" role="radiogroup" aria-label="Journey lines">
               {LINE_VARIANTS.map((v) => (
                 <Button

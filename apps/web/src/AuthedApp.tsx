@@ -14,6 +14,7 @@ import { UnitsProvider, useUnits } from './lib/units';
 import { MODE_DETECTOR_VERSION } from '@locations/db/rail';
 import { toast } from 'sonner';
 import { useTheme } from './lib/theme';
+import { openStorageChoices } from './lib/preference-storage';
 import { loadNavExpanded, saveNavExpanded } from './lib/nav/nav-memory';
 import { interactiveMotion, reducedInteractiveMotion } from './lib/motion';
 import { cn } from './lib/utils';
@@ -551,6 +552,12 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
               </Button>
             )}
             {signOutButton}
+            {navExpanded && (
+              <div className="flex flex-wrap gap-x-2 px-3 text-xs">
+                <Link to="/impressum" className="inline-flex min-h-11 items-center text-text-muted hover:text-text" title="Read legal policies and operator details">Legal</Link>
+                <button type="button" onClick={openStorageChoices} className="inline-flex min-h-11 items-center text-text-muted hover:text-text" title="Change optional browser storage choices">Storage choices</button>
+              </div>
+            )}
           </div>
         </motion.aside>
 
@@ -644,7 +651,6 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
               </button>
               <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
                 <SheetContent side="bottom" title="More" className="safe-pb">
-                  <h2 className="mb-2 text-sm font-semibold text-text">More</h2>
                   <div className="flex flex-col gap-1">
                   <div className="flex items-center justify-between gap-2 px-1">
                     <span className="text-xs text-text-muted">Theme</span>
@@ -658,7 +664,7 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
                     title="Open colour moods in Settings"
                   >
                     <Link to="/settings?section=display" onClick={() => setMoreOpen(false)}>
-                      {moodName}
+                      <span className="text-text-muted">Colour mood:</span> {moodName}
                     </Link>
                   </Button>
                   <div className="max-h-48 overflow-y-auto">
@@ -702,6 +708,23 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
                     <LogOut size={16} />
                     Sign out
                   </Button>
+                  <div className="flex gap-1 border-t border-border pt-1">
+                    <Button asChild variant="ghost" size="sm" title="Read legal policies and operator details">
+                      <Link to="/impressum" onClick={() => setMoreOpen(false)}>Legal</Link>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      title="Change optional browser storage choices"
+                      onClick={() => {
+                        setMoreOpen(false);
+                        openStorageChoices();
+                      }}
+                    >
+                      Storage choices
+                    </Button>
+                  </div>
                 </div>
                 </SheetContent>
               </Sheet>
@@ -744,6 +767,7 @@ export default function AuthedApp() {
         <Route path="/journey-cost" element={content} />
         <Route path="/journey-cost/:section" element={content} />
         <Route path="/settings" element={content} />
+        <Route path="/discover" element={content} />
         <Route path="/places" element={content} />
         <Route path="/places/:key" element={content} />
         <Route path="/corridors/:a/:b" element={content} />

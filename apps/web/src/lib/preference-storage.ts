@@ -33,3 +33,11 @@ export function setStorageChoice(allow: boolean): void {
     }
   } catch { /* Choices still work for this page through memory. */ }
 }
+
+/** Window event that opens the storage choices panel. */
+export const STORAGE_CHOICES_EVENT = 'locations:storage-choices';
+
+/** Open the storage choices panel from anywhere (legal footer, More menu, Settings). */
+export function openStorageChoices(): void {
+  window.dispatchEvent(new Event(STORAGE_CHOICES_EVENT));
+}
