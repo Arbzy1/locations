@@ -86,6 +86,7 @@ import {
   deletePlaceData,
   getRangeInsights,
   getAreaPoints,
+  getTripDaySummaries,
   mergePlaceKeys,
   splitPlaceMerge,
   getOnThisDay,
@@ -1121,6 +1122,19 @@ app.get("/api/areas/points", async (c) => {
   const db = requestDb(c);
   const tenant = c.get("tenant");
   return c.json(await withTenant(db, tenant, (tx) => getAreaPoints(tx, tenant)));
+});
+
+app.get("/api/trips/summary", async (c) => {
+  const db = requestDb(c);
+  const tenant = c.get("tenant");
+  const result = await withTenant(db, tenant, (tx) =>
+    getTripDaySummaries(tx, tenant, {
+      from: (c.req.query("from") ?? "").trim(),
+      to: (c.req.query("to") ?? "").trim(),
+    }),
+  );
+  if (isErrorResult(result)) return c.json(result, 400);
+  return c.json(result);
 });
 
 app.get("/api/insights/range", async (c) => {

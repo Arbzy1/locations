@@ -1684,3 +1684,83 @@ export async function getAreaPoints(db: Db, tenant: TenantId) {
     points: rows.map((r) => [Number(r.lat), Number(r.lon), r.visits, r.days, Math.round(Number(r.minutes)), r.first] as const),
   };
 }
+
+/** Longest span the trip summaries cover in one call (a page of trips, not all history). */
+export const TRIP_SUMMARY_MAX_DAYS = 800;
+
+/**
+ * Per-day facts for labelling trips when places have no names: miles by mode, the
+ * longest journey, how many places were visited, and whether any stay was at home.
+ * A few grouped queries over the range, so it stays cheap on the free plan.
+ */
+export async function getTripDaySummaries(db: Db, tenant: TenantId, opts: { from: string; to: string }) {
+  const { from, to } = opts;
+  if (!ISO_DAY.test(from) || !ISO_DAY.test(to) || from > to) {
+    return { error: "from and to must be YYYY-MM-DD with from <= to" as const };
+  }
+  if (to > addDays(from, TRIP_SUMMARY_MAX_DAYS - 1)) {
+    return { error: "Choose a period of up to 800 days" as const };
+  }
+  const isHome = sql`${visits.semanticType} ilike '%home%'`;
+  // Older exports tag only some stays at home as Home, so any stay at a place that
+  // was ever tagged Home counts too.
+  const homeKeys = (
+    await db
+      .selectDistinct({ key: visits.placeKey })
+      .from(visits)
+      .where(and(eq(visits.tenant, tenant), isHome, sql`${visits.placeKey} is not null`))
+      .limit(50)
+  ).map((r) => r.key as string);
+  const atHome = homeKeys.length
+    ? sql`(${isHome} or ${inArray(visits.placeKey, homeKeys)})`
+    : isHome;
+  const modeRows = await db
+    .select({
+      date: activities.date,
+      mode: activities.mode,
+      meters: sql<number>`coalesce(sum(${activities.distanceMeters}), 0)`,
+      longest: sql<number>`coalesce(max(${activities.distanceMeters}), 0)`,
+    })
+    .from(activities)
+    .where(and(eq(activities.tenant, tenant), gte(activities.date, from), lte(activities.date, to)))
+    .groupBy(activities.date, activities.mode);
+  const visitRows = await db
+    .select({
+      date: visits.date,
+      places: sql<number>`count(distinct ${visits.placeKey})::int`,
+      home: sql<boolean>`bool_or(${atHome})`,
+    })
+    .from(visits)
+    .where(and(eq(visits.tenant, tenant), gte(visits.date, from), lte(visits.date, to)))
+    .groupBy(visits.date);
+  // Without any home stay on record, "away from home" would be wrong on every day.
+  const knowsHome = homeKeys.length > 0;
+
+  const byDate = new Map<
+    string,
+    { date: string; home: boolean; places: number; mode_miles: Record<string, number>; longest: { mode: string; miles: number } | null }
+  >();
+  const day = (date: string) => {
+    let row = byDate.get(date);
+    if (!row) {
+      row = { date, home: false, places: 0, mode_miles: {}, longest: null };
+      byDate.set(date, row);
+    }
+    return row;
+  };
+  for (const v of visitRows) {
+    const row = day(v.date);
+    row.home = Boolean(v.home);
+    row.places = v.places;
+  }
+  for (const m of modeRows) {
+    const row = day(m.date);
+    row.mode_miles[m.mode] = Math.round(Number(m.meters) * METERS_TO_MILES * 10) / 10;
+    const longest = Math.round(Number(m.longest) * METERS_TO_MILES * 10) / 10;
+    if (!row.longest || longest > row.longest.miles) row.longest = { mode: m.mode, miles: longest };
+  }
+  return {
+    knows_home: knowsHome,
+    days: [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)),
+  };
+}
