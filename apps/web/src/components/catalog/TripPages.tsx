@@ -117,7 +117,7 @@ export function TripStoryPage() {
   );
 }
 
-/** Area names for a trip row, without the raw "51.5°N 0.5°W" grid codes. */
+/** Area names for a trip row, without the raw "12.3°N 4.5°W" grid codes. */
 function readableAreas(clusters: readonly string[]): string {
   const names = [...new Set(clusters.filter((c) => c && !/°\s*[NS]/.test(c)))];
   return names.slice(0, 3).join(', ');
