@@ -14,6 +14,7 @@ export type ExploreLink = { to: string; label: string; title: string; group: str
 
 export const EXPLORE_LINKS: ExploreLink[] = [
   { group: "Places", to: "/places", label: "Place directory", title: "Browse named places" },
+  { group: "Places", to: "/visited", label: "Where you've been", title: "Countries, cities, counties and London boroughs" },
   { group: "Places", to: "/areas", label: "Areas", title: "Places grouped by settlement" },
   { group: "Places", to: "/coverage", label: "Coverage map", title: "Where imported history exists" },
   { group: "Places", to: "/compare", label: "Compare days", title: "Compare two dates" },
@@ -42,6 +43,7 @@ const CATALOG_EXACT = new Set([
   "/discover",
   "/places",
   "/areas",
+  "/visited",
   "/coverage",
   "/compare",
   "/replay",

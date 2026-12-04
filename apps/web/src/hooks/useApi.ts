@@ -950,6 +950,31 @@ export function useHotspotDays(point: { lat: number; lon: number } | null, radiu
   });
 }
 
+/** Visit points on a ~100 m grid, for the Where you've been page. */
+export function useAreaPoints() {
+  const tenantKey = useTenantKey();
+  return useQuery<{ points: import('../lib/explorer/area-stats').AreaPoint[] }>({
+    queryKey: ['area-points', tenantKey],
+    queryFn: () => fetchJson('/api/areas/points'),
+    staleTime: Infinity,
+    enabled: tenantKey !== 'anon',
+  });
+}
+
+/** Boundary files shipped in public/geo; they never change between deploys. */
+export function useGeoFile<T>(name: string) {
+  return useQuery<T>({
+    queryKey: ['geo', name],
+    queryFn: async () => {
+      const res = await fetch(`/geo/${name}`);
+      if (!res.ok) throw new Error(`Could not load ${name}`);
+      return res.json() as Promise<T>;
+    },
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+}
+
 export type TripSummary = { knows_home: boolean; days: import('../lib/explorer/trip-story').TripDayFacts[] };
 
 /** Per-day facts used to say what happened on a trip; disabled until a range is known. */

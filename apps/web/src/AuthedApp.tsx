@@ -774,6 +774,7 @@ export default function AuthedApp() {
         <Route path="/places/:key" element={content} />
         <Route path="/corridors/:a/:b" element={content} />
         <Route path="/areas" element={content} />
+        <Route path="/visited" element={content} />
         <Route path="/areas/:settlement" element={content} />
         <Route path="/coverage" element={content} />
         <Route path="/compare" element={content} />

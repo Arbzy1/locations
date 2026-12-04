@@ -12,6 +12,7 @@ import { DiscoverPage } from './DiscoverPage';
 
 const AdminShell = lazy(() => import('../admin/AdminShell'));
 const GlobeView = lazy(() => import('./GlobeView'));
+const VisitedPage = lazy(() => import('./VisitedPage').then((m) => ({ default: m.VisitedPage })));
 const YearReviewView = lazy(() => import('../explorer/YearReviewView'));
 
 function PageFallback() {
@@ -35,6 +36,13 @@ export default function CatalogRouter() {
   if (pathname.startsWith('/corridors/')) return <CorridorPage />;
   if (pathname === '/coverage') return <CoveragePage />;
   if (pathname === '/areas') return <AreasIndex />;
+  if (pathname === '/visited') {
+    return (
+      <LazyPage>
+        <VisitedPage />
+      </LazyPage>
+    );
+  }
   if (pathname.startsWith('/areas/')) return <AreaPage />;
   if (pathname === '/compare') return <ComparePage />;
   if (pathname === '/replay') return <ReplayPage />;

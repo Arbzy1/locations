@@ -1657,6 +1657,34 @@ export async function staffTenantStats(db: Db, tenant: TenantId) {
   };
 }
 
+/**
+ * Every visit folded onto a ~100 m grid: [lat, lon, visits, days, minutes, first date].
+ * The browser matches these against boundary files to count countries, counties and
+ * boroughs, so the server only runs one grouped query. Hidden places are left out.
+ */
+export async function getAreaPoints(db: Db, tenant: TenantId) {
+  const hidden = await hiddenPlaceKeySet(db, tenant);
+  const where = [eq(visits.tenant, tenant)];
+  if (hidden.size) where.push(sql`(${visits.placeKey} is null or not ${inArray(visits.placeKey, [...hidden])})`);
+  const lat = sql<number>`round(${visits.lat}::numeric, 3)::float8`;
+  const lon = sql<number>`round(${visits.lon}::numeric, 3)::float8`;
+  const rows = await db
+    .select({
+      lat,
+      lon,
+      visits: sql<number>`count(*)::int`,
+      days: sql<number>`count(distinct ${visits.date})::int`,
+      minutes: sql<number>`coalesce(sum(${visits.durationMinutes}), 0)::float8`,
+      first: sql<string>`min(${visits.date})`,
+    })
+    .from(visits)
+    .where(and(...where))
+    .groupBy(lat, lon);
+  return {
+    points: rows.map((r) => [Number(r.lat), Number(r.lon), r.visits, r.days, Math.round(Number(r.minutes)), r.first] as const),
+  };
+}
+
 /** Longest span the trip summaries cover in one call (a page of trips, not all history). */
 export const TRIP_SUMMARY_MAX_DAYS = 800;
 
