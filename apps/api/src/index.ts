@@ -85,6 +85,7 @@ import {
   getExportRows,
   deletePlaceData,
   getRangeInsights,
+  getTripDaySummaries,
   mergePlaceKeys,
   splitPlaceMerge,
   getOnThisDay,
@@ -1112,6 +1113,19 @@ app.get("/api/on-this-day", async (c) => {
   const date = (c.req.query("date") ?? new Date().toISOString().slice(0, 10)).trim();
   if (!ISO_DATE.test(date)) return c.json({ error: "date must be YYYY-MM-DD" }, 400);
   const result = await withTenant(db, tenant, (tx) => getOnThisDay(tx, tenant, { date }));
+  if (isErrorResult(result)) return c.json(result, 400);
+  return c.json(result);
+});
+
+app.get("/api/trips/summary", async (c) => {
+  const db = requestDb(c);
+  const tenant = c.get("tenant");
+  const result = await withTenant(db, tenant, (tx) =>
+    getTripDaySummaries(tx, tenant, {
+      from: (c.req.query("from") ?? "").trim(),
+      to: (c.req.query("to") ?? "").trim(),
+    }),
+  );
   if (isErrorResult(result)) return c.json(result, 400);
   return c.json(result);
 });

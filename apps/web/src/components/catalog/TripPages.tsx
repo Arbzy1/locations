@@ -1,4 +1,5 @@
 import { formatDayRange } from '../../lib/time/gap-ranges';
+import { describeTrip } from '../../lib/explorer/trip-story';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
@@ -28,6 +29,7 @@ import {
   useMultiDayTrips,
   useNamedTrips,
   useTripRange,
+  useTripSummary,
   useUpdateNamedTrip,
   type NamedTripRecord,
 } from '../../hooks/useApi';
@@ -47,6 +49,7 @@ export function TripStoryPage() {
   const { data: detected = [] } = useMultiDayTrips();
   const { data: allDays = [] } = useDays();
   const { unit } = useUnits();
+  const { data: tripSummary } = useTripSummary(start && end ? { from: start, to: end } : null);
   const [showAllDays, setShowAllDays] = useState(false);
 
   const matchedTrip = useMemo(
@@ -74,7 +77,10 @@ export function TripStoryPage() {
   // Saved name first, then the areas the trip covered, then the dates.
   const detectedTrip = detected.find((t) => t.start === data.start && t.end === data.end);
   const areaTitle = detectedTrip ? readableAreas(detectedTrip.clusters) : '';
-  const title = matchedTrip?.name?.trim() || areaTitle || formatDayRange(data.start, data.end);
+  const story = tripSummary
+    ? describeTrip(days, tripSummary.days, { unit, knowsHome: tripSummary.knows_home })
+    : null;
+  const title = matchedTrip?.name?.trim() || areaTitle || story?.headline || formatDayRange(data.start, data.end);
   const milesByDate = new Map(allDays.map((d) => [d.date, d.total_distance_miles]));
   const descriptionParts = [
     title !== formatDayRange(data.start, data.end) ? formatDayRange(data.start, data.end) : null,
@@ -84,6 +90,11 @@ export function TripStoryPage() {
 
   return (
     <CatalogPage title={title} description={descriptionParts.join(' · ')}>
+      {story && (
+        <p className="text-sm text-text">
+          {[title === story.headline ? null : story.headline, story.detail].filter(Boolean).join('. ')}
+        </p>
+      )}
       {savedNote && (
         <p className="rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text whitespace-pre-line">
           {savedNote}

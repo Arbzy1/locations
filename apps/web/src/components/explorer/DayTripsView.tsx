@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useDayTrips, useMultiDayTrips, useNamedTrips, usePlaceLabels } from '../../hooks/useApi';
+import { useDayTrips, useMultiDayTrips, useNamedTrips, usePlaceLabels, useTripSummary } from '../../hooks/useApi';
+import { describeTrip } from '../../lib/explorer/trip-story';
 import { formatDate, formatMilesOrKm } from '../../utils/format';
 import { useUnits } from '../../lib/units';
 import { MODE_COLORS, MODE_LABELS } from '../../types';
@@ -156,12 +157,31 @@ export default function DayTripsView({ onSelectDate }: Props) {
         const dates = t.dates?.length ? t.dates : [t.start, t.end];
         return dates.some((d) => d.startsWith(yearFilter));
       })
-      .map((t) => ({ trip: t, name: multiDayTripLabel(t, hiddenKeys) }))
-      .filter((row): row is { trip: (typeof combined)[number]; name: string } => Boolean(row.name))
+      // "Trip" is the server's placeholder when every area is a grid code; treat it as
+      // no name so the card says what happened instead.
+      .map((t) => ({ trip: t, name: multiDayTripLabel(t.name === 'Trip' ? { ...t, name: '' } : t, hiddenKeys) }))
       // Newest first, like the day trips below.
       .sort((a, b) => b.trip.start.localeCompare(a.trip.start))
       .slice(0, 20);
   }, [multiDay, savedNamedTrips, yearFilter, hiddenKeys]);
+
+  // One request covers every trip card shown.
+  const summaryRange = useMemo(() => {
+    if (!namedMultiDay.length) return null;
+    const starts = namedMultiDay.map((r) => r.trip.start).sort();
+    const ends = namedMultiDay.map((r) => r.trip.end).sort();
+    return { from: starts[0], to: ends[ends.length - 1] };
+  }, [namedMultiDay]);
+  const { data: tripSummary } = useTripSummary(summaryRange);
+  const stories = useMemo(() => {
+    const out = new Map<string, ReturnType<typeof describeTrip>>();
+    if (!tripSummary) return out;
+    for (const { trip } of namedMultiDay) {
+      const dates = trip.dates?.length ? trip.dates : [trip.start, trip.end];
+      out.set(`${trip.start}|${trip.end}`, describeTrip(dates, tripSummary.days, { unit, knowsHome: tripSummary.knows_home }));
+    }
+    return out;
+  }, [tripSummary, namedMultiDay, unit]);
 
   const toggleSort = (field: SortField) => {
     if (sortField === field) {
@@ -335,7 +355,12 @@ export default function DayTripsView({ onSelectDate }: Props) {
                 <h3 className="px-2 pt-1 text-xs font-semibold uppercase tracking-wide text-text-muted">
                   Multi-day trips
                 </h3>
-                {namedMultiDay.map(({ trip: t, name }) => (
+                {namedMultiDay.map(({ trip: t, name: placeName }) => {
+                  const story = stories.get(`${t.start}|${t.end}`);
+                  // Place names lead when there are any; otherwise what happened is the title.
+                  const name = placeName || story?.headline || 'Trip';
+                  const lines = [placeName ? story?.headline : null, story?.detail].filter(Boolean);
+                  return (
                   <Button
                     key={`${t.start}-${t.end}`}
                     type="button"
@@ -354,6 +379,11 @@ export default function DayTripsView({ onSelectDate }: Props) {
                       <span className="text-xs text-text-muted">
                         {formatDate(t.start)} to {formatDate(t.end)}
                       </span>
+                      {lines.map((line) => (
+                        <span key={line} className="text-sm text-text">
+                          {line}
+                        </span>
+                      ))}
                       {t.modes && t.modes.length > 0 && (
                         <span className="flex flex-wrap gap-1">
                           {t.modes.map((mode) => (
@@ -372,7 +402,8 @@ export default function DayTripsView({ onSelectDate }: Props) {
                       )}
                     </span>
                   </Button>
-                ))}
+                  );
+                })}
               </div>
             )}
             {sorted.map((trip) => (
