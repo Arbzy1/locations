@@ -38,7 +38,9 @@ export function EjectField({
   const [uncontrolledFilled, setUncontrolledFilled] = useState(() =>
     isControlFilled(child.props.defaultValue ?? child.props.value),
   );
-  const filled = controlled ? isControlFilled(child.props.value) : uncontrolledFilled;
+  // Date and time boxes always show their own dd/mm/yyyy text, so the label must sit above them.
+  const alwaysUp = type === 'date' || type === 'time' || type === 'month' || type === 'datetime-local';
+  const filled = alwaysUp || (controlled ? isControlFilled(child.props.value) : uncontrolledFilled);
   const spacePlaceholder = usesSpacePlaceholder(type, isSelect);
 
   const cloned = cloneElement(child, {

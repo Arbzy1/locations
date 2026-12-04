@@ -59,8 +59,8 @@ export default function ForgotPage() {
           </Button>
         </form>
       )}
-      <p className="mt-4 text-center text-xs">
-        <Link className="text-accent" to="/login" title="Back to sign in">
+      <p className="mt-4 text-center text-sm">
+        <Link className="inline-flex min-h-11 items-center text-accent hover:underline" to="/login" title="Back to sign in">
           Back to sign in
         </Link>
       </p>

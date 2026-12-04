@@ -15,6 +15,7 @@ import {
   computeFirsts,
   computeDataHealth,
   computeAreas,
+  computeMovingHistory,
 } from "@locations/db";
 import type { ActivityRow, DayStatsRow, VisitRow } from "@locations/db";
 
@@ -550,5 +551,20 @@ describe("place keys in insights", () => {
     expect(computeAreas(store)[0]?.cluster).toBe("g:mill");
     expect(inferHomeWork(store).home?.cluster).toBe("g:mill");
     expect(computeFunFacts(store).find((f) => f.label === "Longest stay without leaving")?.value).toBe("g:mill");
+  });
+});
+
+describe("computeMovingHistory", () => {
+  it("counts nights by date, so two overnight visits on one date are one night", () => {
+    const store = buildStore(
+      [
+        visit({ id: 1, date: "2024-06-03", start: "2024-06-03T23:00:00Z", cluster: "home" }),
+        visit({ id: 2, date: "2024-06-03", start: "2024-06-03T23:40:00Z", cluster: "home" }),
+        visit({ id: 3, date: "2024-06-04", start: "2024-06-04T23:30:00Z", cluster: "home" }),
+      ],
+      [],
+      [day("2024-06-03", { clusters: ["home"] }), day("2024-06-04", { clusters: ["home"] })],
+    );
+    expect(computeMovingHistory(store)).toEqual([{ year: 2024, cluster: "home", nights: 2 }]);
   });
 });

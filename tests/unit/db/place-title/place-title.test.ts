@@ -43,4 +43,10 @@ describe("titleWithType", () => {
     expect(titleWithType({ name: "Mill Lane", kind: "road" }, "Unknown")).toBe("Mill Lane");
     expect(titleWithType({ name: "The Mill", kind: "building" }, "Restaurant")).toBe("The Mill");
   });
+
+  it("leaves out Google's how-it-knows labels, which are not place types", () => {
+    expect(titleWithType({ name: "Mill Lane", kind: "road" }, "Aliased Location")).toBe("Mill Lane");
+    expect(titleWithType({ name: "Mill Lane", kind: "road" }, "Searched Address")).toBe("Mill Lane");
+    expect(titleWithType({ name: "Mill Lane", kind: "road" }, "Inferred Home")).toBe("Mill Lane");
+  });
 });

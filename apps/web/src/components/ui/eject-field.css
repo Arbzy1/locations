@@ -77,6 +77,16 @@
   color: var(--on-accent);
 }
 
+/* At rest a filled field's label is a quiet tag; the accent tag is kept for the field in use,
+   so a form of filled fields no longer reads as a row of bright buttons. */
+.le-field.is-filled:not(:focus-within) .le__back {
+  background: var(--border);
+}
+
+.le-field.is-filled:not(:focus-within) .le__text {
+  color: var(--text);
+}
+
 @keyframes le-eject {
   0% {
     transform: translateY(0) scale(1);

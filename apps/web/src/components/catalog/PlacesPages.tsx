@@ -21,7 +21,7 @@ import {
 import { corridorPath, placePath } from '../../lib/nav/paths';
 import { parseCoverageRange } from '../../lib/nav/view-search-params';
 import { rememberRecentPlace } from '../../lib/nav/nav-memory';
-import { formatDuration, formatTime } from '../../utils/format';
+import { formatDate, formatDuration, formatMonthYear, formatTime } from '../../utils/format';
 import { MODE_LABELS } from '../../types';
 import { Skeleton } from '../ui/skeleton';
 import { EmptyState, ErrorState } from '../ui/states';
@@ -194,7 +194,7 @@ export function PlacesDirectory() {
                   <Link to={placePath(c.cluster)}>
                     <span className="truncate">{c.label}</span>
                     <span className="shrink-0 font-mono text-xs text-text-muted">
-                      {c.visits} · {c.first} to {c.last}
+                      {c.visits.toLocaleString()} visits · {formatMonthYear(c.first)} to {formatMonthYear(c.last)}
                     </span>
                   </Link>
                 </Button>
@@ -422,7 +422,7 @@ export function PlacePage() {
                 >
                   <Link to={`/day/${v.date}`}>
                     <span>
-                      {v.date} · {formatTime(v.start, timezone)}
+                      {formatDate(v.date)} · {formatTime(v.start, timezone)}
                     </span>
                     <span className="text-xs text-text-muted">{formatDuration(v.duration_minutes)}</span>
                   </Link>
@@ -485,7 +485,7 @@ export function CorridorPage() {
             <Button variant="ghost" asChild title={`Open ${t.date}`} className="h-11 w-full justify-between font-normal">
               <Link to={`/day/${t.date}`}>
                 <span>
-                  {t.date} · {t.from} to {t.to}
+                  {formatDate(t.date)} · {t.from} to {t.to}
                 </span>
                 <span className="text-xs text-text-muted">{MODE_LABELS[t.mode] || t.mode}</span>
               </Link>
@@ -563,9 +563,12 @@ export function AreasIndex() {
     const name = p.settlement || 'Ungrouped';
     groups.set(name, (groups.get(name) ?? 0) + p.count);
   }
-  const rows = [...groups.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40);
+  // Ungrouped is what is left over, so it goes last whatever its size.
+  const rows = [...groups.entries()]
+    .sort((a, b) => (a[0] === 'Ungrouped' ? 1 : 0) - (b[0] === 'Ungrouped' ? 1 : 0) || b[1] - a[1])
+    .slice(0, 40);
   return (
-    <CatalogPage title="Areas" description="Settlements guessed from coordinates, not confirmed addresses.">
+    <CatalogPage title="Areas" description="Towns and districts your visits fall in. Worked out from map position, so treat them as a guide.">
       <ul className="space-y-1">
         {rows.map(([name, count]) => (
           <li key={name}>
@@ -576,7 +579,7 @@ export function AreasIndex() {
               onClick={() => void navigate(`/areas/${encodeURIComponent(name)}`)}
             >
               <span>{name}</span>
-              <span className="font-mono text-xs text-text-muted">{count}</span>
+              <span className="text-xs text-text-muted">{count.toLocaleString()} visits</span>
             </Button>
           </li>
         ))}

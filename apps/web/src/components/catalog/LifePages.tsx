@@ -1,3 +1,4 @@
+import { formatDayRange } from '../../lib/time/gap-ranges';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
@@ -30,7 +31,7 @@ import {
 import { placePath } from '../../lib/nav/paths';
 import { useSession } from '../../lib/auth';
 import { useUnits } from '../../lib/units';
-import { formatMilesOrKm } from '../../utils/format';
+import { formatDate, formatMilesOrKm } from '../../utils/format';
 import type { ActivityGuessCount, BadgeSummary } from '../../types';
 
 export function FirstsPage() {
@@ -67,7 +68,7 @@ export function FirstsPage() {
                     </Link>
                   </Button>
                   <Button variant="ghost" asChild title={`Open ${r.date}`} className="h-11 shrink-0">
-                    <Link to={`/day/${r.date}`}>{r.date}</Link>
+                    <Link to={`/day/${r.date}`}>{formatDate(r.date)}</Link>
                   </Button>
                 </li>
               ))}
@@ -82,7 +83,7 @@ export function FirstsPage() {
                 <li key={r.name} className="flex min-h-11 items-center justify-between">
                   <span>{r.name}</span>
                   <Link className="inline-flex min-h-11 items-center text-accent hover:underline" to={`/day/${r.date}`} title={`Open ${r.date}`}>
-                    {r.date}
+                    {formatDate(r.date)}
                   </Link>
                 </li>
               ))}
@@ -137,7 +138,7 @@ export function AnomalyPage() {
   const { unit } = useUnits();
   const rows = Array.isArray(data) ? data : [];
   return (
-    <CatalogPage title="Routine vs anomaly" description="Days that differ a lot from the typical same weekday. Not machine learning.">
+    <CatalogPage title="Routine vs anomaly" description="Days that look very different from your usual day of the same weekday.">
       {rows.length === 0 ? (
         <EmptyState
           title="No unusual days spotted yet."
@@ -149,7 +150,7 @@ export function AnomalyPage() {
             <li key={r.date}>
               <Button variant="ghost" asChild title={`Open ${r.date}`} className="h-11 w-full justify-between font-normal">
                 <Link to={`/day/${r.date}`}>
-                  <span>{r.date}</span>
+                  <span>{formatDate(r.date)}</span>
                   <span className="truncate text-xs text-text-muted">
                     {formatMilesOrKm(r.miles, unit)} · {r.reason}
                   </span>
@@ -384,7 +385,7 @@ export function ChaptersPage() {
                     >
                       <span className="truncate">{c.name}</span>
                       <span className="shrink-0 text-xs text-text-muted">
-                        {c.start} to {c.end}
+                        {formatDayRange(c.start, c.end)}
                       </span>
                     </Button>
                     {!isDemo && (
@@ -473,7 +474,7 @@ export function BadgesPage() {
   return (
     <CatalogPage
       title="Badges"
-      description="Coverage percent and visit counts from your import. Not a live streak with anyone else."
+      description="Milestones from your imported history."
     >
       {summary ? (
         <>
@@ -481,7 +482,7 @@ export function BadgesPage() {
             {summary.coveragePercent}% of days in the span have Timeline ({summary.daysWithData} of{' '}
             {summary.spanDays}).
           </p>
-          <ul className="space-y-2">
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {summary.badges.map((b) => (
               <li
                 key={b.id}
@@ -489,7 +490,12 @@ export function BadgesPage() {
                   b.earned ? 'border-accent/40 bg-accent/10 text-text' : 'border-border bg-bg text-text-muted'
                 }`}
               >
-                <div className="font-semibold">{b.label}</div>
+                <div className="flex items-center justify-between gap-2 font-semibold">
+                  <span>{b.label}</span>
+                  <span className={`text-xs font-medium ${b.earned ? 'text-accent' : 'text-text-muted'}`}>
+                    {b.earned ? 'Earned' : 'Not yet'}
+                  </span>
+                </div>
                 <div className="text-xs">{b.detail}</div>
               </li>
             ))}
@@ -508,7 +514,7 @@ export function GuessesPage() {
   return (
     <CatalogPage
       title="Activity guesses"
-      description="Labels from dwell time, hour of day, and Google place type. Not an LLM. Place names stay off this list."
+      description="Rough labels from how long you stayed, the time of day and Google's place type."
     >
       <ul className="space-y-1 text-sm">
         {rows.map((r) => (

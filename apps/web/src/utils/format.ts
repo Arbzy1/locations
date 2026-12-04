@@ -122,3 +122,9 @@ export function formatDate(dateStr: string, timeZone?: string | null): string {
     });
   }
 }
+
+/** "Feb 2022" from a yyyy-mm-dd date, for compact first/last ranges. */
+export function formatMonthYear(dateStr: string): string {
+  if (!ISO_DATE_ONLY_RE.test(dateStr)) return dateStr;
+  return new Date(`${dateStr}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+}

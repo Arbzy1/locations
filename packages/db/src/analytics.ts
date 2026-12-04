@@ -843,19 +843,23 @@ export function computeFirsts(store: Store): Firsts {
 export type MovingYear = { year: number; cluster: string; nights: number };
 
 export function computeMovingHistory(store: Store, timeZone?: string | null): MovingYear[] {
-  const byYear = new Map<number, Map<string, number>>();
+  // Distinct dates, not visits: two overnight visits on one date are still one night.
+  const byYear = new Map<number, Map<string, Set<string>>>();
   for (const v of store.visits) {
     if (!isNightVisit(v, timeZone)) continue;
     const year = Number(v.date.slice(0, 4));
     if (!Number.isFinite(year)) continue;
-    const m = byYear.get(year) ?? new Map<string, number>();
-    m.set(v.cluster, (m.get(v.cluster) ?? 0) + 1);
+    const m = byYear.get(year) ?? new Map<string, Set<string>>();
+    const dates = m.get(v.cluster) ?? new Set<string>();
+    dates.add(v.date);
+    m.set(v.cluster, dates);
     byYear.set(year, m);
   }
   return [...byYear.entries()]
     .sort((a, b) => a[0] - b[0])
-    .map(([year, counts]) => {
-      const [cluster, nights] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
+    .map(([year, byCluster]) => {
+      const [cluster, nights] =
+        [...byCluster.entries()].map(([c, d]) => [c, d.size] as const).sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
       return { year, cluster, nights };
     })
     .filter((r) => r.cluster);
