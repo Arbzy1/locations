@@ -497,6 +497,7 @@ export function useCluster(key: string, timezone?: string | null) {
     timezone?: string;
     hour_histogram: number[];
     corridors: { from: string; to: string; count: number }[];
+    merged_from?: number;
   }>({
     queryKey: ['cluster', tenantKey, key, timezone ?? ''],
     queryFn: () => fetchJson(`/api/clusters/${encodeURIComponent(key)}${qs}`),
@@ -879,8 +880,10 @@ export type RangeSummary = {
 export type RangeInsights = {
   current: RangeSummary;
   last_year: RangeSummary;
-  top_places: { key: string; label: string; minutes: number; visits: number }[];
+  top_places: { key: string; label: string; minutes: number; visits: number; members?: number }[];
   new_places: { count: number; sample: { key: string; label: string }[] };
+  merge_suggestions?: { keys: string[]; labels: string[] }[];
+  merge_near_m?: number;
 };
 
 /** Insights for any period, with the same dates last year. */

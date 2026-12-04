@@ -24,6 +24,7 @@ export const CORE_TENANT_TABLES_TESTED = [
   "named_trips",
   "life_chapters",
   "timeline_overrides",
+  "place_merges",
 ] as const;
 
 describe.skipIf(!url)("FORCE RLS (live DATABASE_URL)", () => {
@@ -226,6 +227,37 @@ describe.skipIf(!url)("FORCE RLS (live DATABASE_URL)", () => {
       await rlsTransaction(sql, [
         sql`SELECT set_config('app.tenant', ${tenantA}, true)`,
         sql`DELETE FROM timeline_overrides WHERE tenant = ${tenantA} AND item_start = ${start}`,
+      ]);
+    }
+  });
+
+  it("hides other-tenant place_merges rows without a Drizzle tenant filter", async ({ skip }) => {
+    const sql = rlsSql();
+    if ((await prepareRlsAppRole(sql)) === "unavailable") {
+      skip();
+      return;
+    }
+    const tenantA = `rls-merge-a-${randomUUID()}`;
+    const tenantB = `rls-merge-b-${randomUUID()}`;
+    const placeKey = `rls-merge-${randomUUID()}`;
+    try {
+      await rlsTransaction(sql, [
+        sql`SELECT set_config('app.tenant', ${tenantA}, true)`,
+        sql`
+          INSERT INTO place_merges (tenant, place_key, into_key)
+          VALUES (${tenantA}, ${placeKey}, 'rls-merge-into')
+        `,
+      ]);
+      const results = await rlsTransaction(sql, [
+        sql`SELECT set_config('app.tenant', ${tenantB}, true)`,
+        sql`SELECT tenant FROM place_merges WHERE place_key = ${placeKey}`,
+      ]);
+      const visible = results[results.length - 1] as { tenant: string }[];
+      expect(visible).toEqual([]);
+    } finally {
+      await rlsTransaction(sql, [
+        sql`SELECT set_config('app.tenant', ${tenantA}, true)`,
+        sql`DELETE FROM place_merges WHERE tenant = ${tenantA} AND place_key = ${placeKey}`,
       ]);
     }
   });

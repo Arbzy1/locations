@@ -11,6 +11,7 @@ import {
   routeCache,
   placeCache,
   placeLabels,
+  placeMerges,
   timelineOverrides,
   TRANSPORT_MODE_MAP,
   type TimelineOverrideRow,
@@ -42,6 +43,7 @@ import {
   traceDeviation,
   journeyAccuracy,
   haversineM,
+  canonicalPlaceKey,
   METERS_TO_MILES,
   titleFromGeocode,
   titleFromPlaceCache,
@@ -88,6 +90,7 @@ import { IMPORT_IDLE_MS, discardImportJobRows } from "./import-session";
 import type { Env } from "./env";
 import {
   attachPlaceLabels,
+  placeMergeMap,
   listChapters as listChaptersCatalog,
   listImportJobs as listImportJobsCatalog,
   listNamedTrips as listNamedTripsCatalog,
@@ -1031,6 +1034,28 @@ export async function getHeatmap(
     if (p.semanticType) cell.types.set(p.semanticType, (cell.types.get(p.semanticType) ?? 0) + p.n);
   }
 
+  // A merged place shares one key, so the ranked list adds its cells together.
+  // Days are the busiest member's days: summing would count the same day twice.
+  const merges = await placeMergeMap(db, tenant);
+  if (merges.size) {
+    const folded = new Map<string, { count: number; minutes: number; days: number }>();
+    for (const [key, total] of placeTotals) {
+      const canon = canonicalPlaceKey(key, merges);
+      const prev = folded.get(canon);
+      if (!prev) folded.set(canon, { count: total.count, minutes: total.minutes, days: total.days });
+      else {
+        prev.count += total.count;
+        prev.minutes += total.minutes;
+        prev.days = Math.max(prev.days, total.days);
+      }
+    }
+    placeTotals.clear();
+    for (const [key, total] of folded) placeTotals.set(key, total);
+    for (const cell of cells.values()) {
+      if (cell.placeKey) cell.placeKey = canonicalPlaceKey(cell.placeKey, merges);
+    }
+  }
+
   // Most frequent first; ties by name so the result does not depend on row order.
   const topKey = (m: Map<string, number>) =>
     [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k]) => k);
@@ -1089,7 +1114,7 @@ export async function getHeatmap(
     .filter((p) => {
       const coordKey = `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
       // Grid labels are still honoured for places hidden before hotspots had place keys.
-      return !hidden.has(p.cluster) && !hidden.has(coordKey) && !hidden.has(p.label);
+      return !hidden.has(p.cluster) && !hidden.has(coordKey) && !hidden.has(p.label) && !hidden.has(p.placeKey ?? "");
     })
     .map(({ cluster, ...rest }) => ({ ...rest, cluster: cluster || undefined }));
 }
@@ -2284,6 +2309,11 @@ export async function getAccountExportPayload(
   const sources = await listSources(db, tenant);
   const settings = await getUserSettings(db, tenant);
   const labels = await listPlaceLabels(db, tenant);
+  const merges = await db
+    .select({ placeKey: placeMerges.placeKey, intoKey: placeMerges.intoKey, updatedAt: placeMerges.updatedAt })
+    .from(placeMerges)
+    .where(eq(placeMerges.tenant, tenant))
+    .orderBy(placeMerges.intoKey, placeMerges.placeKey);
   const trips = await listNamedTripsCatalog(db, tenant);
   const chapters = await listChaptersCatalog(db, tenant);
   const overrides = await db
@@ -2402,6 +2432,7 @@ export async function getAccountExportPayload(
     sources,
     settings,
     labels,
+    placeMerges: merges,
     namedTrips: trips,
     lifeChapters: chapters,
     timelineOverrides: overrides,
@@ -3037,6 +3068,7 @@ export async function wipeTenantData(
   await db.delete(exportJobs).where(eq(exportJobs.tenant, tenant));
   await db.delete(dataSources).where(eq(dataSources.tenant, tenant));
   await db.delete(placeLabels).where(eq(placeLabels.tenant, tenant));
+  await db.delete(placeMerges).where(eq(placeMerges.tenant, tenant));
   await db.delete(namedTrips).where(eq(namedTrips.tenant, tenant));
   await db.delete(lifeChapters).where(eq(lifeChapters.tenant, tenant));
   // Notes and transport-mode fixes the user made on their timeline.
@@ -3086,6 +3118,8 @@ export {
   getExportRows,
   deletePlaceData,
   getRangeInsights,
+  mergePlaceKeys,
+  splitPlaceMerge,
   getOnThisDay,
   listNamedTrips,
   upsertNamedTrip,
