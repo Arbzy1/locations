@@ -404,13 +404,16 @@ export function TripComposer({
           </Select>
         </FormItem>
 
-        <Button
-          title={loading ? "Working out the number..." : "Estimate journey cost"}
-          type="submit"
-          className="sticky bottom-2 z-10 shadow-md"
-        >
-          {loading ? "Working out the number..." : "Estimate"}
-        </Button>
+        {/* A solid strip, so the pinned button never sits on top of a field. */}
+        <div className="sticky bottom-0 z-10 -mx-1 border-t border-border bg-surface px-1 pb-1 pt-2">
+          <Button
+            title={loading ? "Working out the number..." : "Estimate journey cost"}
+            type="submit"
+            className="w-full"
+          >
+            {loading ? "Working out the number..." : "Estimate"}
+          </Button>
+        </div>
       </Form>
 
       <Accordion type="single" collapsible className="mt-3">

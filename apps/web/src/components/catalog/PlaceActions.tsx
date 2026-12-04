@@ -264,9 +264,19 @@ export default function PlaceActions({
             Split {mergedFrom} places
           </Button>
         )}
+      </div>
+
+      {/* Kept apart from everyday edits, so it is never one slip away. */}
+      <div className="mt-6 rounded-lg border border-train/40 p-3">
+        <h3 className="text-sm font-semibold text-text">Delete this place's history</h3>
+        <p className="mt-1 text-xs text-text-muted">
+          Removes every stay here, journeys to and from it, and GPS points within 200 m.
+        </p>
         <Button
           type="button"
           variant="destructive"
+          size="sm"
+          className="mt-2"
           disabled={busy}
           title="Delete every stay here, journeys to and from it, and nearby GPS points"
           onClick={() => setConfirmOpen(true)}

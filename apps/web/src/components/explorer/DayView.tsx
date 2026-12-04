@@ -99,7 +99,8 @@ export default function DayView({ initialDate }: Props) {
   const [selectedDate, setSelectedDate] = useState(initialDate || '');
   const [mapFocus, setMapFocus] = useState<MapFocusTarget | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(() => {
-    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches) {
+    // Phones, and laptop-height screens where the open calendar left the timeline no room.
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (max-height: 1000px)').matches) {
       return false;
     }
     return true;
@@ -589,7 +590,7 @@ export default function DayView({ initialDate }: Props) {
         <div className="shrink-0 border-b border-border p-3">{playbackBar}</div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-40 flex-1 overflow-y-auto">
         {isLoading || (isFetching && progress) ? (
           <div className="flex flex-col gap-4 p-6" aria-live="polite">
             <div className="flex items-center gap-3">

@@ -17,7 +17,7 @@ import { MODE_COLORS, MODE_LABELS } from '../../types';
 import type { DaySummary } from '../../types';
 import { Button } from '../ui/button';
 import { useUnits } from '../../lib/units';
-import { formatMilesOrKm } from '../../utils/format';
+import { formatDate, formatMilesOrKm } from '../../utils/format';
 import { localTodayIso } from '../../lib/explorer/year-review';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
@@ -210,7 +210,7 @@ export default function DayCalendar({ days, selectedDate, onSelectDate }: Props)
               onClick={() => hasData && onSelectDate(key)}
               title={
                 summary
-                  ? `${key} · ${formatMilesOrKm(summary.total_distance_miles, unit)} · ${summary.visit_count} visits · ${summary.activity_count} journeys`
+                  ? `${formatDate(key)} · ${formatMilesOrKm(summary.total_distance_miles, unit)} · ${summary.visit_count} ${summary.visit_count === 1 ? 'visit' : 'visits'} · ${summary.activity_count} ${summary.activity_count === 1 ? 'journey' : 'journeys'}`
                   : key
               }
               className={[
@@ -256,7 +256,7 @@ export default function DayCalendar({ days, selectedDate, onSelectDate }: Props)
 
       {selectedSummary && (
         <div className="mt-2 rounded-md border border-border bg-bg/70 px-2.5 py-1.5 text-xs text-text">
-          <span className="font-mono font-medium">{selectedSummary.date}</span>
+          <span className="font-medium">{formatDate(selectedSummary.date)}</span>
           <span className="text-text-muted">
             {' '}· {formatMilesOrKm(selectedSummary.total_distance_miles, unit)} · {selectedSummary.visit_count}{' '}
             {selectedSummary.visit_count === 1 ? 'visit' : 'visits'} · {selectedSummary.activity_count}{' '}

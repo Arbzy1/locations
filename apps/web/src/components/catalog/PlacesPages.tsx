@@ -224,7 +224,9 @@ export function PlacePage() {
   const { key = '' } = useParams();
   const decoded = decodeURIComponent(key);
   const { timezone } = useUnits();
-  const { data, isError } = useCluster(decoded, timezone);
+  // No zone in Settings: use this device's, not UTC, so "time of day" matches the clock.
+  const zone = timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  const { data, isError } = useCluster(decoded, zone);
   const { data: labels } = usePlaceLabels();
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -309,29 +311,20 @@ export function PlacePage() {
     0,
   );
   const activeHour = selectedHour ?? peakHour;
-  const tzLabel = data.timezone || timezone || 'UTC';
+  const tzLabel = data.timezone || zone || 'UTC';
   const visits = accumulatedVisits.length > 0 || visitCursor ? accumulatedVisits : (visitPage?.visits ?? []);
 
   return (
-    <CatalogPage title={data.label} description={`First ${data.first} · Last ${data.last} · ${data.visits} visits`}>
+    <CatalogPage
+      title={data.label}
+      description={`${data.visits.toLocaleString()} visits · first ${formatDate(data.first)} · last ${formatDate(data.last)}`}
+    >
       <div className="h-56 overflow-hidden rounded-lg border border-border">
         <MapView
           compact
           areaMarkers={[{ lat: data.lat, lon: data.lon, label: data.label, visits: data.visits }]}
         />
       </div>
-      {!isDemo && isRealPlaceKey(data.cluster) && (
-        <PlaceActions
-          key={data.cluster}
-          placeKey={data.cluster}
-          label={data.label}
-          hidden={Boolean(data.hidden)}
-          favourite={Boolean(meta?.favourite)}
-          color={meta?.color ?? null}
-          tags={meta?.tags ?? []}
-          mergedFrom={data.merged_from}
-        />
-      )}
       <div>
         <div className="mb-2 flex items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold text-text-muted">Time of day ({tzLabel})</h3>
@@ -371,6 +364,18 @@ export function PlacePage() {
         </div>
       )}
 
+      {!isDemo && isRealPlaceKey(data.cluster) && (
+        <PlaceActions
+          key={data.cluster}
+          placeKey={data.cluster}
+          label={data.label}
+          hidden={Boolean(data.hidden)}
+          favourite={Boolean(meta?.favourite)}
+          color={meta?.color ?? null}
+          tags={meta?.tags ?? []}
+          mergedFrom={data.merged_from}
+        />
+      )}
       <div className="space-y-3">
         <div className="flex flex-wrap items-end gap-2">
           <EjectField label="From date" htmlFor="place-visits-from">

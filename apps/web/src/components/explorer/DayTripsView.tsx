@@ -158,6 +158,8 @@ export default function DayTripsView({ onSelectDate }: Props) {
       })
       .map((t) => ({ trip: t, name: multiDayTripLabel(t, hiddenKeys) }))
       .filter((row): row is { trip: (typeof combined)[number]; name: string } => Boolean(row.name))
+      // Newest first, like the day trips below.
+      .sort((a, b) => b.trip.start.localeCompare(a.trip.start))
       .slice(0, 20);
   }, [multiDay, savedNamedTrips, yearFilter, hiddenKeys]);
 

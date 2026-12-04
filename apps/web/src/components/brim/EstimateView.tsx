@@ -251,6 +251,8 @@ export function EstimateView() {
   const { isDesktop: wide, isTablet } = useBreakpoint();
 
   const [health, setHealth] = useState<Health | null>(null);
+  /** On wide screens the fuel playground folds away so the map stays visible. */
+  const [playOpen, setPlayOpen] = useState(false);
   const [origin, setOrigin] = useState("Crawley");
   const [destination, setDestination] = useState("London");
   const [originPin, setOriginPin] = useState<Place | null>(() => findPlaceByLabel("Crawley") ?? null);
@@ -1700,11 +1702,12 @@ export function EstimateView() {
 
         {pinArmed ? <PinHud
             focusStop={focusStop}
+            wide={wide}
             isSet={focusStop === "origin" ? Boolean(originPin) : focusStop === "destination" ? Boolean(destPin) : false}
             onCancel={() => setPinArmed(false)} /> : null}
 
         {wide ? (
-          <aside className="absolute left-3 top-3 z-10 max-h-[calc(100%-1.5rem)] w-[min(22rem,calc(100%-1.5rem))] overflow-y-auto">
+          <aside className="absolute left-3 top-3 z-10 max-h-[calc(100%-1.5rem)] w-[min(24rem,calc(100%-1.5rem))] overflow-y-auto">
             <Card>{composer}</Card>
           </aside>
         ) : null}
@@ -1713,7 +1716,18 @@ export function EstimateView() {
           <div className="absolute right-3 top-3 z-10 max-h-[calc(100%-1.5rem)] w-[min(21rem,calc(100%-1.5rem))] overflow-y-auto">
             {errorLine}
             {resultSlot}
-            {estimate ? null : playSlot}
+            {estimate || !playSlot ? null : playOpen ? (
+              <Card>
+                {playSlot}
+                <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => setPlayOpen(false)}>
+                  Hide
+                </Button>
+              </Card>
+            ) : (
+              <Button type="button" variant="outline" className="ml-auto flex" title="Try different fuel prices, mpg and speeds" onClick={() => setPlayOpen(true)}>
+                Play with fuel prices
+              </Button>
+            )}
           </div>
         ) : null}
       </div>

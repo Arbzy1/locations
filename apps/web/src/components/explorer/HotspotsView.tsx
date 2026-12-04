@@ -13,18 +13,8 @@ import { useSession } from '../../lib/auth';
 import MapView from './Map';
 import MobilePanel, { MobilePanelOpenButton, type MobilePanelHeight } from '../shell/MobilePanel';
 import HotspotDays from './HotspotDays';
-import { Flame, EyeOff, Eye, Star, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { Flame, EyeOff, Eye, Pencil, Star, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '../ui/alert-dialog';
 import { cn } from '../../lib/utils';
 import { Link, useSearchParams } from 'react-router-dom';
 import { placePath } from '../../lib/nav/paths';
@@ -95,24 +85,39 @@ async function patchPlace(body: Record<string, unknown>) {
   return res.ok;
 }
 
+/** Other rows with the same name within about 500 m: almost always one place Google split in two. */
+function nearbyTwins(area: HotspotArea, all: readonly HotspotArea[]): HotspotArea[] {
+  if (!area.placeKey) return [];
+  const kmPerDegLat = 111;
+  const kmPerDegLon = 111 * Math.cos((area.lat * Math.PI) / 180);
+  return all.filter((o) => {
+    if (o === area || !o.placeKey || o.placeKey === area.placeKey) return false;
+    if (o.label.trim().toLowerCase() !== area.label.trim().toLowerCase()) return false;
+    const dx = (o.lon - area.lon) * kmPerDegLon;
+    const dy = (o.lat - area.lat) * kmPerDegLat;
+    return Math.hypot(dx, dy) <= 0.5;
+  });
+}
+
 function AreaDetails({
   area,
   meta,
   canEdit,
+  twins = [],
   onPatched,
 }: {
   area: HotspotArea;
   meta: PlaceLabelMeta | undefined;
   canEdit: boolean;
+  twins?: HotspotArea[];
   onPatched: () => void;
 }) {
   const [label, setLabel] = useState(area.label);
   const [tagDraft, setTagDraft] = useState('');
   const [saving, setSaving] = useState(false);
-  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   // The hotspot's own place, not its 0.5 degree grid square (which covers a whole town).
   const placeKey = area.placeKey || `${area.lat.toFixed(5)},${area.lon.toFixed(5)}`;
-  const canDeleteAll = placeKey.startsWith('g:') || placeKey.startsWith('c:');
   const favourite = Boolean(meta?.favourite);
   const tags = meta?.tags ?? [];
   const color = meta?.color ?? null;
@@ -124,20 +129,23 @@ function AreaDetails({
     onPatched();
   };
 
-  const deleteAllHere = async () => {
+  const mergeTwins = async () => {
+    const group = [area, ...twins].sort((a, b) => b.count - a.count);
+    const keys = group.map((g) => g.placeKey).filter((k): k is string => Boolean(k));
+    if (keys.length < 2) return;
     setSaving(true);
-    const res = await fetch(`/api/places/${encodeURIComponent(placeKey)}/data`, {
-      method: 'DELETE',
+    const res = await fetch('/api/places/merge', {
+      method: 'POST',
       credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keys, into: keys[0], label: area.label }),
     });
     setSaving(false);
-    setConfirmDeleteOpen(false);
     if (!res.ok) {
-      toast.error('Could not delete this place.');
+      toast.error('Could not count these as one place.');
       return;
     }
-    const body = (await res.json()) as { visitCount: number; activityCount: number };
-    toast.success(`Deleted ${body.visitCount} stays and ${body.activityCount} journeys.`);
+    toast.success(`Counted as one place: ${area.label}.`);
     onPatched();
   };
 
@@ -150,10 +158,7 @@ function AreaDetails({
 
   return (
     <div className="rounded-lg border border-border bg-bg/50 p-3">
-      <div className="mb-2 text-sm font-semibold leading-snug text-text">{area.label}</div>
-      <Button variant="outline" size="sm" asChild title="Open place page" className="mb-2">
-        <Link to={placePath(area.placeKey || area.cluster)}>Place page</Link>
-      </Button>
+
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
         <dt className="text-text-muted">Visits</dt>
         <dd className="text-right font-mono">{area.count}</dd>
@@ -173,24 +178,45 @@ function AreaDetails({
             <dd className="text-right">{area.settlement}</dd>
           </>
         )}
-        <dt className="text-text-muted">Coords</dt>
-        <dd className="text-right font-mono text-text-muted">
-          {area.lat.toFixed(4)}, {area.lon.toFixed(4)}
-        </dd>
       </dl>
-      {area.topTypes.length > 0 && (
+      {readableTypes(area.topTypes).length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
-          {area.topTypes.map((t) => (
-            <span
-              key={t}
-              className="rounded border border-border bg-bg px-1.5 py-0.5 text-[11px] text-text-muted"
-            >
+          {readableTypes(area.topTypes).map((t) => (
+            <span key={t} className="rounded border border-border bg-bg px-1.5 py-0.5 text-xs text-text-muted">
               {t}
             </span>
           ))}
         </div>
       )}
-      {canEdit && (
+      {canEdit && twins.length > 0 && (
+        <div className="mt-3 rounded-lg border border-accent/40 bg-accent/10 p-2 text-sm">
+          <p className="text-text">
+            {twins.length === 1 ? 'Another place' : `${twins.length} other places`} called “{area.label}” {twins.length === 1 ? 'is' : 'are'} right next to this one.
+          </p>
+          <Button type="button" size="sm" className="mt-2" disabled={saving} onClick={() => void mergeTwins()}>
+            Count as one place
+          </Button>
+        </div>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" asChild title="Open the full page for this place">
+          <Link to={placePath(area.placeKey || area.cluster)}>Place page</Link>
+        </Button>
+        {canEdit && (
+          <Button
+            type="button"
+            variant={editing ? 'default' : 'outline'}
+            size="sm"
+            aria-expanded={editing}
+            title="Rename, colour, tag or hide this place"
+            onClick={() => setEditing((v) => !v)}
+          >
+            <Pencil size={14} />
+            {editing ? 'Done editing' : 'Edit place'}
+          </Button>
+        )}
+      </div>
+      {canEdit && editing && (
         <>
           <div className="mt-3 flex gap-2">
             <EjectField label="Place name" htmlFor={`place-name-${placeKey}`} className="min-w-0 flex-1">
@@ -225,7 +251,7 @@ function AreaDetails({
             {favourite ? 'Favourited' : 'Favourite'}
           </Button>
           <div className="mt-3">
-            <p className="mb-1 text-[11px] uppercase tracking-wide text-text-muted">Colour</p>
+            <p className="mb-1 text-xs font-medium text-text-muted">Colour</p>
             <div className="flex flex-wrap gap-1.5">
               <Button
                 type="button"
@@ -256,7 +282,7 @@ function AreaDetails({
             </div>
           </div>
           <div className="mt-3">
-            <p className="mb-1 text-[11px] uppercase tracking-wide text-text-muted">Tags</p>
+            <p className="mb-1 text-xs font-medium text-text-muted">Tags</p>
             <div className="mb-2 flex flex-wrap gap-1">
               {tags.map((tag) => (
                 <Button
@@ -305,50 +331,37 @@ function AreaDetails({
               <EyeOff size={14} />
               Hide this place
             </Button>
-            {canDeleteAll && (
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                title="Delete every stay here, journeys to and from it, and nearby GPS points"
-                disabled={saving}
-                onClick={() => setConfirmDeleteOpen(true)}
-              >
-                <Trash2 size={14} />
-                Delete everything here
-              </Button>
-            )}
           </div>
-          <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
-            <AlertDialogContent title="Delete everything at this place">
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete everything at {area.label}?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This removes every stay here, journeys that start or end here, and GPS points
-                  within 200 m of it. Re-importing your Google export brings it back.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel title="Keep this place">Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  variant="destructive"
-                  disabled={saving}
-                  title="Delete everything at this place"
-                  onClick={() => void deleteAllHere()}
-                >
-                  Delete
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
         </>
       )}
-      <p className="mt-2 text-[11px] text-text-muted">Selected: map zooms to this spot</p>
+      {canEdit && editing && (
+        <p className="mt-2 text-xs text-text-muted">To delete everything at this place, open its place page.</p>
+      )}
     </div>
   );
 }
 
 const EMPTY_LABELS: PlaceLabelMeta[] = [];
+
+/** Google labels that say how it knows a place ("Aliased Location") are not types worth showing. */
+const HIDDEN_TYPES = new Set(['unknown', 'aliased location', 'searched address']);
+/** Filter chips: Google's raw types folded into plain names ("Inferred Home" and "Home" are one chip). */
+function typeGroups(types: readonly string[]): [string, string[]][] {
+  const groups = new Map<string, string[]>();
+  for (const raw of types) {
+    if (HIDDEN_TYPES.has(raw.trim().toLowerCase())) continue;
+    const label = raw.replace(/^inferred\s+/i, '');
+    groups.set(label, [...(groups.get(label) ?? []), raw]);
+  }
+  return [...groups.entries()];
+}
+
+function readableTypes(types: readonly string[]): string[] {
+  const out = types
+    .filter((t) => !HIDDEN_TYPES.has(t.trim().toLowerCase()))
+    .map((t) => t.replace(/^inferred\s+/i, ''));
+  return [...new Set(out)];
+}
 
 export default function HotspotsView() {
   const { data: session } = useSession();
@@ -636,23 +649,33 @@ export default function HotspotsView() {
         <Star size={14} className={favouritesOnly ? 'fill-current' : ''} />
         Favourites
       </Button>
-      {typeOptions.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1">
-          {typeOptions.map((t) => {
-            const on = selectedTypes.includes(t);
-            return (
-              <Button
-                key={t}
-                type="button"
-                variant={on ? 'default' : 'outline'}
-                size="sm"
-                title={on ? `Remove ${t} filter` : `Filter to ${t}`}
-                onClick={() => patchFilters({ types: toggleChip(selectedTypes, t) })}
-              >
-                {t}
-              </Button>
-            );
-          })}
+      {typeGroups(typeOptions).length > 0 && (
+        <div className="mt-3">
+          <p className="mb-1 text-xs font-medium text-text-muted">Place type</p>
+          <div className="flex flex-wrap gap-1">
+            {typeGroups(typeOptions).map(([label, raws]) => {
+              const on = raws.every((r) => selectedTypes.includes(r));
+              return (
+                <Button
+                  key={label}
+                  type="button"
+                  variant={on ? 'default' : 'outline'}
+                  size="sm"
+                  aria-pressed={on}
+                  title={on ? `Remove ${label} filter` : `Show only ${label}`}
+                  onClick={() =>
+                    patchFilters({
+                      types: on
+                        ? selectedTypes.filter((t) => !raws.includes(t))
+                        : [...new Set([...selectedTypes, ...raws])],
+                    })
+                  }
+                >
+                  {label}
+                </Button>
+              );
+            })}
+          </div>
         </div>
       )}
       {tagOptions.length > 0 && (
@@ -811,6 +834,7 @@ export default function HotspotsView() {
                       area={area}
                       meta={meta}
                       canEdit={!isDemo}
+                      twins={nearbyTwins(area, topAreas)}
                       onPatched={invalidate}
                     />
                   </div>

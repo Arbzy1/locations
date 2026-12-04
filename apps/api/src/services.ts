@@ -2817,7 +2817,8 @@ export async function searchTenant(
     })
     .map((row) => row.placeKey)
     .slice(0, 30);
-  const clusterMatch = [ilike(visits.cluster, like), ilike(visits.semanticType, like)];
+  // Google's own place names too: "Main Building" or "The Gym" were not findable by name.
+  const clusterMatch = [ilike(visits.cluster, like), ilike(visits.semanticType, like), ilike(visits.googleName, like)];
   if (labelKeys.length) {
     clusterMatch.push(inArray(visits.cluster, labelKeys), inArray(visits.placeKey, labelKeys));
   }
@@ -2825,6 +2826,7 @@ export async function searchTenant(
     .select({
       cluster: visits.cluster,
       placeKey: visits.placeKey,
+      googleName: visits.googleName,
       lat: visits.lat,
       lon: visits.lon,
       date: visits.date,
@@ -2834,8 +2836,9 @@ export async function searchTenant(
     .orderBy(desc(visits.date))
     .limit(40);
   // A region-name match links to the region; anything else (a label, Home, Work) to the real place.
-  const places = rows.map(({ placeKey, ...row }) => ({
+  const places = rows.map(({ placeKey, googleName, ...row }) => ({
     ...row,
+    googleName: cleanGoogleName(googleName),
     cluster: row.cluster.toLowerCase().includes(needle) || !placeKey ? row.cluster : placeKey,
   }));
   const unique: typeof places = [];
@@ -2859,9 +2862,9 @@ export async function searchTenant(
         .where(and(eq(dayStats.tenant, tenant), sql`${dayStats.date} like ${`%${term}%`}`))
         .limit(20);
   return {
-    places: visiblePlaces.map((p) => ({
+    places: visiblePlaces.map(({ googleName, ...p }) => ({
       ...p,
-      label: (p.cluster && labelByKey.get(p.cluster)) || p.cluster,
+      label: (p.cluster && labelByKey.get(p.cluster)) || googleName || p.cluster,
     })),
     days,
   };

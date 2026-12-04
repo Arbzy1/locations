@@ -64,6 +64,12 @@ export default function SettingsView() {
     [isDemo, searchParams, setSearchParams],
   );
 
+  // Messages belong to the section that raised them, even after back/forward.
+  useEffect(() => {
+    setMessage("");
+    setError("");
+  }, [section]);
+
   useEffect(() => {
     if (section !== "data") return;
     if (window.location.hash !== "#timeline-upload") return;
