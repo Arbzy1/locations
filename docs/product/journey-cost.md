@@ -29,8 +29,8 @@ The demo tenant is shared by every visitor, so it can estimate but cannot save c
 | Source | Used for | Refresh |
 |--------|----------|---------|
 | VCA car fuel data | Make / model / derivative consumption catalogue | `npm run brim:sync-vca` when VCA publishes |
-| GOV.UK Fuel Finder | Forecourt pump prices | Worker cron every 20 minutes |
-| National Grid ESO carbon intensity | EV CO2 per kWh | Worker cron every 20 minutes |
+| GOV.UK Fuel Finder | Forecourt pump prices | Worker cron four times a day |
+| National Grid ESO carbon intensity | EV CO2 per kWh | Worker cron four times a day |
 | Clean-air zone and toll GeoJSON (`data/brim/`) | ULEZ, Congestion Charge, CAZ, LEZ, Dart Charge, M6 Toll, Mersey Gateway, Tyne Tunnel | `npm run brim:load-zones`; `brim:verify-zones` fails when a zone is older than 180 days |
 | Google Routes / Places (or OSRM) | Routing and address search | Per request, cached |
 | DVLA VES | Registration lookup | Per request, not cached |

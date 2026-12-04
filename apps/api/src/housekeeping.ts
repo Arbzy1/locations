@@ -33,7 +33,7 @@ export type HousekeepingSummary = {
 };
 
 /**
- * 20-minute cron sweep:
+ * 6-hourly cron sweep (02:00, 08:00, 14:00 and 20:00 UTC):
  * - Expire `ready` `export_jobs` older than 24h (delete R2 zip, set status="expired", r2Key=null).
  * - Fail stuck `pending`/`processing` `export_jobs` and `import_jobs` older than 15m
  *   (delete uncommitted `visits`/`activities` matching failed `importJobId`, notify user).

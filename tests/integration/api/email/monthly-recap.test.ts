@@ -38,7 +38,7 @@ vi.mock("@locations/api/housekeeping", () => ({
 
 const runBrimSync = vi.fn(async () => undefined);
 vi.mock("@locations/api/brim/sync", () => ({
-  BRIM_SYNC_CRON: "*/20 * * * *",
+  BRIM_SYNC_CRON: "0 2,8,14,20 * * *",
   runBrimSync: (...args: unknown[]) => runBrimSync(...args),
 }));
 
@@ -80,7 +80,7 @@ describe("Worker scheduled jobs", () => {
   it("runs brim_sync, housekeeping, and monthly_recap BEFORE retention on the 08:00 UTC tick of the 1st", async () => {
     const env = testEnv();
     const at = Date.UTC(2026, 10, 1, 8, 0);
-    await worker.scheduled({ cron: "*/20 * * * *", scheduledTime: at } as ScheduledController, env);
+    await worker.scheduled({ cron: "0 2,8,14,20 * * *", scheduledTime: at } as ScheduledController, env);
     expect(runBrimSync).toHaveBeenCalledTimes(1);
     expect(runHousekeeping).toHaveBeenCalledTimes(1);
     expect(runMonthlyRecaps).toHaveBeenCalledWith(env, new Date(at));
@@ -91,7 +91,7 @@ describe("Worker scheduled jobs", () => {
   it("runs daily retention at 08:00 UTC on non-1st days without running monthly_recap", async () => {
     const env = testEnv();
     await worker.scheduled(
-      { cron: "*/20 * * * *", scheduledTime: Date.UTC(2026, 10, 2, 8, 0) } as ScheduledController,
+      { cron: "0 2,8,14,20 * * *", scheduledTime: Date.UTC(2026, 10, 2, 8, 0) } as ScheduledController,
       env,
     );
     expect(runBrimSync).toHaveBeenCalledTimes(1);
@@ -100,10 +100,10 @@ describe("Worker scheduled jobs", () => {
     expect(runMonthlyRecaps).not.toHaveBeenCalled();
   });
 
-  it("does not run daily or monthly jobs on non-08:00 20-minute ticks, while running brim_sync and housekeeping", async () => {
+  it("does not run daily or monthly jobs on the other 6-hourly ticks, while running brim_sync and housekeeping", async () => {
     const env = testEnv();
-    for (const at of [Date.UTC(2026, 10, 1, 8, 20), Date.UTC(2026, 10, 1, 7, 40)]) {
-      await worker.scheduled({ cron: "*/20 * * * *", scheduledTime: at } as ScheduledController, env);
+    for (const at of [Date.UTC(2026, 10, 1, 14, 0), Date.UTC(2026, 10, 1, 2, 0)]) {
+      await worker.scheduled({ cron: "0 2,8,14,20 * * *", scheduledTime: at } as ScheduledController, env);
     }
     expect(runBrimSync).toHaveBeenCalledTimes(2);
     expect(runHousekeeping).toHaveBeenCalledTimes(2);

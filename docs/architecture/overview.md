@@ -10,7 +10,7 @@ Browser ──► Cloudflare Worker (/api/* and page routes; /assets/* served di
    │            ├── Neon Postgres (FORCE RLS + Drizzle tenant filters)
    │            ├── OSRM / Nominatim (after the tenant transaction, capped per request)
    │            ├── R2 + import queue (legacy server-side upload import)
-   │            └── one cron (*/20): Journey cost data sync; monthly jobs on the 1st
+   │            └── one cron (02, 08, 14, 20 UTC): Journey cost sync, housekeeping; monthly jobs on the 1st
    │
    └── Web Worker: parses Timeline exports, detects transport modes against static
        rail tiles (/assets/rail), computes statistics; uploads small checked batches

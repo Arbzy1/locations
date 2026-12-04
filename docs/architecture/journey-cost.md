@@ -53,7 +53,7 @@ All routes are under `/api/brim/*`, behind the normal session middleware. See [r
 
 ## Scheduled sync
 
-The Worker has one cron, `*/20 * * * *` (the free plan allows 5 per account, shared with other Workers). Each tick runs `runBrimSync` (carbon intensity always, Fuel Finder when its secrets are set); the 08:00 UTC tick on the 1st also runs retention and the monthly recap (`isMonthlyTick` in `apps/api/src/index.ts`). Logs carry counts only. The `brim_*` tables come from migrations `0020_brim` and `0021_brim_rls`, which deploys do not run (see [deploy](../engineering/deploy.md)).
+The Worker has one cron, `0 2,8,14,20 * * *` (the free plan allows 5 per account, shared with other Workers). It runs four times a day, not more often, because every tick wakes the Neon compute for about 5 minutes and a 20-minute cron used up the free plan's 100 CU-hours a month. Each tick runs `runBrimSync` and `runHousekeeping` (carbon intensity always, Fuel Finder when its secrets are set); the 08:00 UTC tick also runs retention, and on the 1st the monthly recap (`isMonthlyTick` in `apps/api/src/index.ts`). Logs carry counts only. The `brim_*` tables come from migrations `0020_brim` and `0021_brim_rls`, which deploys do not run (see [deploy](../engineering/deploy.md)).
 
 ## Registration plates
 

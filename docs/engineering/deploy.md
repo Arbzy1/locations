@@ -18,7 +18,7 @@ Push to `master` deploys staging. Production is a manual promote: run the **Depl
 
 ## Cron triggers
 
-The Workers free plan allows 5 cron triggers per account, shared with the account's other Workers. Each Locations Worker therefore has one trigger, `*/20 * * * *`. Every tick runs the Journey cost data sync; the 08:00 UTC tick on the 1st of the month also runs the monthly jobs (history retention and the recap email). Any other cron expression, such as a manual run, also counts as "run the monthly jobs". Jobs run independently and log failures by `kind`. Do not add a second trigger without freeing one elsewhere: the deploy fails at the schedules step.
+The Workers free plan allows 5 cron triggers per account, shared with the account's other Workers. Each Locations Worker therefore has one trigger, `0 2,8,14,20 * * *`. Every tick runs the Journey cost data sync and housekeeping; the 08:00 UTC tick also runs history retention, and on the 1st of the month the recap email. Keep the trigger this sparse: every tick wakes the Neon compute for about 5 minutes, and the old 20-minute trigger on staging and production used up the Neon free plan's 100 CU-hours a month by itself. Any other cron expression, such as a manual run, also counts as "run the monthly jobs". Jobs run independently and log failures by `kind`. Do not add a second trigger without freeing one elsewhere: the deploy fails at the schedules step.
 
 ## First-run checklist
 
