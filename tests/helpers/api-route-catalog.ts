@@ -82,6 +82,7 @@ export const API_ROUTE_CATALOG: ApiRoute[] = [
   { method: "GET", path: "/api/routes", samplePath: "/api/routes?from=2024-01-01&to=2024-01-31", auth: "session", demo: "allow", idScope: "none", rateLimited: false },
   { method: "GET", path: "/api/hotspots/days", samplePath: "/api/hotspots/days?lat=51.5&lon=-0.1", auth: "session", demo: "allow", idScope: "none", rateLimited: false },
   { method: "GET", path: "/api/export/:format", samplePath: "/api/export/csv", auth: "session", demo: "allow", idScope: "none", rateLimited: true },
+  { method: "GET", path: "/api/trips/summary", samplePath: "/api/trips/summary?from=2024-01-01&to=2024-12-31", auth: "session", demo: "allow", idScope: "none", rateLimited: false },
   { method: "GET", path: "/api/insights/range", samplePath: "/api/insights/range?from=2024-01-01&to=2024-12-31", auth: "session", demo: "allow", idScope: "none", rateLimited: false },
   { method: "GET", path: "/api/import/existing", samplePath: "/api/import/existing?sourceId=other-tenant-id", auth: "session", demo: "denyWrite", idScope: "tenantRow", rateLimited: false },
   { method: "POST", path: "/api/import/start", samplePath: "/api/import/start", auth: "session", demo: "denyWrite", idScope: "none", rateLimited: true },

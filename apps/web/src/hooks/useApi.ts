@@ -949,3 +949,17 @@ export function useHotspotDays(point: { lat: number; lon: number } | null, radiu
     staleTime: Infinity,
   });
 }
+
+export type TripSummary = { knows_home: boolean; days: import('../lib/explorer/trip-story').TripDayFacts[] };
+
+/** Per-day facts used to say what happened on a trip; disabled until a range is known. */
+export function useTripSummary(range: { from: string; to: string } | null) {
+  const tenantKey = useTenantKey();
+  const qs = range ? new URLSearchParams(range).toString() : '';
+  return useQuery<TripSummary>({
+    queryKey: ['trip-summary', tenantKey, qs],
+    queryFn: () => fetchJson(`/api/trips/summary?${qs}`),
+    staleTime: 5 * 60_000,
+    enabled: tenantKey !== 'anon' && Boolean(range),
+  });
+}
