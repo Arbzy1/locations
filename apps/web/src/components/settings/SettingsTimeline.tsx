@@ -163,7 +163,8 @@ export default function SettingsTimeline({ onError }: Props) {
         <Card className="border-train/50" role="status">
           <p className="text-sm font-medium text-text">Your last import did not finish</p>
           <p className="mt-1 text-sm text-text-muted">
-            {latest.error || "Import failed."} Upload the file again below to retry.
+            {latest.error || "Import failed."}
+            {/upload/i.test(latest.error ?? "") ? "" : " Upload the file again below to retry."}
           </p>
         </Card>
       )}
