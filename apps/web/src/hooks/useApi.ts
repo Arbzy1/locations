@@ -951,18 +951,18 @@ export function useHotspotDays(point: { lat: number; lon: number } | null, radiu
 }
 
 /** Visit points on a ~100 m grid, for the Where you've been page. */
-export function useAreaPoints() {
+export function useAreaPoints(enabled = true) {
   const tenantKey = useTenantKey();
   return useQuery<{ points: import('../lib/explorer/area-stats').AreaPoint[] }>({
     queryKey: ['area-points', tenantKey],
     queryFn: () => fetchJson('/api/areas/points'),
     staleTime: Infinity,
-    enabled: tenantKey !== 'anon',
+    enabled: enabled && tenantKey !== 'anon',
   });
 }
 
 /** Boundary files shipped in public/geo; they never change between deploys. */
-export function useGeoFile<T>(name: string) {
+export function useGeoFile<T>(name: string, enabled = true) {
   return useQuery<T>({
     queryKey: ['geo', name],
     queryFn: async () => {
@@ -972,6 +972,7 @@ export function useGeoFile<T>(name: string) {
     },
     staleTime: Infinity,
     gcTime: Infinity,
+    enabled,
   });
 }
 

@@ -3,14 +3,8 @@ import CatalogPage from './CatalogPage';
 import { Card } from '../ui/card';
 import { ErrorState } from '../ui/states';
 import { Skeleton } from '../ui/skeleton';
-import { useAreaPoints, useGeoFile } from '../../hooks/useApi';
-import {
-  computeAreaStats,
-  indexBoundaries,
-  type AreaTally,
-  type BoundaryFile,
-  type CityRow,
-} from '../../lib/explorer/area-stats';
+import { useAreaStats } from '../../hooks/useAreaStats';
+import type { AreaTally } from '../../lib/explorer/area-stats';
 import { formatDate, formatDuration } from '../../utils/format';
 import { cn } from '../../lib/utils';
 
@@ -72,30 +66,59 @@ function TallyList({ rows }: { rows: AreaTally[] }) {
   );
 }
 
+function Checklist({
+  title,
+  note,
+  items,
+  visited,
+}: {
+  title: string;
+  note?: string;
+  items: { code: string; name: string }[];
+  visited: Set<string>;
+}) {
+  const done = items.filter((i) => visited.has(i.code)).length;
+  if (!items.length) return null;
+  return (
+    <Card>
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-sm font-semibold text-text">{title}</h3>
+        <span className="text-sm text-text-muted">
+          <span className="font-semibold text-text">{done}</span> of {items.length}
+        </span>
+      </div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border" aria-hidden="true">
+        <div className="h-full rounded-full bg-accent" style={{ width: `${(done / items.length) * 100}%` }} />
+      </div>
+      {note && <p className="mt-2 text-xs text-text-muted">{note}</p>}
+      <ul className="mt-3 flex flex-wrap gap-1.5">
+        {items.map((i) => {
+          const been = visited.has(i.code);
+          return (
+            <li
+              key={i.code}
+              className={cn(
+                'rounded-full border px-2.5 py-1 text-xs',
+                been ? 'border-accent bg-accent/15 text-text' : 'border-border text-text-muted',
+              )}
+            >
+              {been ? '✓ ' : ''}
+              {i.name}
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
 /** Countries, UK areas and cities visited, worked out in the browser from boundary files. */
 export function VisitedPage() {
   const [tab, setTab] = useState<Tab>('countries');
-  const points = useAreaPoints();
-  const countries = useGeoFile<BoundaryFile>('countries.json');
-  const nations = useGeoFile<BoundaryFile>('uk-nations.json');
-  const counties = useGeoFile<BoundaryFile>('uk-counties.json');
-  const councils = useGeoFile<BoundaryFile>('uk-councils.json');
-  const cities = useGeoFile<CityRow[]>('cities.json');
-  const queries = [points, countries, nations, counties, councils, cities];
-  const failed = queries.some((q) => q.isError);
-
-  const stats = useMemo(() => {
-    if (!points.data || !countries.data || !nations.data || !counties.data || !councils.data || !cities.data) return null;
-    return computeAreaStats(points.data.points, {
-      countries: indexBoundaries(countries.data, 'continent'),
-      nations: indexBoundaries(nations.data),
-      counties: indexBoundaries(counties.data),
-      councils: indexBoundaries(councils.data),
-      cities: cities.data,
-    });
-  }, [points.data, countries.data, nations.data, counties.data, councils.data, cities.data]);
+  const { stats, pointCount, isError: failed, retry } = useAreaStats();
 
   const visitedBoroughs = useMemo(() => new Set(stats?.boroughs.map((b) => b.code)), [stats]);
+  const visitedCities = useMemo(() => new Set(stats?.cities.map((c) => c.code)), [stats]);
 
   return (
     <CatalogPage
@@ -103,7 +126,7 @@ export function VisitedPage() {
       description="Countries, cities and UK areas your stays fall in, matched against official boundaries."
     >
       {failed ? (
-        <ErrorState title="Could not work this out." onRetry={() => queries.forEach((q) => void q.refetch())} />
+        <ErrorState title="Could not work this out." onRetry={retry} />
       ) : !stats ? (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-busy="true">
           {Array.from({ length: 8 }, (_, i) => (
@@ -120,8 +143,22 @@ export function VisitedPage() {
             <Tile label="UK counties and unitary areas" value={stats.counties.length} />
             <Tile label="UK councils" value={stats.councils.length} of={UK_COUNCILS} />
             <Tile label="London boroughs" value={stats.boroughs.length} of={stats.allBoroughs.length || 33} />
-            <Tile label="Places counted" value={points.data?.points.length ?? 0} hint="Stays grouped to about 100 m" />
+            <Tile label="Places counted" value={pointCount} hint="Stays grouped to about 100 m" />
           </section>
+
+          <div id="checklists" className="grid gap-4 lg:grid-cols-2">
+            <Checklist
+              title="London boroughs"
+              items={stats.allBoroughs}
+              visited={visitedBoroughs}
+            />
+            <Checklist
+              title="UK cities"
+              note="Cities and large towns with 100,000+ people, largest first."
+              items={stats.allUkCities}
+              visited={visitedCities}
+            />
+          </div>
 
           <Card>
             <h3 className="text-sm font-semibold text-text">Most visited</h3>
@@ -189,31 +226,6 @@ export function VisitedPage() {
               </table>
             </Card>
           </div>
-
-          {stats.allBoroughs.length > 0 && (
-            <Card>
-              <h3 className="text-sm font-semibold text-text">
-                London boroughs: {stats.boroughs.length} of {stats.allBoroughs.length}
-              </h3>
-              <ul className="mt-3 flex flex-wrap gap-1.5">
-                {stats.allBoroughs.map((b) => {
-                  const been = visitedBoroughs.has(b.code);
-                  return (
-                    <li
-                      key={b.code}
-                      className={cn(
-                        'rounded-full border px-2.5 py-1 text-xs',
-                        been ? 'border-accent bg-accent/15 text-text' : 'border-border text-text-muted',
-                      )}
-                    >
-                      {been ? '✓ ' : ''}
-                      {b.name}
-                    </li>
-                  );
-                })}
-              </ul>
-            </Card>
-          )}
 
           <p className="text-xs text-text-muted">
             Country borders and cities: Natural Earth (public domain). UK boundaries: Office for National Statistics,

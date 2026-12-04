@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
@@ -19,7 +19,6 @@ import {
   type ClusterVisitRow,
 } from '../../hooks/useApi';
 import { corridorPath, placePath } from '../../lib/nav/paths';
-import { parseCoverageRange } from '../../lib/nav/view-search-params';
 import { rememberRecentPlace } from '../../lib/nav/nav-memory';
 import { formatDate, formatDuration, formatMonthYear, formatTime } from '../../utils/format';
 import { MODE_LABELS } from '../../types';
@@ -498,26 +497,6 @@ export function CorridorPage() {
           </li>
         ))}
       </ul>
-    </CatalogPage>
-  );
-}
-
-export function CoveragePage() {
-  const [params] = useSearchParams();
-  const range = parseCoverageRange(params);
-  const { data } = useHeatmap({ from: range.from, to: range.to });
-  return (
-    <CatalogPage
-      title="Coverage map"
-      description={
-        range.from || range.to
-          ? `Imported history${range.from ? ` from ${range.from}` : ''}${range.to ? ` to ${range.to}` : ''}. Not a live map.`
-          : 'Imported history only. This is not a live location map.'
-      }
-    >
-      <div className="h-[min(70vh,32rem)] overflow-hidden rounded-lg border border-border">
-        <MapView compact heatmapPoints={data || []} />
-      </div>
     </CatalogPage>
   );
 }

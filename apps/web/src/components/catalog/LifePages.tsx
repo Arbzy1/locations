@@ -32,7 +32,7 @@ import { placePath } from '../../lib/nav/paths';
 import { useSession } from '../../lib/auth';
 import { useUnits } from '../../lib/units';
 import { formatDate, formatMilesOrKm } from '../../utils/format';
-import type { ActivityGuessCount, BadgeSummary } from '../../types';
+import type { BadgeSummary } from '../../types';
 
 export function FirstsPage() {
   const { data } = useCachedAnalytics<{
@@ -508,25 +508,3 @@ export function BadgesPage() {
   );
 }
 
-export function GuessesPage() {
-  const { data } = useCachedAnalytics<ActivityGuessCount[]>('activity-guesses');
-  const rows = Array.isArray(data) ? data : [];
-  return (
-    <CatalogPage
-      title="Activity guesses"
-      description="Rough labels from how long you stayed, the time of day and Google's place type."
-    >
-      <ul className="space-y-1 text-sm">
-        {rows.map((r) => (
-          <li key={r.id} className="flex h-11 items-center justify-between rounded-lg border border-border bg-bg px-3">
-            <span className="text-text">{r.label}</span>
-            <span className="text-text-muted">{r.count}</span>
-          </li>
-        ))}
-      </ul>
-      {rows.length === 0 && (
-        <p className="text-sm text-text-muted">Guesses appear after the next Timeline import.</p>
-      )}
-    </CatalogPage>
-  );
-}

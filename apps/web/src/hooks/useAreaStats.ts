@@ -1,0 +1,56 @@
+import { useMemo } from 'react';
+import { useAreaPoints, useGeoFile } from './useApi';
+import {
+  computeAreaStats,
+  indexBoundaries,
+  type AreaStats,
+  type BoundaryFile,
+  type CityRow,
+  type Region,
+} from '../lib/explorer/area-stats';
+
+export type AreaStatsResult = {
+  stats: AreaStats | null;
+  /** Indexed shapes, for drawing visited areas on the map. */
+  regions: { countries: Region[]; councils: Region[] } | null;
+  pointCount: number;
+  isError: boolean;
+  retry: () => void;
+};
+
+/**
+ * Countries, cities and UK areas for the signed-in history. Boundary files load once
+ * and are cached; the matching runs in the browser (see lib/explorer/area-stats).
+ */
+export function useAreaStats(enabled = true): AreaStatsResult {
+  const points = useAreaPoints(enabled);
+  const countries = useGeoFile<BoundaryFile>('countries.json', enabled);
+  const nations = useGeoFile<BoundaryFile>('uk-nations.json', enabled);
+  const counties = useGeoFile<BoundaryFile>('uk-counties.json', enabled);
+  const councils = useGeoFile<BoundaryFile>('uk-councils.json', enabled);
+  const cities = useGeoFile<CityRow[]>('cities.json', enabled);
+  const queries = [points, countries, nations, counties, councils, cities];
+
+  const indexed = useMemo(() => {
+    if (!countries.data || !nations.data || !counties.data || !councils.data) return null;
+    return {
+      countries: indexBoundaries(countries.data, 'continent'),
+      nations: indexBoundaries(nations.data),
+      counties: indexBoundaries(counties.data),
+      councils: indexBoundaries(councils.data),
+    };
+  }, [countries.data, nations.data, counties.data, councils.data]);
+
+  const stats = useMemo(() => {
+    if (!points.data || !indexed || !cities.data) return null;
+    return computeAreaStats(points.data.points, { ...indexed, cities: cities.data });
+  }, [points.data, indexed, cities.data]);
+
+  return {
+    stats,
+    regions: indexed ? { countries: indexed.countries, councils: indexed.councils } : null,
+    pointCount: points.data?.points.length ?? 0,
+    isError: queries.some((q) => q.isError),
+    retry: () => queries.forEach((q) => void q.refetch()),
+  };
+}

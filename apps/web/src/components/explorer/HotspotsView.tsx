@@ -858,6 +858,7 @@ export default function HotspotsView() {
         sizeSignal={sizeSignal}
         onHotspotSelect={(p) => setSpot({ lat: p.lat, lon: p.lon })}
         selectedHotspot={spot}
+        visitedLayer
       />
       <MobilePanelOpenButton
         label="Show hotspots"
@@ -895,6 +896,7 @@ export default function HotspotsView() {
             sizeSignal={sizeSignal}
             onHotspotSelect={(p) => setSpot({ lat: p.lat, lon: p.lon })}
             selectedHotspot={spot}
+            visitedLayer
           />
         </div>
       </div>

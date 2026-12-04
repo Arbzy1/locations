@@ -12,32 +12,96 @@ export function tripPath(start: string, end: string) {
 
 export type ExploreLink = { to: string; label: string; title: string; group: string };
 
-export const EXPLORE_LINKS: ExploreLink[] = [
-  { group: "Places", to: "/places", label: "Place directory", title: "Browse named places" },
-  { group: "Places", to: "/visited", label: "Where you've been", title: "Countries, cities, counties and London boroughs" },
-  { group: "Places", to: "/areas", label: "Areas", title: "Places grouped by settlement" },
-  { group: "Places", to: "/coverage", label: "Coverage map", title: "Where imported history exists" },
-  { group: "Places", to: "/compare", label: "Compare days", title: "Compare two dates" },
-  { group: "Places", to: "/replay", label: "Time-lapse", title: "Replay a day on the map" },
-  { group: "Time", to: "/on-this-day", label: "On this day", title: "Same calendar date across years" },
-  { group: "Time", to: "/gaps", label: "Gaps", title: "Days with no Timeline" },
-  { group: "Time", to: "/review", label: "Year in review", title: "Private yearly recap" },
-  { group: "Time", to: "/firsts", label: "Firsts", title: "First visit to each place" },
-  { group: "Trips", to: "/holidays", label: "Away nights", title: "Nights not at the home guess" },
-  { group: "Trips", to: "/commute", label: "Commute", title: "Weekday home and work loops" },
-  { group: "Trips", to: "/weekday", label: "Weekend vs weekday", title: "Compare weekend and weekday travel" },
-  { group: "Trips", to: "/trips/new", label: "Name a trip", title: "Save a multi-day trip name" },
-  { group: "Life", to: "/chapters", label: "Life chapters", title: "Name date ranges" },
-  { group: "Life", to: "/moving", label: "Moving history", title: "Home guess by year" },
-  { group: "Life", to: "/anomaly", label: "Routine vs anomaly", title: "Days that look unusual" },
-  { group: "Life", to: "/badges", label: "Badges", title: "Coverage percent and visit badges" },
-  { group: "Life", to: "/guesses", label: "Activity guesses", title: "Heuristic labels from dwell, hour, and type" },
-  { group: "Account", to: "/onboarding", label: "Onboarding", title: "Verify email and import Timeline" },
-  { group: "Account", to: "/imports", label: "Import history", title: "Past import jobs" },
-  { group: "Account", to: "/health", label: "Data health", title: "Duplicates and unknown modes" },
-  { group: "Account", to: "/updates", label: "Changelog", title: "What changed in the product" },
-  { group: "Account", to: "/globe", label: "Globe", title: "3D coverage globe" },
-];
+/** The main tabs that own sub-pages. Journey Cost has its own sub-nav. */
+export type SectionId = "map" | "day" | "trips" | "places" | "insights" | "settings";
+
+export type SectionTab = {
+  to: string;
+  label: string;
+  title: string;
+  /** Other paths that count as this sub-tab (detail pages under it). */
+  match?: (pathname: string) => boolean;
+};
+
+const starts = (...prefixes: string[]) => (p: string) => prefixes.some((x) => p.startsWith(x));
+
+/**
+ * Every page lives under one main tab and shows that tab's sub-tabs. This replaces the
+ * old Explore menu, which mixed favourite features with account pages.
+ */
+export const SECTION_TABS: Record<SectionId, SectionTab[]> = {
+  map: [
+    { to: "/hotspots", label: "Heatmap", title: "Where you spend time", match: (p) => p === "/" || p.startsWith("/hotspots") },
+    { to: "/routes", label: "Routes", title: "Journey lines", match: starts("/routes") },
+    { to: "/replay", label: "Time-lapse", title: "Replay a day on the map" },
+  ],
+  day: [
+    { to: "/day", label: "Day view", title: "One day on the map with its timeline", match: starts("/day", "/month/", "/week/") },
+    { to: "/on-this-day", label: "On this day", title: "The same date in other years" },
+    { to: "/compare", label: "Compare days", title: "Two dates side by side" },
+    { to: "/gaps", label: "Gaps", title: "Days with no Timeline" },
+  ],
+  trips: [
+    { to: "/trips", label: "Trips", title: "Day trips and multi-day trips", match: (p) => p === "/trips" || p === "/trips/" || /^\/trips\/\d{4}-/.test(p) || p === "/trips/new" },
+    { to: "/holidays", label: "Away nights", title: "Nights away from home" },
+    { to: "/commute", label: "Commute", title: "Weekday home and work trips" },
+    { to: "/weekday", label: "Weekdays vs weekends", title: "How weekends differ" },
+  ],
+  places: [
+    { to: "/visited", label: "Where you've been", title: "Countries, cities, counties and London boroughs" },
+    { to: "/places", label: "All places", title: "Every place you have stayed", match: starts("/places", "/corridors/") },
+    { to: "/areas", label: "Areas", title: "Places grouped by settlement", match: starts("/areas") },
+    { to: "/firsts", label: "Firsts", title: "First visit to each place" },
+  ],
+  insights: [
+    { to: "/insights", label: "Overview", title: "Your history at a glance" },
+    { to: "/review", label: "Year in review", title: "A recap of each year", match: starts("/review") },
+    { to: "/badges", label: "Badges", title: "Coverage and visit badges" },
+    { to: "/moving", label: "Moving history", title: "Where home was each year" },
+    { to: "/anomaly", label: "Unusual days", title: "Days that broke your routine" },
+    { to: "/chapters", label: "Life chapters", title: "Name periods of your life" },
+  ],
+  settings: [
+    { to: "/settings", label: "Settings", title: "Account, data and display", match: starts("/settings") },
+    { to: "/imports", label: "Import history", title: "Past imports" },
+    { to: "/health", label: "Data health", title: "Duplicates and unknown modes" },
+    { to: "/updates", label: "What's new", title: "Changes to the app" },
+    { to: "/onboarding", label: "Getting started", title: "Verify email and import Timeline" },
+  ],
+};
+
+const SECTION_NAMES: Record<SectionId, string> = {
+  map: "Map",
+  day: "Days",
+  trips: "Trips",
+  places: "Places",
+  insights: "Insights",
+  settings: "Settings",
+};
+
+export function tabMatches(tab: SectionTab, pathname: string): boolean {
+  return tab.match ? tab.match(pathname) : pathname === tab.to;
+}
+
+/** Which main tab a path belongs to, or null (Journey Cost, Admin, legal pages). */
+export function sectionFor(pathname: string): SectionId | null {
+  for (const id of Object.keys(SECTION_TABS) as SectionId[]) {
+    if (SECTION_TABS[id].some((t) => tabMatches(t, pathname))) return id;
+  }
+  return null;
+}
+
+/** Flat list for search and the "All pages" index. */
+export const EXPLORE_LINKS: ExploreLink[] = (Object.keys(SECTION_TABS) as SectionId[]).flatMap((id) =>
+  SECTION_TABS[id].map((t) => ({ to: t.to, label: t.label, title: t.title, group: SECTION_NAMES[id] })),
+);
+
+/** Old Explore pages folded into others; their links still land somewhere sensible. */
+export const RETIRED_PATHS: Record<string, string> = {
+  "/globe": "/hotspots",
+  "/coverage": "/hotspots",
+  "/guesses": "/insights",
+};
 
 const CATALOG_EXACT = new Set([
   "/discover",
@@ -91,7 +155,7 @@ export function catalogTitle(pathname: string): string {
   if (pathname.startsWith("/trips/")) return "Trip";
   if (pathname === "/discover") return "Discover";
   const hit = EXPLORE_LINKS.find((l) => l.to === pathname);
-  return hit?.label ?? "Explore";
+  return hit?.label ?? "Locations";
 }
 
 export type JourneyCostSection = "estimate" | "garage" | "history";

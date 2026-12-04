@@ -182,6 +182,8 @@ export type AreaStats = {
   boroughs: AreaTally[];
   /** Every London borough (codes E09…), visited or not, for the checklist. */
   allBoroughs: { code: string; name: string }[];
+  /** Every UK city in the cities file (100k+ people), largest first, for the checklist. */
+  allUkCities: { code: string; name: string }[];
   extremes: { north: Extreme; south: Extreme; east: Extreme; west: Extreme } | null;
   /** New areas first visited each year. */
   byYear: { year: string; countries: number; cities: number; councils: number }[];
@@ -268,6 +270,10 @@ export function computeAreaStats(points: readonly AreaPoint[], layers: AreaLayer
       .filter((c) => c.code.startsWith('E09'))
       .map((c) => ({ code: c.code, name: c.name }))
       .sort((a, b) => a.name.localeCompare(b.name)),
+    allUkCities: layers.cities
+      .filter((c) => c[1] === 'United Kingdom')
+      .sort((a, b) => b[4] - a[4])
+      .map((c) => ({ code: `${c[0]}|${c[1]}`, name: c[0] })),
     extremes,
     byYear: [...years.entries()].map(([year, v]) => ({ year, ...v })).sort((a, b) => b.year.localeCompare(a.year)),
   };

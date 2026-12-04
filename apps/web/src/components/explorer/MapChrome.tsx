@@ -28,6 +28,9 @@ export type MapChromeProps = {
   hasHeatmap: boolean;
   heatmapOn: boolean;
   onHeatmapOn: (on: boolean) => void;
+  hasVisitedLayer?: boolean;
+  visitedOn?: boolean;
+  onVisitedOn?: (on: boolean) => void;
   opacityPct: number;
   onOpacityPct: (n: number) => void;
   intensityPct: number;
@@ -74,6 +77,21 @@ function ChromeFields(props: MapChromeProps) {
             title={props.buildings3d ? 'Turn 3D buildings off' : 'Turn 3D buildings on'}
             checked={props.buildings3d}
             onCheckedChange={props.onBuildings3d}
+          />
+        </div>
+      )}
+
+      {props.hasVisitedLayer && props.onVisitedOn && (
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <Label htmlFor="map-visited">Where you've been</Label>
+            <p className="text-xs text-text-muted">Shades countries and UK councils you have visited.</p>
+          </div>
+          <Switch
+            id="map-visited"
+            title={props.visitedOn ? "Hide where you've been" : "Shade where you've been"}
+            checked={Boolean(props.visitedOn)}
+            onCheckedChange={props.onVisitedOn}
           />
         </div>
       )}

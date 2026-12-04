@@ -48,7 +48,7 @@ const ROWS: {
     flag: "globeEnabled",
     label: "Globe",
     title: "Show the coverage globe",
-    effect: "/globe in Explore when on.",
+    effect: "No effect: the globe page was retired.",
   },
   {
     key: "demo_tour",

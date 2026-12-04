@@ -13,6 +13,7 @@ import { enterMotion } from '../../lib/motion';
 import { downloadElementPng } from '../../lib/explorer/insights-export';
 import { enrichMultiDayTripsWithSaved, isGridCluster, multiDayTripLabel } from '../../lib/explorer/trips';
 import { tripPath } from '../../lib/nav/paths';
+import { useAreaStats } from '../../hooks/useAreaStats';
 
 export default function YearReviewView() {
   const { year: yearParam } = useParams();
@@ -38,6 +39,7 @@ export default function YearReviewView() {
   );
 
   const { data, isLoading } = useYearReview(year);
+  const { stats: areaStats } = useAreaStats();
   const chapter = data && data.year === year ? data : null;
 
   if (!yearParam || !Number.isFinite(parsed) || (years.length > 0 && year != null && !years.includes(year))) {
@@ -56,6 +58,14 @@ export default function YearReviewView() {
   const trips = enrichMultiDayTripsWithSaved(chapter?.trips, yearSavedTrips)
     .map((t) => ({ trip: t, name: multiDayTripLabel(t, hiddenKeys) }))
     .filter((row): row is { trip: MultiDayTrip; name: string } => Boolean(row.name));
+  /** Countries, cities and UK councils first visited this year. */
+  const firstThisYear = (list: { name: string; first: string }[] | undefined) =>
+    (list ?? []).filter((a) => year != null && a.first.startsWith(String(year))).map((a) => a.name);
+  const newAreas = [
+    { label: 'Countries', names: firstThisYear(areaStats?.countries) },
+    { label: 'Cities', names: firstThisYear(areaStats?.cities) },
+    { label: 'UK councils', names: firstThisYear(areaStats?.councils) },
+  ].filter((g) => g.names.length > 0);
 
   return (
     <div className="h-full overflow-y-auto bg-surface">
@@ -116,6 +126,30 @@ export default function YearReviewView() {
                   <StatCard label="Days" value={String(chapter.days_tracked)} />
                 </div>
               </motion.section>
+
+              {newAreas.length > 0 && (
+                <motion.section key="new-areas" {...enter} className="rounded-lg border border-border bg-bg p-4">
+                  <div className="mb-3 flex items-baseline justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-text-muted">New this year</h3>
+                    <Link to="/visited" className="text-xs text-accent hover:underline">
+                      Where you've been
+                    </Link>
+                  </div>
+                  <dl className="space-y-2 text-sm">
+                    {newAreas.map((g) => (
+                      <div key={g.label}>
+                        <dt className="text-xs text-text-muted">
+                          {g.label} · {g.names.length}
+                        </dt>
+                        <dd className="text-text">
+                          {g.names.slice(0, 12).join(', ')}
+                          {g.names.length > 12 ? ` and ${g.names.length - 12} more` : ''}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </motion.section>
+              )}
 
               {places.length > 0 && (
                 <motion.section key="places" {...enter} className="rounded-lg border border-border bg-bg p-4">
