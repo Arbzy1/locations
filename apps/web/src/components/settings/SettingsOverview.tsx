@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { CreditCard, Lock, Upload, User } from "lucide-react";
 import StatCard from "../shell/StatCard";
 import { Badge } from "../ui/badge";
@@ -7,6 +8,7 @@ import { useImportStatus, useSources } from "../../hooks/useApi";
 import { useUnits } from "../../lib/units";
 import { AppVersionLink } from "../shell/AppVersion";
 import type { SettingsSection } from "../../lib/settings/settings-section";
+import { planLabel } from "../../lib/settings/plan-label";
 
 type Props = {
   name?: string;
@@ -21,9 +23,7 @@ export default function SettingsOverview({ name, email, emailVerified, onSelect 
   const { entitlements } = useUnits();
   const latest = importStatus?.latestJob;
   const visitCount = (sources ?? []).reduce((sum, s) => sum + (s.visitCount || 0), 0);
-  const plan = entitlements?.entitled
-    ? entitlements.status || "entitled"
-    : (entitlements?.status ?? "none");
+  const plan = planLabel(entitlements?.status);
   let lastImport = "None";
   if (latest?.status === "ready") {
     lastImport = `${latest.visitCount ?? 0} visits`;
@@ -43,7 +43,6 @@ export default function SettingsOverview({ name, email, emailVerified, onSelect 
             <Badge title={emailVerified ? "Email is verified" : "Email is not verified"}>
               {emailVerified ? "Email verified" : "Email not verified"}
             </Badge>
-            <Badge title={`Plan status: ${plan}`}>{plan}</Badge>
           </div>
         </div>
         <Button
@@ -63,6 +62,23 @@ export default function SettingsOverview({ name, email, emailVerified, onSelect 
         <StatCard label="Visits" value={visitCount.toLocaleString()} />
         <StatCard label="Last import" value={lastImport} />
       </div>
+
+      {latest?.status === "error" && (
+        <Card className="border-train/50">
+          <p className="text-sm font-medium text-text">Your last import did not finish</p>
+          {latest.error && <p className="mt-1 text-sm text-text-muted">{latest.error}</p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button type="button" title="Open Timeline import to try again" onClick={() => onSelect("data")}>
+              Try again
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/imports" title="See every past import">
+                Import history
+              </Link>
+            </Button>
+          </div>
+        </Card>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Button

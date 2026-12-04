@@ -1,3 +1,4 @@
+import { planLabel } from '../../lib/settings/plan-label';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useSearchParams } from "react-router-dom";
@@ -31,15 +32,6 @@ function initials(name?: string, email?: string) {
 }
 
 /** Short plan words for the header badge. */
-const PLAN_BADGE: Record<string, string> = {
-  active: 'Plan active',
-  trialing: 'Free trial',
-  past_due: 'Payment failed',
-  unpaid: 'Payment failed',
-  paused: 'Paused',
-  canceled: 'Plan ended',
-};
-
 export default function SettingsView() {
   const { data: session } = useSession();
   const { entitlements } = useUnits();
@@ -164,7 +156,7 @@ export default function SettingsView() {
                   {user?.emailVerified ? "Verified" : "Unverified"}
                 </Badge>
                 <Badge title={`Billing status: ${status}`}>
-                  {PLAN_BADGE[status] ?? (entitlements?.entitled ? 'Can import' : 'No plan')}
+                  {planLabel(status)}
                 </Badge>
                 {graceActive && (
                   <Badge title="Import is paused during the read-only grace period">Grace</Badge>

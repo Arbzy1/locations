@@ -15,31 +15,42 @@ export default function FilterPresets() {
   const navigate = useNavigate();
   const [presets, setPresets] = useState(() => loadFilterPresets());
   const [name, setName] = useState('');
+  const [saving, setSaving] = useState(false);
   const savable = hasSavableFilters(location.pathname, location.search);
   const path = `${location.pathname}${location.search}`;
 
   return (
     <div className="mt-2 space-y-2">
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         {presets.map((p) => (
           <Button
             key={p.name}
             type="button"
             variant="outline"
             size="sm"
-            title={`Apply preset ${p.name}`}
+            title={`Open saved view ${p.name}`}
             onClick={() => void navigate(p.path)}
           >
             {p.name}
           </Button>
         ))}
+        {savable && !saving && (
+          <Button type="button" variant="ghost" size="sm" title="Save these filters as a view on this device" onClick={() => setSaving(true)}>
+            Save view
+          </Button>
+        )}
+        {presets.length > 0 && !saving && (
+          <Button type="button" variant="ghost" size="sm" title="Rename or delete saved views" onClick={() => setSaving(true)}>
+            Manage
+          </Button>
+        )}
       </div>
-      {savable && (
+      {saving && savable && (
         <div className="flex gap-2">
-          <EjectField label="Preset name" htmlFor="filter-preset-name" className="min-w-0 flex-1">
+          <EjectField label="View name" htmlFor="filter-preset-name" className="min-w-0 flex-1">
             <Input
               id="filter-preset-name"
-              title="Name for this filter preset"
+              title="Name for this saved view"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
@@ -52,13 +63,14 @@ export default function FilterPresets() {
             onClick={() => {
               setPresets(saveFilterPreset(name, path));
               setName('');
+              setSaving(false);
             }}
           >
             Save
           </Button>
         </div>
       )}
-      {presets.length > 0 && (
+      {saving && presets.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {presets.map((p) => (
             <Button
@@ -66,13 +78,21 @@ export default function FilterPresets() {
               type="button"
               variant="ghost"
               size="sm"
-              title={`Delete preset ${p.name}`}
+              title={`Delete saved view ${p.name}`}
               onClick={() => setPresets(deleteFilterPreset(p.name))}
             >
               Delete {p.name}
             </Button>
           ))}
+          <Button type="button" variant="ghost" size="sm" onClick={() => setSaving(false)}>
+            Done
+          </Button>
         </div>
+      )}
+      {saving && presets.length === 0 && (
+        <Button type="button" variant="ghost" size="sm" onClick={() => setSaving(false)}>
+          Cancel
+        </Button>
       )}
     </div>
   );

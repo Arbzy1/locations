@@ -1698,7 +1698,10 @@ export function EstimateView() {
           </Suspense>
         </div>
 
-        {pinArmed ? <PinHud focusStop={focusStop} onCancel={() => setPinArmed(false)} /> : null}
+        {pinArmed ? <PinHud
+            focusStop={focusStop}
+            isSet={focusStop === "origin" ? Boolean(originPin) : focusStop === "destination" ? Boolean(destPin) : false}
+            onCancel={() => setPinArmed(false)} /> : null}
 
         {wide ? (
           <aside className="absolute left-3 top-3 z-10 max-h-[calc(100%-1.5rem)] w-[min(22rem,calc(100%-1.5rem))] overflow-y-auto">
