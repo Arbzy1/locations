@@ -44,6 +44,8 @@ export function TripStoryPage() {
   const { start = '', end = '' } = useParams();
   const { data } = useTripRange(start, end);
   const { data: named = [] } = useNamedTrips();
+  const { data: detected = [] } = useMultiDayTrips();
+  const { data: allDays = [] } = useDays();
   const { unit } = useUnits();
   const [showAllDays, setShowAllDays] = useState(false);
 
@@ -69,9 +71,13 @@ export function TripStoryPage() {
 
   const days = data.dates;
   const visibleDays = showAllDays ? days : days.slice(0, STORY_DAYS_PREVIEW);
-  const title = matchedTrip?.name?.trim() ? matchedTrip.name.trim() : `${data.start} to ${data.end}`;
+  // Saved name first, then the areas the trip covered, then the dates.
+  const detectedTrip = detected.find((t) => t.start === data.start && t.end === data.end);
+  const areaTitle = detectedTrip ? readableAreas(detectedTrip.clusters) : '';
+  const title = matchedTrip?.name?.trim() || areaTitle || formatDayRange(data.start, data.end);
+  const milesByDate = new Map(allDays.map((d) => [d.date, d.total_distance_miles]));
   const descriptionParts = [
-    matchedTrip?.name?.trim() ? `${data.start} to ${data.end}` : null,
+    title !== formatDayRange(data.start, data.end) ? formatDayRange(data.start, data.end) : null,
     formatMilesOrKm(data.total_miles, unit),
     `${days.length} ${days.length === 1 ? 'day' : 'days'}`,
   ].filter(Boolean);
@@ -98,7 +104,12 @@ export function TripStoryPage() {
         {visibleDays.map((d) => (
           <li key={d}>
             <Button variant="ghost" asChild title={`Open ${d}`} className="h-11 w-full justify-start font-normal">
-              <Link to={`/day/${d}`}>{d}</Link>
+              <Link to={`/day/${d}`} className="flex w-full justify-between">
+                <span>{formatDate(d)}</span>
+                {milesByDate.has(d) && (
+                  <span className="text-xs text-text-muted">{formatMilesOrKm(milesByDate.get(d) ?? 0, unit)}</span>
+                )}
+              </Link>
             </Button>
           </li>
         ))}

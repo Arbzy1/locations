@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Layers, Bookmark, Ruler, Box } from 'lucide-react';
 import { Button } from '../ui/button';
@@ -91,7 +91,7 @@ function ChromeFields(props: MapChromeProps) {
           </div>
           <div className={props.heatmapOn ? '' : 'pointer-events-none opacity-40'}>
             <div className="mb-1 flex justify-between text-xs text-text-muted">
-              <span>See-through (map labels)</span>
+              <span>Heatmap opacity</span>
               <span className="font-mono tabular-nums">{props.opacityPct}%</span>
             </div>
             <input
@@ -248,10 +248,27 @@ export default function MapChrome(props: MapChromeProps) {
 function DesktopLayers(props: MapChromeProps) {
   const [open, setOpen] = useState(false);
   const reduce = useReducedMotion();
+  const rootRef = useRef<HTMLDivElement>(null);
   // Measuring shows its distance in the card, so keep it open while measuring.
   const shown = open || props.measuring;
+  // Escape or a click elsewhere closes it, like any other menu.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const onDown = (e: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onDown);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onDown);
+    };
+  }, [open]);
   return (
-    <div className="pointer-events-auto absolute top-3 right-3 z-[500] flex flex-col items-end gap-2">
+    <div ref={rootRef} className="pointer-events-auto absolute top-3 right-3 z-[500] flex flex-col items-end gap-2">
       <Button
         type="button"
         variant="outline"

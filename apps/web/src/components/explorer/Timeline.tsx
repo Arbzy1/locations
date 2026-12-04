@@ -306,6 +306,9 @@ export default function Timeline({
   }
 
   const summary = buildDaySummary(visits, sortedActivities);
+  // One note for a day with no GPS at all, instead of the same tag on every journey.
+  const allLow =
+    sortedActivities.length > 0 && sortedActivities.every((a) => a.accuracy?.score === 'low');
 
   return (
     <div>
@@ -315,6 +318,11 @@ export default function Timeline({
           <div className="text-xs font-semibold text-accent/70 mb-1 uppercase tracking-wide">Your day</div>
           <div className="text-sm text-text/90 leading-relaxed">{summary}</div>
         </div>
+      )}
+      {allLow && (
+        <p className="border-b border-border px-4 py-2 text-xs text-text-muted">
+          No GPS was recorded on this day, so journey routes are estimated.
+        </p>
       )}
 
       {/* Timeline with visual spine */}
@@ -534,10 +542,10 @@ export default function Timeline({
                           · {a.route_source.startsWith('gps') ? 'GPS' : 'estimated'}
                         </span>
                       )}
-                      {a.accuracy && (
+                      {a.accuracy && !allLow && (
                         <span
                           className={cn(
-                            'ml-auto rounded px-1 text-xs font-semibold uppercase',
+                            'ml-auto rounded px-1 text-xs font-medium capitalize',
                             a.accuracy.score === 'high' && 'bg-walk/15 text-walk',
                             a.accuracy.score === 'medium' && 'bg-bus/15 text-bus',
                             a.accuracy.score === 'low' && 'bg-text-muted/15 text-text-muted',

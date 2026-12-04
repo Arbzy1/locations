@@ -14,7 +14,10 @@ import { useSession } from '../../lib/auth';
 
 export default function ExploreMenu({ compact, expanded }: { compact?: boolean; expanded?: boolean }) {
   const location = useLocation();
-  const active = isCatalogPath(location.pathname) && !location.pathname.startsWith('/places');
+  const active =
+    isCatalogPath(location.pathname) &&
+    !location.pathname.startsWith('/places') &&
+    !location.pathname.startsWith('/trips');
   const { data: session } = useSession();
   const { data: config } = usePublicConfig();
   const role = (session?.user as { role?: string } | undefined)?.role;

@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/format';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
@@ -197,7 +198,7 @@ export default function CommandPalette() {
           id: `place-${p.cluster}-${p.date}`,
           group: 'Places',
           label: name,
-          hint: p.date,
+          hint: `Last ${formatDate(p.date)}`,
           title: `Open place ${name}`,
           to: placePath(p.cluster),
           remember: { cluster: p.cluster, label: name },

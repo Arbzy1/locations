@@ -13,6 +13,7 @@ import { formatDuration, formatMilesOrKm } from '../../utils/format';
 import { placePath } from '../../lib/nav/paths';
 import { localTodayIso } from '../../lib/explorer/year-review';
 import { MODE_LABELS } from '../../types';
+import { formatDayRange } from '../../lib/time/gap-ranges';
 
 type Preset = 'year' | 'last-year' | '12m' | '90d' | 'all' | 'custom';
 
@@ -49,19 +50,31 @@ function change(now: number, before: number) {
   return { pct, label: `${pct > 0 ? '+' : ''}${pct}%` };
 }
 
-function Stat({ label, value, now, before }: { label: string; value: string; now: number; before: number }) {
+function Stat({
+  label,
+  value,
+  now,
+  before,
+  vs,
+}: {
+  label: string;
+  value: string;
+  now: number;
+  before: number;
+  vs: string;
+}) {
   const delta = change(now, before);
   return (
     <div className="rounded-lg border border-border bg-bg p-3">
       <div className="text-xs text-text-muted">{label}</div>
       <div className="mt-1 text-lg font-semibold text-text">{value}</div>
-      <div className="text-xs text-text-muted" title="Compared with the same dates last year">
+      <div className="text-xs text-text-muted" title={`Compared with ${vs}`}>
         {delta ? (
           <span className={delta.pct >= 0 ? 'text-walk' : 'text-train'}>{delta.label}</span>
         ) : (
           'No data a year earlier'
         )}
-        {delta && ' vs last year'}
+        {delta && ` vs ${vs}`}
       </div>
     </div>
   );
@@ -85,6 +98,21 @@ export default function RangeInsightsCard() {
     [preset, custom, firstDay, todayIso],
   );
   const { data, isLoading, isError, error, refetch } = useRangeInsights(range);
+  // "vs 2025" when the year before is one calendar year, otherwise "vs a year earlier".
+  const vsLabel =
+    data?.last_year && data.last_year.from.slice(0, 4) === data.last_year.to.slice(0, 4)
+      ? data.last_year.from.slice(0, 4)
+      : 'a year earlier';
+  // The same name can belong to several Google place ids; list each name once.
+  const newPlaces = useMemo(() => {
+    const seen = new Set<string>();
+    return (data?.new_places.sample ?? []).filter((p) => {
+      const name = p.label.trim().toLowerCase();
+      if (seen.has(name)) return false;
+      seen.add(name);
+      return true;
+    });
+  }, [data]);
 
   const toggle = (key: string, places: RangeInsights['top_places']) => {
     const next = selected.includes(key) ? selected.filter((item) => item !== key) : [...selected, key];
@@ -198,30 +226,37 @@ export default function RangeInsightsCard() {
         />
       ) : (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <p className="mt-4 text-xs text-text-muted">
+            Changes compare with the same dates a year earlier: {formatDayRange(data.last_year.from, data.last_year.to)}.
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-4">
             <Stat
               label="Distance"
               value={formatMilesOrKm(data.current.miles, unit)}
               now={data.current.miles}
               before={data.last_year.miles}
+              vs={vsLabel}
             />
             <Stat
               label="Days recorded"
               value={data.current.days_with_data.toLocaleString()}
               now={data.current.days_with_data}
               before={data.last_year.days_with_data}
+              vs={vsLabel}
             />
             <Stat
               label="Journeys"
               value={data.current.journeys.toLocaleString()}
               now={data.current.journeys}
               before={data.last_year.journeys}
+              vs={vsLabel}
             />
             <Stat
               label="Places"
               value={data.current.places.toLocaleString()}
               now={data.current.places}
               before={data.last_year.places}
+              vs={vsLabel}
             />
           </div>
 
@@ -346,9 +381,9 @@ export default function RangeInsightsCard() {
               <h3 className="mb-2 text-sm font-semibold text-text">
                 New places ({data.new_places.count.toLocaleString()})
               </h3>
-              {data.new_places.sample.length ? (
+              {newPlaces.length ? (
                 <ul className="space-y-1 text-sm">
-                  {data.new_places.sample.map((p) => (
+                  {newPlaces.map((p) => (
                     <li key={p.key}>
                       <Link to={placePath(p.key)} title={`Open ${p.label}`} className="min-h-11 truncate text-accent hover:underline">
                         {p.label}

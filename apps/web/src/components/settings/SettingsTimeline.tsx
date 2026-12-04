@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Loader2, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { DataSourceInfo } from "../../types";
@@ -55,10 +55,6 @@ export default function SettingsTimeline({ onError }: Props) {
 
   const latest = importStatus?.latestJob;
   const labelInUse = !reuploadSourceId && Boolean(label.trim()) && sources?.some((source) => source.label === label.trim());
-
-  useEffect(() => {
-    if (latest?.status === "error") onError(latest.error || "Import failed");
-  }, [latest?.status, latest?.error, latest?.id, onError]);
 
   const onRename = async (source: DataSourceInfo) => {
     const next = renameValue.trim();
@@ -161,6 +157,17 @@ export default function SettingsTimeline({ onError }: Props) {
 
   return (
     <div className="space-y-4">
+      {/* A failed import is shown here, not in the page-wide error bar, so it does not
+          follow the user to Account, Display and the other sections. */}
+      {latest?.status === "error" && (
+        <Card className="border-train/50" role="status">
+          <p className="text-sm font-medium text-text">Your last import did not finish</p>
+          <p className="mt-1 text-sm text-text-muted">
+            {latest.error || "Import failed."}
+            {/upload/i.test(latest.error ?? "") ? "" : " Upload the file again below to retry."}
+          </p>
+        </Card>
+      )}
       <Card>
         <CardTitle className="text-base">Add or replace Timeline</CardTitle>
         <div className="my-4">

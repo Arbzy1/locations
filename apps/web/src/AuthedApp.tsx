@@ -233,6 +233,8 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
 
   const navActive = (id: NavId) => {
     if (id === 'places') return location.pathname.startsWith('/places');
+    // A trip page or "Name a trip" belongs to Trips, not Explore.
+    if (id === 'trips') return location.pathname.startsWith('/trips');
     if (id === 'map') return onMapTab;
     return !exploring && activeTab === id;
   };
