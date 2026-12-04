@@ -1663,7 +1663,7 @@ export const TRIP_SUMMARY_MAX_DAYS = 800;
 /**
  * Per-day facts for labelling trips when places have no names: miles by mode, the
  * longest journey, how many places were visited, and whether any stay was at home.
- * Three grouped queries over the range, so it stays cheap on the free plan.
+ * A few grouped queries over the range, so it stays cheap on the free plan.
  */
 export async function getTripDaySummaries(db: Db, tenant: TenantId, opts: { from: string; to: string }) {
   const { from, to } = opts;
@@ -1674,6 +1674,18 @@ export async function getTripDaySummaries(db: Db, tenant: TenantId, opts: { from
     return { error: "Choose a period of up to 800 days" as const };
   }
   const isHome = sql`${visits.semanticType} ilike '%home%'`;
+  // Older exports tag only some stays at home as Home, so any stay at a place that
+  // was ever tagged Home counts too.
+  const homeKeys = (
+    await db
+      .selectDistinct({ key: visits.placeKey })
+      .from(visits)
+      .where(and(eq(visits.tenant, tenant), isHome, sql`${visits.placeKey} is not null`))
+      .limit(50)
+  ).map((r) => r.key as string);
+  const atHome = homeKeys.length
+    ? sql`(${isHome} or ${inArray(visits.placeKey, homeKeys)})`
+    : isHome;
   const modeRows = await db
     .select({
       date: activities.date,
@@ -1688,17 +1700,13 @@ export async function getTripDaySummaries(db: Db, tenant: TenantId, opts: { from
     .select({
       date: visits.date,
       places: sql<number>`count(distinct ${visits.placeKey})::int`,
-      home: sql<boolean>`bool_or(${isHome})`,
+      home: sql<boolean>`bool_or(${atHome})`,
     })
     .from(visits)
     .where(and(eq(visits.tenant, tenant), gte(visits.date, from), lte(visits.date, to)))
     .groupBy(visits.date);
   // Without any home stay on record, "away from home" would be wrong on every day.
-  const [knowsHome] = await db
-    .select({ yes: sql<number>`1` })
-    .from(visits)
-    .where(and(eq(visits.tenant, tenant), isHome))
-    .limit(1);
+  const knowsHome = homeKeys.length > 0;
 
   const byDate = new Map<
     string,
@@ -1724,7 +1732,7 @@ export async function getTripDaySummaries(db: Db, tenant: TenantId, opts: { from
     if (!row.longest || longest > row.longest.miles) row.longest = { mode: m.mode, miles: longest };
   }
   return {
-    knows_home: Boolean(knowsHome),
+    knows_home: knowsHome,
     days: [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)),
   };
 }
