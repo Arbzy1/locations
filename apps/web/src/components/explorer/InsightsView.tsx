@@ -283,7 +283,7 @@ export default function InsightsView() {
             <Button
               type="button"
               variant="outline"
-              title="Download a private PNG of Insights"
+              title="Save Insights as an image on your device"
               onClick={() =>
                 void downloadElementPng(
                   'insights-export',
@@ -291,7 +291,7 @@ export default function InsightsView() {
                 )
               }
             >
-              PNG
+              Save image
             </Button>
           </div>
         </div>
@@ -364,7 +364,7 @@ export default function InsightsView() {
               ))}
             </ul>
             <p className="mt-2 text-xs text-text-muted">
-              From dwell, hour, and Google place type. Not an LLM.
+              Rough labels from how long you stayed, the time of day and the place type.
             </p>
           </div>
         )}

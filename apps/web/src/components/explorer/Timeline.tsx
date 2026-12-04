@@ -343,10 +343,10 @@ export default function Timeline({
                   )}
                 >
                   <div className="w-16 shrink-0 flex flex-col items-center">
-                    <div className="text-[11px] text-text-muted font-mono mb-1 w-full text-center">
+                    <div className="text-xs text-text-muted font-mono mb-1 w-full text-center">
                       {formatTime(v.start, timezone)}
                     </div>
-                    <div className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[11px] font-bold text-on-accent z-10"
+                    <div className="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-xs font-bold text-on-accent z-10"
                       style={{
                         background: (v.source_id && sourceColors?.[v.source_id]) || 'var(--visit)',
                         border: '2.5px solid color-mix(in srgb, var(--on-accent) 40%, transparent)',
@@ -363,10 +363,10 @@ export default function Timeline({
                       {v.place_name || v.cluster}
                     </div>
                     {v.place_short_address && (
-                      <div className="text-[11px] text-text-muted">{v.place_short_address}</div>
+                      <div className="text-xs text-text-muted">{v.place_short_address}</div>
                     )}
                     {v.semantic_type !== 'Unknown' && (
-                      <div className="text-[11px] text-accent">{v.semantic_type}</div>
+                      <div className="text-xs text-accent">{v.semantic_type}</div>
                     )}
 
                     <div className="flex items-center gap-2 mt-1.5">
@@ -381,12 +381,12 @@ export default function Timeline({
                           {formatDuration(v.duration_minutes)}
                         </span>
                       </div>
-                      <span className="text-[11px] text-text-muted">
+                      <span className="text-xs text-text-muted">
                         {formatTime(v.start, timezone)} - {formatTime(v.end, timezone)}
                       </span>
                     </div>
                     {(fromYesterday || overnight) && (
-                      <div className="mt-1 text-[11px] text-accent">
+                      <div className="mt-1 text-xs text-accent">
                         {fromYesterday && <span>Started yesterday</span>}
                         {fromYesterday && overnight ? ' · ' : null}
                         {overnight && (
@@ -396,7 +396,7 @@ export default function Timeline({
                     )}
                     {v.note && <p className="mt-1 text-xs text-text whitespace-pre-line">{v.note}</p>}
                     {(v.arrived_by || v.departed_by) && (
-                      <div className="mt-1 text-[11px] text-text-muted">
+                      <div className="mt-1 text-xs text-text-muted">
                         {v.arrived_by && (
                           <span>Arrived by {MODE_LABELS[v.arrived_by] || v.arrived_by}</span>
                         )}
@@ -429,7 +429,7 @@ export default function Timeline({
                   )}
                 >
                   <div className="w-16 shrink-0 flex flex-col items-center">
-                    <div className="text-[11px] text-text-muted font-mono w-full text-center">
+                    <div className="text-xs text-text-muted font-mono w-full text-center">
                       {formatTime(event.time, timezone)}
                     </div>
                     <div className="flex-1 flex flex-col items-center py-0.5">
@@ -444,11 +444,11 @@ export default function Timeline({
                   <div className="flex-1 min-w-0 py-1.5">
                     <div className="rounded-lg border border-dashed border-border px-2.5 py-1.5">
                       <div className="text-xs font-semibold text-text-muted">Unknown movement</div>
-                      <div className="mt-0.5 text-[11px] text-text-muted">
+                      <div className="mt-0.5 text-xs text-text-muted">
                         {formatDuration(event.gapMinutes)}
                         {c && c.distance_meters > 0 ? ` · ${formatDistance(c.distance_meters, unit)}` : ''}
                       </div>
-                      <div className="mt-1 text-[11px] leading-snug text-text-muted/70">
+                      <div className="mt-1 text-xs leading-snug text-text-muted/70">
                         {UNKNOWN_MOVEMENT_HINT}
                       </div>
                     </div>
@@ -483,7 +483,7 @@ export default function Timeline({
                 )}
               >
                 <div className="w-16 shrink-0 flex flex-col items-center">
-                  <div className="text-[11px] font-mono w-full text-center" style={{ color: tint(color, 60) }}>
+                  <div className="text-xs font-mono w-full text-center" style={{ color: tint(color, 60) }}>
                     {formatTime(a.start, timezone)}
                   </div>
                   <div className="flex-1 flex flex-col items-center py-0.5">
@@ -500,31 +500,31 @@ export default function Timeline({
                   <div className="rounded-lg px-2.5 py-1.5" style={{ backgroundColor: tint(color, 3), borderLeft: `3px solid ${tint(color, 33)}` }}>
                     <div className="flex items-center gap-2">
                       <span
-                        className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold text-on-accent"
+                        className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-[11px] font-bold text-on-accent"
                         style={{ backgroundColor: color }}
                         title={`Journey ${event.journeyIndex + 1}, numbered the same on the map`}
                       >
                         {event.journeyIndex + 1}
                       </span>
-                      <span className="text-xs font-semibold" style={{ color }}>
+                      <span className="text-sm font-semibold" style={{ color }}>
                         {a.from_place && a.to_place
                           ? `${a.from_place} → ${a.to_place}`
                           : MODE_LABELS[a.mode] || a.mode}
                       </span>
                     </div>
                     <div className="flex items-center gap-1 mt-0.5">
-                      <span className="text-[11px] px-1 rounded font-mono"
+                      <span className="text-xs px-1 rounded font-mono"
                         style={{ backgroundColor: tint(color, 13), color }}
                         title={a.mode_corrected ? `You corrected this from ${MODE_LABELS[a.google_mode ?? ''] || a.google_mode}` : undefined}>
                         {MODE_LABELS[a.mode] || a.mode}
                         {a.mode_corrected ? ' (yours)' : ''}
                       </span>
-                      <span className="text-[11px] text-text-muted">
+                      <span className="text-xs text-text-muted">
                         {formatDistance(a.distance_meters, unit)} · {formatDuration(a.duration_minutes)}
                       </span>
                       {a.route_source && (
                         <span
-                          className="text-[11px] text-text-muted/70"
+                          className="text-xs text-text-muted/70"
                           title={
                             a.route_source.startsWith('gps')
                               ? `Route drawn from ${a.gps_points ?? 0} recorded GPS points`
@@ -537,7 +537,7 @@ export default function Timeline({
                       {a.accuracy && (
                         <span
                           className={cn(
-                            'ml-auto rounded px-1 text-[11px] font-semibold uppercase',
+                            'ml-auto rounded px-1 text-xs font-semibold uppercase',
                             a.accuracy.score === 'high' && 'bg-walk/15 text-walk',
                             a.accuracy.score === 'medium' && 'bg-bus/15 text-bus',
                             a.accuracy.score === 'low' && 'bg-text-muted/15 text-text-muted',
@@ -549,12 +549,12 @@ export default function Timeline({
                       )}
                     </div>
                     {a.via_places && a.via_places.length > 0 && (
-                      <div className="mt-0.5 truncate text-[11px] text-text-muted" title="Towns and areas your GPS trace passed through">
+                      <div className="mt-0.5 truncate text-xs text-text-muted" title="Towns and areas your GPS trace passed through">
                         through {a.via_places.join(' → ')}
                       </div>
                     )}
                     {mainRoads && mainRoads.length > 0 && (
-                      <div className="text-[11px] text-text-muted/50 mt-0.5 truncate">
+                      <div className="text-xs text-text-muted/50 mt-0.5 truncate">
                         via {mainRoads.join(' → ')}
                       </div>
                     )}
@@ -583,7 +583,7 @@ export default function Timeline({
           <div className="w-16 flex justify-center">
             <div className="w-3 h-3 rounded-full bg-text-muted/30 border-2 border-text-muted/20" />
           </div>
-          <div className="text-[11px] text-text-muted/40 pt-0.5">End of day</div>
+          <div className="text-xs text-text-muted/40 pt-0.5">End of day</div>
         </div>
       </div>
     </div>

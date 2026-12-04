@@ -187,14 +187,20 @@ export default function DayTripsView({ onSelectDate }: Props) {
                   ? `Remove ${MODE_LABELS[mode] || mode} filter`
                   : `Filter trips that used ${MODE_LABELS[mode] || mode}`
               }
+              aria-pressed={active}
               onClick={() => toggleMode(mode)}
-              className="min-h-11 rounded-full px-3 py-2 text-xs font-medium transition-all duration-ui-fast ease-ui"
-              style={{
-                backgroundColor: active ? `color-mix(in srgb, ${color} 20%, transparent)` : `color-mix(in srgb, ${color} 7%, transparent)`,
-                color: active ? color : `color-mix(in srgb, ${color} 53%, transparent)`,
-                border: `1.5px solid ${active ? color : 'transparent'}`,
-              }}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium transition-all duration-ui-fast ease-ui ${active ? '' : 'border border-border text-text hover:border-text-muted'}`}
+              style={
+                active
+                  ? {
+                      backgroundColor: `color-mix(in srgb, ${color} 22%, transparent)`,
+                      color,
+                      border: `1.5px solid ${color}`,
+                    }
+                  : undefined
+              }
             >
+              <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
               {MODE_LABELS[mode] || mode}
               {active && <X size={10} className="-mr-0.5 ml-1 inline" />}
             </button>

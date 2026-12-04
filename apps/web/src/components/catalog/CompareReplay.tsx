@@ -47,14 +47,20 @@ export function ComparePage() {
             onChange={(e) => setDate(which, e.target.value)}
           />
         </EjectField>
-        <div className="h-64 min-h-0 flex-1 overflow-hidden rounded-lg border border-border">
+        {data && (
+          <p className="text-sm text-text-muted">
+            {data.visits.length.toLocaleString()} visits · {data.activities.length.toLocaleString()} journeys
+          </p>
+        )}
+        {/* A fixed height: flex-1 here collapsed the map to nothing on desktop. */}
+        <div className="h-[55vh] min-h-64 overflow-hidden rounded-lg border border-border">
           <MapView compact sizeSignal={sizeSignal} visits={data?.visits ?? []} activities={data?.activities ?? []} />
         </div>
       </div>
     );
   };
   return (
-    <CatalogPage title="Compare days" description="Two imported days. Not a live overlay.">
+    <CatalogPage title="Compare days" description="Two days side by side.">
       {isDesktop ? (
         <div className="flex gap-3">{pane('a')}{pane('b')}</div>
       ) : (

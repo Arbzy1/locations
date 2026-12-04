@@ -192,10 +192,9 @@ export function TripComposer({
       <p className="mb-1 text-text-muted">True journey cost</p>
       <h1 className="font-display mb-4 text-2xl">Add your car and we will stop guessing.</h1>
       {health ? (
-        <p className="tabular-nums font-mono mb-3 text-xs text-text-muted">
-          API {health.status}
-          {health.fixtureMode ? " · fixtures" : ""}
-        </p>
+        health.fixtureMode ? (
+          <p className="mb-3 text-xs text-text-muted">Sample prices: live fuel and traffic data are off.</p>
+        ) : null
       ) : (
         <p className="mb-3 text-sm text-train">
           Could not reach the journey cost service. Refresh to try again.
@@ -408,6 +407,7 @@ export function TripComposer({
         <Button
           title={loading ? "Working out the number..." : "Estimate journey cost"}
           type="submit"
+          className="sticky bottom-2 z-10 shadow-md"
         >
           {loading ? "Working out the number..." : "Estimate"}
         </Button>

@@ -214,9 +214,9 @@ export default function SignupPage() {
           </form>
         </>
       )}
-      <p className="mt-4 text-center text-xs text-text-muted">
+      <p className="mt-4 text-center text-sm text-text-muted">
         Already have an account?{' '}
-        <Link className="text-accent" to="/login" title="Sign in">
+        <Link className="inline-flex min-h-11 items-center text-accent hover:underline" to="/login" title="Sign in">
           Sign in
         </Link>
       </p>

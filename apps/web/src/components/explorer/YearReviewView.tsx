@@ -91,12 +91,11 @@ export default function YearReviewView() {
           <Button
             type="button"
             variant="outline"
-            title="Download a private PNG of this review"
-            aria-label="Download PNG"
+            title="Save this review as an image on your device"
             onClick={() => void downloadElementPng('year-review-export', `locations-review-${year}.png`)}
           >
             <Download size={16} />
-            PNG
+            Save image
           </Button>
         </div>
 

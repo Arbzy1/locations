@@ -1,3 +1,4 @@
+import { cleanGoogleName } from "./place-name";
 import {
   createDb,
   createHttpDb,
@@ -843,6 +844,17 @@ export async function resolveSettlement(
 }
 
 /** Where a stay is drawn: the GPS-fix median when recorded, else Google's place. */
+/**
+ * Index of the nearest visit before (dir -1) or after (dir 1) the event at idx, or null.
+ * Journeys are named from these visits, never by matching a shared cluster.
+ */
+export function neighbourVisitIndex(events: ReadonlyArray<{ type: string }>, idx: number, dir: -1 | 1): number | null {
+  for (let j = idx + dir; j >= 0 && j < events.length; j += dir) {
+    if (events[j].type === "visit") return j;
+  }
+  return null;
+}
+
 export function stayPosition(v: Pick<VisitRow, "lat" | "lon" | "fixLat" | "fixLon" | "fixCount">): LatLon {
   return v.fixCount && v.fixCount >= 2 && v.fixLat != null && v.fixLon != null
     ? [v.fixLat, v.fixLon]
@@ -1025,7 +1037,7 @@ export async function getHeatmap(
     if (Number(p.perCell) !== 0) {
       cell.days = p.days;
       cell.placeKey = p.placeKey;
-      cell.googleName = p.googleName?.trim() || null;
+      cell.googleName = cleanGoogleName(p.googleName);
       continue;
     }
     cell.count += p.n;
@@ -1583,6 +1595,7 @@ export async function buildDay(
   // Nominatim, and done one by one a busy day paid every round trip in sequence.
   // Budgets reserve synchronously, so the live-call caps still hold.
   const activityIdxs = events.flatMap((ev, idx) => (ev.type === "activity" ? [idx] : []));
+  const journeyEnds = new Map<Record<string, unknown>, { from: number | null; to: number | null }>();
   const enrichedActivities = await mapLimit(activityIdxs, DAY_ROUTE_CONCURRENCY, async (idx) => {
     const ev = events[idx] as Extract<Event, { type: "activity" }>;
     const a = ev.data;
@@ -1694,24 +1707,12 @@ export async function buildDay(
 
     d.via_places = recorded ? await placesAlongTrace(db, recorded, viaBudget) : [];
 
-    let fromPlace: string | null = null;
-    for (let j = idx - 1; j >= 0; j--) {
-      const prev = events[j];
-      if (prev.type === "visit") {
-        fromPlace = prev.data.cluster;
-        break;
-      }
-    }
-    let toPlace: string | null = null;
-    for (let j = idx + 1; j < events.length; j++) {
-      const next = events[j];
-      if (next.type === "visit") {
-        toPlace = next.data.cluster;
-        break;
-      }
-    }
-    d.from_place = fromPlace;
-    d.to_place = toPlace;
+    const fromIdx = neighbourVisitIndex(events, idx, -1);
+    const toIdx = neighbourVisitIndex(events, idx, 1);
+    journeyEnds.set(d, { from: fromIdx, to: toIdx });
+    // Placeholders until the visits are named below.
+    d.from_place = fromIdx === null ? null : (events[fromIdx].data as VisitRow).cluster;
+    d.to_place = toIdx === null ? null : (events[toIdx].data as VisitRow).cluster;
     return d;
   });
 
@@ -1877,6 +1878,7 @@ export async function buildDay(
   await report({ stage: "Assembling day view", percent: 97 });
 
   const enrichedVisits = [];
+  const visitNameByEvent = new Map<number, string>();
   let stopNumber = 0;
   for (let idx = 0; idx < events.length; idx++) {
     const ev = events[idx];
@@ -1913,7 +1915,7 @@ export async function buildDay(
     const placeInfo = placeNames.get(coordKey) ?? { name: "", address: "", data: {} };
     const userLabel = v.placeKey ? userPlaceLabels.get(v.placeKey) : undefined;
     // The user's name first, then Google's own name from the export, then geocoding.
-    vd.place_name = userLabel || v.googleName || placeInfo.name;
+    vd.place_name = userLabel || cleanGoogleName(v.googleName) || placeInfo.name;
     vd.place_address = placeInfo.address;
     if ("short" in placeInfo && placeInfo.short) {
       vd.place_short_address = placeInfo.short;
@@ -1927,6 +1929,7 @@ export async function buildDay(
       if (city) parts.push(city);
       vd.place_short_address = parts.join(", ");
     }
+    if (typeof vd.place_name === "string" && vd.place_name) visitNameByEvent.set(idx, vd.place_name);
     enrichedVisits.push(vd);
   }
 
@@ -1937,19 +1940,19 @@ export async function buildDay(
     return cluster ?? "";
   };
 
+  // Name each journey after the stays either side of it, exactly as the visit cards
+  // show them. Matching on cluster picked the first visit of the day in the same
+  // area, so walks around town all read "first place -> first place".
+  const endName = (eventIdx: number | null) => {
+    if (eventIdx === null) return null;
+    const visit = events[eventIdx].data as VisitRow;
+    return visitNameByEvent.get(eventIdx) || resolveName(visit.cluster, visit.lat, visit.lon) || visit.cluster;
+  };
   for (const a of enrichedActivities) {
-    for (const ev of visitEvents) {
-      if (ev.data.cluster === a.from_place) {
-        a.from_place = resolveName(ev.data.cluster, ev.data.lat, ev.data.lon) || a.from_place;
-        break;
-      }
-    }
-    for (const ev of visitEvents) {
-      if (ev.data.cluster === a.to_place) {
-        a.to_place = resolveName(ev.data.cluster, ev.data.lat, ev.data.lon) || a.to_place;
-        break;
-      }
-    }
+    const ends = journeyEnds.get(a);
+    if (!ends) continue;
+    a.from_place = endName(ends.from);
+    a.to_place = endName(ends.to);
   }
 
   for (const c of connectors) {

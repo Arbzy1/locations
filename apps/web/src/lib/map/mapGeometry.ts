@@ -109,3 +109,35 @@ export function pointAlong(positions: [number, number][], frac: number): [number
   }
   return positions[positions.length - 1];
 }
+
+/**
+ * Bounds around the busiest area: the densest 0.5° grid cell plus every point within
+ * `reach` degrees of its centre. A heatmap spread over several countries otherwise opens
+ * zoomed out so far that the kernels are specks. Falls back to all points when they
+ * already sit close together.
+ */
+export function busiestBounds(
+  coords: [number, number][],
+  reach = 1,
+): { west: number; south: number; east: number; north: number } | null {
+  const all = extendBounds(coords);
+  if (!all) return null;
+  if (all.east - all.west <= reach * 2 && all.north - all.south <= reach * 2) return all;
+  const counts = new Map<string, number>();
+  let best = '';
+  let bestCount = 0;
+  for (const [lat, lon] of coords) {
+    const key = `${Math.floor(lat * 2)}|${Math.floor(lon * 2)}`;
+    const n = (counts.get(key) ?? 0) + 1;
+    counts.set(key, n);
+    if (n > bestCount) {
+      bestCount = n;
+      best = key;
+    }
+  }
+  const [cy, cx] = best.split('|').map(Number);
+  const midLat = (cy + 0.5) / 2;
+  const midLon = (cx + 0.5) / 2;
+  const near = coords.filter(([lat, lon]) => Math.abs(lat - midLat) <= reach && Math.abs(lon - midLon) <= reach);
+  return extendBounds(near) ?? all;
+}

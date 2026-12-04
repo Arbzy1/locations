@@ -2,6 +2,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMemo } from 'react';
 import { addMonths, addWeeks, endOfMonth, format, parseISO, startOfWeek } from 'date-fns';
 import CatalogPage from './CatalogPage';
+import { formatDayRange, gapRanges } from '../../lib/time/gap-ranges';
 import DayCalendar from '../explorer/DayCalendar';
 import MapView from '../explorer/Map';
 import { Button } from '../ui/button';
@@ -9,7 +10,7 @@ import { EjectField } from '../ui/eject-field';
 import { EmptyState } from '../ui/states';
 import { Skeleton } from '../ui/skeleton';
 import { useDays, useHeatmap, useOnThisDay } from '../../hooks/useApi';
-import { formatMilesOrKm } from '../../utils/format';
+import { formatDate, formatMilesOrKm } from '../../utils/format';
 import { useUnits } from '../../lib/units';
 import { localTodayIso } from '../../lib/explorer/year-review';
 import { placePath } from '../../lib/nav/paths';
@@ -42,21 +43,21 @@ export function MonthPage() {
   const { data: heatmap } = useHeatmap({ from, to });
   const selected = days.find((d) => d.date.startsWith(month))?.date || from;
   return (
-    <CatalogPage title={month} description="Calendar plus heatmap for this month.">
+    <CatalogPage title={format(parseISO(from), 'MMMM yyyy')} description="Calendar and heatmap for this month.">
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
           title="Previous month"
           onClick={() => void navigate(`/month/${format(addMonths(parseISO(from), -1), 'yyyy-MM')}`)}
         >
-          Previous
+          Previous month
         </Button>
         <Button
           variant="outline"
           title="Next month"
           onClick={() => void navigate(`/month/${format(addMonths(parseISO(from), 1), 'yyyy-MM')}`)}
         >
-          Next
+          Next month
         </Button>
         <Button
           title="Show every journey line this month"
@@ -65,9 +66,12 @@ export function MonthPage() {
           Show all routes
         </Button>
       </div>
-      <DayCalendar days={days} selectedDate={selected} onSelectDate={(d) => void navigate(`/day/${d}`)} />
-      <div className="h-64 overflow-hidden rounded-lg border border-border">
-        <MapView compact heatmapPoints={heatmap || []} />
+      {/* Side by side on wide screens, so the calendar keeps day-sized cells. */}
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <DayCalendar days={days} selectedDate={selected} onSelectDate={(d) => void navigate(`/day/${d}`)} />
+        <div className="h-64 overflow-hidden rounded-lg border border-border lg:h-[28rem]">
+          <MapView compact heatmapPoints={heatmap || []} />
+        </div>
       </div>
     </CatalogPage>
   );
@@ -88,7 +92,7 @@ export function WeekPage() {
   });
   const weekDays = strip.map((d) => days.find((x) => x.date === d) ?? null);
   return (
-    <CatalogPage title={`Week of ${strip[0]}`} description="Seven-day strip. Tap a day to open Day View.">
+    <CatalogPage title={`Week of ${formatDate(strip[0])}`} description="Tap a day to open it in Days.">
       <div className="flex gap-2">
         <Button variant="outline" title="Previous week" onClick={() => void navigate(`/week/${format(addWeeks(start, -1), 'yyyy-MM-dd')}`)}>
           Previous
@@ -108,7 +112,7 @@ export function WeekPage() {
               className="h-auto min-h-11 justify-between"
               onClick={() => void navigate(`/day/${d}`)}
             >
-              <span>{d}</span>
+              <span>{formatDate(d)}</span>
               <span className="text-xs text-text-muted">
                 {row ? formatMilesOrKm(row.total_distance_miles, unit) : 'No data'}
               </span>
@@ -225,7 +229,7 @@ export function OnThisDayPage() {
                     title={`Open ${y.date} in Day View`}
                     className="inline-flex min-h-11 items-center font-semibold text-accent hover:underline"
                   >
-                    {y.date}
+                    {formatDate(y.date)}
                     <span className="ml-2 text-xs font-normal text-text-muted">{relLabel}</span>
                   </Link>
                   <span className="font-mono text-xs text-text-muted">
@@ -254,7 +258,7 @@ export function OnThisDayPage() {
                       .map(([mode, count]) => (
                         <span
                           key={mode}
-                          className="rounded-full border px-2 py-0.5 text-[11px]"
+                          className="rounded-full border px-2 py-0.5 text-xs"
                           style={{
                             color: MODE_COLORS[mode] || 'var(--text-muted)',
                             borderColor: MODE_COLORS[mode] || 'var(--border)',
@@ -277,30 +281,17 @@ export function OnThisDayPage() {
 export function GapsPage() {
   const { data: days = [] } = useDays();
   const ranges = useMemo(() => {
-    if (days.length < 2) return [] as { start: string; end: string; days: number }[];
-    const dates = days.map((d) => d.date).sort();
-    const out: { start: string; end: string; days: number }[] = [];
-    for (let i = 1; i < dates.length; i++) {
-      const prev = parseISO(dates[i - 1]);
-      const cur = parseISO(dates[i]);
-      const diff = Math.round((cur.getTime() - prev.getTime()) / 86400000);
-      if (diff > 1) {
-        const start = format(new Date(prev.getTime() + 86400000), 'yyyy-MM-dd');
-        const end = format(new Date(cur.getTime() - 86400000), 'yyyy-MM-dd');
-        out.push({ start, end, days: diff - 1 });
-      }
-    }
-    return out;
+    return gapRanges(days.map((d) => d.date));
   }, [days]);
   return (
     <CatalogPage
       title="Gaps"
-      description="Missing days in the imported Takeout file. This is not live tracking, and a gap does not mean the phone was off."
+      description="Days with no Timeline in your import, newest first. A gap does not mean your phone was off."
     >
       <ul className="space-y-2 text-sm">
         {ranges.map((r) => (
           <li key={`${r.start}-${r.end}`} className="rounded-lg border border-border bg-bg px-3 py-2">
-            {r.start} to {r.end} · {r.days} day{r.days === 1 ? '' : 's'}
+            {formatDayRange(r.start, r.end)} · {r.days} day{r.days === 1 ? '' : 's'}
           </li>
         ))}
         {ranges.length === 0 && <p className="text-text-muted">No gaps between the first and last imported day.</p>}

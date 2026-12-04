@@ -778,7 +778,7 @@ export default function HotspotsView() {
                       <span className="truncate">{area.label}</span>
                     </div>
                     {hotspotSubtitle(area) && (
-                      <div className="mb-1 truncate text-[11px] text-text-muted">{hotspotSubtitle(area)}</div>
+                      <div className="mb-1 truncate text-xs text-text-muted">{hotspotSubtitle(area)}</div>
                     )}
                     <div className="h-2 overflow-hidden rounded-full bg-bg">
                       <div
@@ -787,7 +787,7 @@ export default function HotspotsView() {
                           width: `${(metric / maxMetric) * 100}%`,
                           background: isPlaceColorToken(meta?.color)
                             ? `var(--${meta.color})`
-                            : 'linear-gradient(90deg, var(--accent), var(--train))',
+                            : 'var(--accent)',
                         }}
                       />
                     </div>

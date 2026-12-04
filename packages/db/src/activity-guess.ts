@@ -130,7 +130,10 @@ export function computeBadges(input: {
   const spanDays = dates.length ? utcDaySpan(dates[0], dates[dates.length - 1]) : 0;
   const coveragePercent =
     spanDays > 0 ? Math.round((daysWithData / spanDays) * 1000) / 10 : 0;
-  const uniquePlaces = new Set(input.visits.map((v) => v.cluster)).size;
+  // A place is a place key where Google gave one; the cluster is only a coarse area.
+  const uniquePlaces = new Set(input.visits.map((v) => v.placeKey ?? v.cluster)).size;
+  const progress = (n: number, goal: number, unit: string) =>
+    n >= goal ? `${n.toLocaleString()} ${unit}` : `${n.toLocaleString()} of ${goal.toLocaleString()} ${unit}`;
   const visitCount = input.visits.length;
   let walkMiles = 0;
   for (const a of input.activities) {
@@ -148,25 +151,25 @@ export function computeBadges(input: {
       id: "week_tracked",
       label: "Week of history",
       earned: daysWithData >= 7,
-      detail: `${daysWithData} days with data`,
+      detail: progress(daysWithData, 7, "days of Timeline"),
     },
     {
       id: "month_tracked",
       label: "Month of history",
       earned: daysWithData >= 28,
-      detail: `${daysWithData} days with data`,
+      detail: progress(daysWithData, 28, "days of Timeline"),
     },
     {
       id: "hundred_places",
       label: "Hundred places",
       earned: uniquePlaces >= 100,
-      detail: `${uniquePlaces} distinct clusters`,
+      detail: progress(uniquePlaces, 100, "places"),
     },
     {
       id: "thousand_visits",
       label: "Thousand visits",
       earned: visitCount >= 1000,
-      detail: `${visitCount} visits`,
+      detail: progress(visitCount, 1000, "visits"),
     },
     {
       id: "walker",

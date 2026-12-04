@@ -39,6 +39,7 @@ export const EXPLORE_LINKS: ExploreLink[] = [
 ];
 
 const CATALOG_EXACT = new Set([
+  "/discover",
   "/places",
   "/areas",
   "/coverage",
@@ -83,9 +84,10 @@ export function catalogTitle(pathname: string): string {
   if (pathname.startsWith("/places")) return "Places";
   if (pathname.startsWith("/corridors")) return "Corridor";
   if (pathname.startsWith("/review")) return "Year in review";
-  if (pathname.startsWith("/month")) return "Month";
-  if (pathname.startsWith("/week")) return "Week";
+  if (pathname.startsWith("/month/")) return "Month";
+  if (pathname.startsWith("/week/")) return "Week";
   if (pathname.startsWith("/trips/")) return "Trip";
+  if (pathname === "/discover") return "Discover";
   const hit = EXPLORE_LINKS.find((l) => l.to === pathname);
   return hit?.label ?? "Explore";
 }

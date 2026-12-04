@@ -30,7 +30,9 @@ export function savedPlaceChipLabel(kind: "home" | "work" | "favourite", label: 
   return short && short.length > 0 ? short : "Saved";
 }
 
-export function pinHudCopy(focus: "origin" | "destination" | number): string {
+export function pinHudCopy(focus: "origin" | "destination" | number, isSet = false): string {
+  const name = focus === "origin" ? "From" : focus === "destination" ? "To" : `Stop ${focus + 1}`;
+  if (isSet) return `${name} is set. Tap the map to move it, or drag the pin.`;
   if (focus === "origin") return "Tap the map to set From. Drag a pin to nudge.";
   if (focus === "destination") return "Tap the map to set To. Further taps replace To. Drag a pin to nudge.";
   return `Tap the map to set Stop ${focus + 1}. Drag a pin to nudge.`;

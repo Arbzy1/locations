@@ -8,6 +8,7 @@ import { FirstsPage, MovingPage, AnomalyPage, ChaptersPage, BadgesPage, GuessesP
 import { OnboardingPage, ImportsPage, HealthPage, UpdatesPage } from './OpsPages';
 import { ComparePage, ReplayPage } from './CompareReplay';
 import CatalogPage from './CatalogPage';
+import { DiscoverPage } from './DiscoverPage';
 
 const AdminShell = lazy(() => import('../admin/AdminShell'));
 const GlobeView = lazy(() => import('./GlobeView'));
@@ -28,6 +29,7 @@ function LazyPage({ children }: { children: ReactNode }) {
 export default function CatalogRouter() {
   const { pathname } = useLocation();
 
+  if (pathname === '/discover') return <DiscoverPage />;
   if (pathname === '/places') return <PlacesDirectory />;
   if (pathname.startsWith('/places/')) return <PlacePage />;
   if (pathname.startsWith('/corridors/')) return <CorridorPage />;

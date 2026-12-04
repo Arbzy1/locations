@@ -45,7 +45,7 @@ export default function ResetPasswordPage() {
       {done ? (
         <p className="text-sm text-walk">
           Password updated.{' '}
-          <Link className="text-accent" to="/login" title="Sign in">
+          <Link className="inline-flex min-h-11 items-center text-accent hover:underline" to="/login" title="Sign in">
             Sign in
           </Link>
         </p>
@@ -68,8 +68,8 @@ export default function ResetPasswordPage() {
           </Button>
         </form>
       )}
-      <p className="mt-4 text-center text-xs">
-        <Link className="text-accent" to="/forgot" title="Request another reset email">
+      <p className="mt-4 text-center text-sm">
+        <Link className="inline-flex min-h-11 items-center text-accent hover:underline" to="/forgot" title="Request another reset email">
           Request a new link
         </Link>
       </p>

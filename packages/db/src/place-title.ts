@@ -74,6 +74,9 @@ export function titleFromPlaceCache(queryLat: number, queryLon: number, data: un
   return titleFromGeocode(queryLat, queryLon, raw);
 }
 
+/** Google types that say how it knows a place, not what the place is. */
+const NOT_A_PLACE_TYPE = new Set(["unknown", "aliased location", "searched address"]);
+
 function isHomeOrWork(type: string): boolean {
   const lower = type.toLowerCase();
   return lower === "home" || lower === "work" || lower.endsWith(" home") || lower.endsWith(" work");
@@ -87,6 +90,6 @@ export function titleWithType(title: PlaceTitle, semanticType: string | null | u
   if (!title.name) return "";
   if (title.kind !== "road") return title.name;
   const type = (semanticType ?? "").trim();
-  if (!type || type.toLowerCase() === "unknown" || isHomeOrWork(type)) return title.name;
+  if (!type || NOT_A_PLACE_TYPE.has(type.toLowerCase()) || isHomeOrWork(type)) return title.name;
   return `${type}, ${title.name}`;
 }

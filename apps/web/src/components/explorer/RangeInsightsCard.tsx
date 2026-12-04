@@ -112,7 +112,9 @@ export default function RangeInsightsCard() {
       setSelected([]);
       setMergeName('');
       invalidate();
-      toast.success('Merged. They now count as one place.');
+      toast.success('Merged. They now count as one place.', {
+        action: { label: 'Undo', onClick: () => void split(into) },
+      });
     } finally {
       setBusy(false);
     }
@@ -263,6 +265,9 @@ export default function RangeInsightsCard() {
                     </Button>
                   </form>
                 ))}
+              {!isDemo && data.top_places.length > 1 && selected.length === 0 && (
+                <p className="mb-1 text-xs text-text-muted">Tick two or more places to count them as one.</p>
+              )}
               {data.top_places.length ? (
                 <ol className="space-y-1 text-sm">
                   {data.top_places.map((p) => (
@@ -300,9 +305,18 @@ export default function RangeInsightsCard() {
               ) : (
                 <p className="text-sm text-text-muted">No stays in this period.</p>
               )}
+              {!isDemo && selected.length === 1 && (
+                <div className="sticky bottom-0 mt-2 flex items-center justify-between gap-2 rounded-lg border border-border bg-surface p-2 text-sm text-text-muted">
+                  <span>Tick one more place to merge.</span>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setSelected([])}>
+                    Clear
+                  </Button>
+                </div>
+              )}
               {!isDemo && selected.length >= 2 && (
                 <form
-                  className="mt-2 flex flex-wrap items-center gap-2"
+                  aria-label="Merge selected places"
+                  className="sticky bottom-0 mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-accent/50 bg-surface p-2 shadow-md"
                   onSubmit={(e) => {
                     e.preventDefault();
                     const chosen = data.top_places
@@ -320,7 +334,10 @@ export default function RangeInsightsCard() {
                     className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-bg px-2 text-sm text-text"
                   />
                   <Button type="submit" size="sm" disabled={busy || !mergeName.trim()} title="Count the selected places as one">
-                    Merge selected
+                    Merge {selected.length}
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setSelected([])}>
+                    Clear
                   </Button>
                 </form>
               )}

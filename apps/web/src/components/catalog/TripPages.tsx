@@ -1,3 +1,4 @@
+import { formatDayRange } from '../../lib/time/gap-ranges';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
@@ -30,7 +31,7 @@ import {
   useUpdateNamedTrip,
   type NamedTripRecord,
 } from '../../hooks/useApi';
-import { formatMilesOrKm } from '../../utils/format';
+import { formatDate, formatMilesOrKm } from '../../utils/format';
 import { useUnits } from '../../lib/units';
 import { MODE_COLORS, MODE_LABELS } from '../../types';
 import { placePath, tripPath } from '../../lib/nav/paths';
@@ -114,6 +115,12 @@ export function TripStoryPage() {
       )}
     </CatalogPage>
   );
+}
+
+/** Area names for a trip row, without the raw "12.3°N 4.5°W" grid codes. */
+function readableAreas(clusters: readonly string[]): string {
+  const names = [...new Set(clusters.filter((c) => c && !/°\s*[NS]/.test(c)))];
+  return names.slice(0, 3).join(', ');
 }
 
 export function TripBuilderPage() {
@@ -359,7 +366,7 @@ export function TripBuilderPage() {
                     >
                       <span className="truncate font-medium text-text">{t.name}</span>
                       <span className="text-xs text-text-muted">
-                        {t.start} to {t.end}
+                        {formatDayRange(t.start, t.end)}
                         {savedNote ? ` · ${savedNote}` : ''}
                       </span>
                     </Link>
@@ -397,16 +404,16 @@ export function TripBuilderPage() {
         </ul>
       )}
 
-      <h3 className="text-sm font-semibold text-text-muted">Detected multi-day</h3>
+      <h3 className="text-sm font-semibold text-text-muted">Trips we spotted (newest first)</h3>
       <ul className="space-y-1">
-        {multi.slice(0, 20).map((t) => (
+        {[...multi].reverse().slice(0, 20).map((t) => (
           <li key={`${t.start}-${t.end}`}>
             <Button variant="ghost" asChild title={`Open trip ${t.start} to ${t.end}`} className="h-11 w-full justify-between font-normal">
               <Link to={tripPath(t.start, t.end)}>
                 <span>
-                  {t.start} to {t.end}
+                  {formatDayRange(t.start, t.end)}
                 </span>
-                <span className="text-xs text-text-muted">{t.clusters.slice(0, 3).join(', ')}</span>
+                <span className="truncate pl-3 text-xs text-text-muted">{readableAreas(t.clusters)}</span>
               </Link>
             </Button>
           </li>
@@ -445,7 +452,7 @@ export function HolidaysPage() {
   return (
     <CatalogPage
       title="Away nights"
-      description="Overnight visits whose cluster is not the home guess. This is a guess, not a confirmed address."
+      description="Nights you spent away from your home guess. Home is a best guess, so check it looks right."
     >
       {rows.length === 0 ? (
         <EmptyState
@@ -458,7 +465,7 @@ export function HolidaysPage() {
             <li key={`${r.date}-${r.cluster}`}>
               <Button variant="ghost" asChild title={`Open ${r.date}`} className="h-11 w-full justify-between font-normal">
                 <Link to={`/day/${r.date}`}>
-                  <span>{r.date}</span>
+                  <span>{formatDate(r.date)}</span>
                   <span className="truncate text-xs text-text-muted">{r.label || r.cluster}</span>
                 </Link>
               </Button>
@@ -495,7 +502,7 @@ export function CommutePage() {
     return bins;
   }, [data]);
 
-  if (!data || Array.isArray(data)) {
+  if (!data || Array.isArray(data) || data.count === 0) {
     return (
       <CatalogPage title="Commute" description="Weekday home to work loops from overnight and weekday guesses.">
         <EmptyState
@@ -506,7 +513,7 @@ export function CommutePage() {
           }
           body={
             hw?.home && hw?.work && hw.home.cluster === hw.work.cluster
-              ? 'Because both guesses fall in the same area, there are no cross-area transitions to chart.'
+              ? 'Your home and work guesses are the same place, so there are no trips between them to show. Rename or merge places if the guess is wrong.'
               : hw?.home && hw?.work
                 ? 'Commute stats appear after the next Timeline import.'
                 : 'Home or work could not be guessed from overnight and weekday stays yet.'
@@ -521,7 +528,7 @@ export function CommutePage() {
   const activeHour = selectedHour ?? peakHour;
 
   return (
-    <CatalogPage title="Commute" description={`${data.count} weekday home and work transitions.`}>
+    <CatalogPage title="Commute" description={`${data.count.toLocaleString()} weekday trips between home and work.`}>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className="rounded-lg border border-border bg-bg p-3 text-sm">
           <div className="text-xs text-text-muted">Home guess</div>
@@ -580,7 +587,7 @@ export function CommutePage() {
             </button>
           ))}
         </div>
-        <div className="mt-1 flex justify-between font-mono text-[11px] text-text-muted">
+        <div className="mt-1 flex justify-between font-mono text-xs text-text-muted">
           <span>00:00</span>
           <span>06:00</span>
           <span>12:00</span>
@@ -670,6 +677,7 @@ export function WeekdayPage() {
           ] as const
         ).map(({ key, title, row, barClass }) => (
           <div key={key} className="space-y-2 rounded-lg border border-border bg-bg p-4">
+            <div aria-hidden className={`h-1 w-10 rounded-full ${barClass}`} />
             <div className="flex items-baseline justify-between gap-2">
               <h3 className="text-sm font-semibold text-text">{title}</h3>
               <span className="font-mono text-xs text-text-muted">{row.days} days</span>
@@ -687,18 +695,17 @@ export function WeekdayPage() {
                 {topModes(row.modes).map(([mode, count]) => (
                   <span
                     key={mode}
-                    className="rounded-full border px-2 py-0.5 text-[11px]"
+                    className="rounded-full border px-2 py-0.5 text-xs"
                     style={{
                       color: MODE_COLORS[mode] || 'var(--text-muted)',
                       borderColor: MODE_COLORS[mode] || 'var(--border)',
                     }}
                   >
-                    {MODE_LABELS[mode] || mode} · {count}
+                    {MODE_LABELS[mode] || mode} · {count.toLocaleString()} journeys
                   </span>
                 ))}
               </div>
             )}
-            <div className="sr-only">{barClass}</div>
           </div>
         ))}
       </div>

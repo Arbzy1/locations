@@ -156,7 +156,6 @@ export default function MobilePanel({
         )}
       </div>
       <div className={`min-h-0 flex-1 overflow-y-auto ${bodyClassName}`}>
-        <div className="px-3 pt-2 pb-1 text-sm font-semibold text-text sm:hidden">{title}</div>
         {children}
       </div>
     </div>

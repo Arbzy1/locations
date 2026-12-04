@@ -116,7 +116,7 @@ export default function GlobeView() {
   }
 
   return (
-    <CatalogPage title="Globe" description="Coverage from heatmap points, not raw visits. Isolated from the product maps.">
+    <CatalogPage title="Globe" description="Everywhere your history reaches, on a globe you can spin.">
       {error && <p className="text-sm text-train">{error}</p>}
       <div ref={host} className="h-[min(70vh,36rem)] overflow-hidden rounded-lg border border-border" />
     </CatalogPage>

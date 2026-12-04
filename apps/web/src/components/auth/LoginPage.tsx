@@ -180,23 +180,13 @@ export default function LoginPage() {
         <GoogleButton disabled={busy} onClick={() => void tryGoogle()} />
       ) : null}
 
-      <Button
-        type="button"
-        variant="outline"
-        className={`w-full border-accent/40 bg-accent/10 text-accent ${googleAuth ? 'mt-3' : ''}`}
-        title="Try the public demo with sample journeys"
-        onClick={() => void tryDemo()}
-        disabled={busy}
-      >
-        <Play size={16} />
-        {demoLoading ? 'Starting demo…' : 'Try the demo'}
-      </Button>
-
-      <div className="my-5 flex items-center gap-3">
-        <span className="h-px flex-1 bg-border" />
-        <span className="text-xs text-text-muted">or use email</span>
-        <span className="h-px flex-1 bg-border" />
-      </div>
+      {googleAuth ? (
+        <div className="my-5 flex items-center gap-3">
+          <span className="h-px flex-1 bg-border" />
+          <span className="text-xs text-text-muted">or use email</span>
+          <span className="h-px flex-1 bg-border" />
+        </div>
+      ) : null}
 
       <form onSubmit={onSubmit}>
         <EjectField label="Email" htmlFor="email" className="mb-4">
@@ -263,13 +253,13 @@ export default function LoginPage() {
           </div>
         ) : null}
         <Button type="submit" className="w-full" title="Sign in" disabled={busy}>
-          {loading ? 'Signing in…' : 'Enter'}
+          {loading ? 'Signing in…' : 'Sign in'}
         </Button>
-        <div className="mt-3 flex justify-between text-xs">
-          <Link className="text-accent hover:underline" to="/signup" title="Create an account">
+        <div className="mt-2 flex justify-between text-sm">
+          <Link className="inline-flex min-h-11 items-center text-accent hover:underline" to="/signup" title="Create an account">
             Create account
           </Link>
-          <Link className="text-accent hover:underline" to="/forgot" title="Reset your password">
+          <Link className="inline-flex min-h-11 items-center text-accent hover:underline" to="/forgot" title="Reset your password">
             Forgot password
           </Link>
         </div>
@@ -329,8 +319,25 @@ export default function LoginPage() {
         </div>
       ) : null}
 
-      <p className="mt-4 text-center text-xs">
-        <Link className="text-accent hover:underline" to="/" title="Product home">
+      <div className="my-5 flex items-center gap-3">
+        <span className="h-px flex-1 bg-border" />
+        <span className="text-xs text-text-muted">new here?</span>
+        <span className="h-px flex-1 bg-border" />
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full"
+        title="Try the public demo with sample journeys"
+        onClick={() => void tryDemo()}
+        disabled={busy}
+      >
+        <Play size={16} />
+        {demoLoading ? 'Starting demo…' : 'Try the demo'}
+      </Button>
+
+      <p className="mt-4 text-center text-sm">
+        <Link className="inline-flex min-h-11 items-center text-accent hover:underline" to="/" title="Product home">
           About Locations
         </Link>
       </p>

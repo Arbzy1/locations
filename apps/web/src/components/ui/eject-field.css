@@ -5,7 +5,7 @@
   --le-blur: 140ms;
   box-sizing: border-box;
   position: relative;
-  padding-top: 1.35rem;
+  padding-top: 1.5rem;
   overflow: visible;
 }
 
@@ -28,8 +28,8 @@
   place-items: center;
   width: max-content;
   max-width: calc(100% - 3.25rem);
-  height: 22px;
-  margin: -11px 0 0;
+  height: 24px;
+  margin: -12px 0 0;
   padding: 0 0.45rem;
   transform: translateY(0) scale(1);
   transform-origin: left center;
@@ -40,7 +40,7 @@
 .le__back {
   position: absolute;
   inset: 0;
-  height: 22px;
+  height: 24px;
   background: var(--accent);
   transform: rotate(-3deg);
   opacity: 0;
@@ -53,8 +53,9 @@
   z-index: 1;
   overflow: hidden;
   color: var(--text-muted);
-  font: 800 0.62rem/1 ui-sans-serif, system-ui, sans-serif;
-  letter-spacing: 0.08em;
+  /* 13px at rest and 12px once ejected (scale 0.92): the old 0.62rem label shrank to about 7px. */
+  font: 600 0.8125rem/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   text-overflow: ellipsis;
   transition: color var(--le-blur) linear;
@@ -76,15 +77,25 @@
   color: var(--on-accent);
 }
 
+/* At rest a filled field's label is a quiet tag; the accent tag is kept for the field in use,
+   so a form of filled fields no longer reads as a row of bright buttons. */
+.le-field.is-filled:not(:focus-within) .le__back {
+  background: var(--border);
+}
+
+.le-field.is-filled:not(:focus-within) .le__text {
+  color: var(--text);
+}
+
 @keyframes le-eject {
   0% {
     transform: translateY(0) scale(1);
   }
   50% {
-    transform: translateY(-20px) scale(0.82);
+    transform: translateY(-20px) scale(0.96);
   }
   100% {
-    transform: translateY(-34px) scale(0.72);
+    transform: translateY(-36px) scale(0.92);
   }
 }
 
@@ -98,7 +109,7 @@
 
   .le-field:focus-within .le__label,
   .le-field.is-filled .le__label {
-    transform: translateY(-34px) scale(0.72);
+    transform: translateY(-36px) scale(0.92);
   }
 }
 
@@ -111,5 +122,5 @@
 
 [data-force-reduced-motion="true"] .le-field:focus-within .le__label,
 [data-force-reduced-motion="true"] .le-field.is-filled .le__label {
-  transform: translateY(-34px) scale(0.72);
+  transform: translateY(-36px) scale(0.92);
 }

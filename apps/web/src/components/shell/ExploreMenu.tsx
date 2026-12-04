@@ -62,6 +62,11 @@ export default function ExploreMenu({ compact, expanded }: { compact?: boolean; 
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={compact ? 'end' : 'start'} side={compact ? 'top' : 'right'} className="max-h-[70vh] overflow-y-auto">
+        <DropdownMenuItem asChild title="Every page as cards">
+          <Link to="/discover" className="flex h-11 items-center px-3 text-sm font-medium">
+            See all pages
+          </Link>
+        </DropdownMenuItem>
         {groups.map((group) => (
           <div key={group} className="mb-1">
             <p className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-text-muted">{group}</p>

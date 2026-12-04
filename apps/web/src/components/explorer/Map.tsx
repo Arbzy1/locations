@@ -34,7 +34,7 @@ import {
   resolveRasterTemplate,
   type BasemapId,
 } from '../../lib/map/mapStyle';
-import { dashClass, extendBounds, getArrowPoints, lineCoords, pointAlong, toLngLat } from '../../lib/map/mapGeometry';
+import { busiestBounds, dashClass, extendBounds, getArrowPoints, lineCoords, pointAlong, toLngLat } from '../../lib/map/mapGeometry';
 import { journeyColor, resolveCssColor, useJourneyColoring } from '../../lib/map/journeyColors';
 import { journeyPieces } from '../../lib/map/journeyPieces';
 import { activityPopupHtml, connectorPopupHtml, routeLinePopupHtml, visitPopupHtml } from '../../lib/map/mapPopups';
@@ -1068,8 +1068,12 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
   const syncOverlaysRef = useLatest(syncOverlays);
   const syncMarkersRef = useLatest(syncMarkers);
   const apply3dRef = useLatest(apply3d);
-  const allCoordsRef = useLatest(allCoords);
-  const dataBounds = useMemo(() => extendBounds(allCoords), [allCoords]);
+  // A heatmap opens on its busiest area; everything else fits every point.
+  const dataBounds = useMemo(
+    () => (hasHeatmap ? busiestBounds(allCoords) : extendBounds(allCoords)),
+    [allCoords, hasHeatmap],
+  );
+  const dataBoundsRef = useLatest(dataBounds);
   const buildings3dRef = useLatest(buildings3d);
   const hasVectorRef = useLatest(hasVectorStyle);
 
@@ -1220,7 +1224,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
       syncOverlaysRef.current(map);
       bindClicks(map);
       if (hasVectorRef.current) apply3dRef.current(map, buildings3dRef.current);
-      const b = extendBounds(allCoordsRef.current);
+      const b = dataBoundsRef.current;
       if (b && !followPlayhead) {
         map.fitBounds(
           [
@@ -1301,7 +1305,6 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
   }, []);
 
   const followRef = useLatest(followPlayhead);
-  const dataBoundsRef = useLatest(dataBounds);
   // Refit when the data's extent (or amount) changes.
   const boundsKey = dataBounds
     ? `${allCoords.length}|${dataBounds.west},${dataBounds.south},${dataBounds.east},${dataBounds.north}`
