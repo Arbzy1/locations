@@ -156,7 +156,7 @@ export function VisitedPage() {
                     const e = stats.extremes![dir];
                     return (
                       <div key={dir}>
-                        <dt className="text-xs capitalize text-text-muted">Most {dir}erly</dt>
+                        <dt className="text-xs text-text-muted">Most {dir}erly</dt>
                         <dd className="text-text">{e.area || 'Unnamed spot'}</dd>
                         <dd className="text-xs text-text-muted">first {formatDate(e.first)}</dd>
                       </div>
