@@ -13,8 +13,12 @@ import {
 } from "@locations/brim/shared";
 import type { Env } from "../env";
 
-/** Cron expression that runs the journey cost reference-data sync (see wrangler.toml). */
-export const BRIM_SYNC_CRON = "*/20 * * * *";
+/**
+ * The Worker's one cron (see wrangler.toml): journey cost sync and housekeeping, four times a day.
+ * Every tick wakes the Neon compute, which then stays up for about 5 minutes before it
+ * scales to zero, so a frequent cron burns the free plan's 100 CU-hours on its own.
+ */
+export const BRIM_SYNC_CRON = "0 2,8,14,20 * * *";
 
 export type SyncBindings = Pick<Env, "FUEL_FINDER_CLIENT_ID" | "FUEL_FINDER_CLIENT_SECRET"> & {
   DATABASE_URL?: string;

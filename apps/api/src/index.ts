@@ -1776,7 +1776,7 @@ export function isDailyTick(controller: Pick<ScheduledController, "cron" | "sche
 
 /**
  * The monthly recap runs on the 08:00 UTC tick of the 1st, before daily retention.
- * Both ride the 20-minute cron because the free plan allows only 5 cron triggers
+ * Both ride the 6-hourly cron because the free plan allows only 5 cron triggers
  * per account, shared with other Workers. Any other cron trigger runs both.
  */
 export function isMonthlyTick(controller: Pick<ScheduledController, "cron" | "scheduledTime">): boolean {
