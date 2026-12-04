@@ -17,7 +17,7 @@ export const BRIM_TENANT_TABLES_TESTED = [
 ] as const;
 
 describe("RLS behavioral suite table coverage", () => {
-  it("covers all 20 TENANT_TABLES across force-rls and brim-tables suites", () => {
+  it("covers all TENANT_TABLES across force-rls and brim-tables suites", () => {
     const covered = new Set<string>([...CORE_TENANT_TABLES_TESTED, ...BRIM_TENANT_TABLES_TESTED]);
     const missing = TENANT_TABLES.filter((t) => !covered.has(t));
     expect(missing).toEqual([]);

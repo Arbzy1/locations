@@ -117,6 +117,8 @@ export const API_ROUTE_CATALOG: ApiRoute[] = [
   { method: "GET", path: "/api/places/labels", samplePath: "/api/places/labels", auth: "session", demo: "allow", idScope: "none", rateLimited: false },
   { method: "POST", path: "/api/account/delete", samplePath: "/api/account/delete", auth: "session", demo: "denyWrite", idScope: "none", rateLimited: true },
   { method: "PATCH", path: "/api/places/labels", samplePath: "/api/places/labels", auth: "session", demo: "denyWrite", idScope: "none", rateLimited: false },
+  { method: "POST", path: "/api/places/merge", samplePath: "/api/places/merge", auth: "session", demo: "denyWrite", idScope: "none", rateLimited: false },
+  { method: "POST", path: "/api/places/split", samplePath: "/api/places/split", auth: "session", demo: "denyWrite", idScope: "none", rateLimited: false },
   { method: "POST", path: "/api/billing/checkout", samplePath: "/api/billing/checkout", auth: "session", demo: "denyWrite", idScope: "none", rateLimited: true },
   { method: "POST", path: "/api/billing/portal", samplePath: "/api/billing/portal", auth: "session", demo: "denyWrite", idScope: "none", rateLimited: true },
   { method: "POST", path: "/api/billing/webhook", samplePath: "/api/billing/webhook", auth: "webhook", demo: "allow", idScope: "none", rateLimited: false },
