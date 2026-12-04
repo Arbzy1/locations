@@ -30,6 +30,7 @@
     "db:migrate:prod": "npm run migrate -w @locations/db -- --env production",
     "db:migrate:all": "npm run db:migrate:dev && npm run db:migrate:staging && npm run db:migrate:prod",
     "db:import": "npm run import -w @locations/db --",
+    "demo:generate": "node scripts/demo/generate-demo.mjs",
     "db:import-demo": "node scripts/import-demo.mjs",
     "db:warm-routes": "npm run warm-routes -w @locations/db --",
     "rail:build": "node scripts/rail/build-rail-tiles.mjs",
