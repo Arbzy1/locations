@@ -875,7 +875,7 @@ export function sameRangeLastYear(from: string, to: string): { from: string; to:
   return { from: shift(from), to: shift(to) };
 }
 
-async function periodSummary(db: Db, tenant: TenantId, from: string, to: string) {
+export async function periodSummary(db: Db, tenant: TenantId, from: string, to: string) {
   const [days] = await db
     .select({
       days: sql<number>`count(*)::int`,
@@ -895,9 +895,13 @@ async function periodSummary(db: Db, tenant: TenantId, from: string, to: string)
   const [stays] = await db
     .select({
       visits: sql<number>`count(*)::int`,
-      places: sql<number>`count(distinct coalesce((select ${placeMerges.intoKey} from ${placeMerges} where ${placeMerges.tenant} = ${visits.tenant} and ${placeMerges.placeKey} = ${visits.placeKey}), ${visits.placeKey}))::int`,
+      // A join, not a correlated subquery: in a one-table select Drizzle leaves column
+      // names unqualified, so visits.place_key inside a subquery would bind to
+      // place_merges.place_key and every visit would count as one place.
+      places: sql<number>`count(distinct coalesce(${placeMerges.intoKey}, ${visits.placeKey}))::int`,
     })
     .from(visits)
+    .leftJoin(placeMerges, and(eq(placeMerges.tenant, visits.tenant), eq(placeMerges.placeKey, visits.placeKey)))
     .where(and(eq(visits.tenant, tenant), gte(visits.date, from), lte(visits.date, to)));
   const byMode: Record<string, { journeys: number; miles: number }> = {};
   let journeys = 0;
