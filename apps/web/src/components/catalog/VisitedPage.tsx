@@ -5,7 +5,7 @@ import { Card } from '../ui/card';
 import { ErrorState } from '../ui/states';
 import { Skeleton } from '../ui/skeleton';
 import { useAreaStats } from '../../hooks/useAreaStats';
-import type { AreaCells, AreaTally } from '../../lib/explorer/area-stats';
+import { areaDaysSummary, type AreaCells, type AreaTally } from '../../lib/explorer/area-stats';
 import { useAreaDays, type AreaDay } from '../../hooks/useApi';
 import { formatDate, formatDuration } from '../../utils/format';
 import { cn } from '../../lib/utils';
@@ -84,8 +84,7 @@ function AreaDays({ name, code, cells, onClose }: { name: string; code: string; 
           {data ? (
             <span className="font-normal text-text-muted">
               {' '}
-              · {stayed} {stayed === 1 ? 'day' : 'days'} there
-              {days.length > stayed ? `, ${days.length - stayed} passing through` : ''}
+              · {areaDaysSummary(stayed, days.length - stayed)}
             </span>
           ) : null}
         </h4>
