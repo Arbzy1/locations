@@ -333,17 +333,21 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
   /** Visited UK councils, and visited countries other than the UK (its councils show it in detail). */
   const visitedShapes = useMemo((): FC => {
     if (!showVisited || !areaStats || !areaRegions) return { type: 'FeatureCollection', features: [] };
-    const countryCodes = new Set(areaStats.countries.map((c) => c.code));
-    const councilCodes = new Set(areaStats.councils.map((c) => c.code));
+    // 1 = been there, 0 = only passed through (drawn lighter).
+    const level = new Map<string, number>();
+    for (const c of areaStats.passed.countries) level.set(c.code, 0);
+    for (const c of areaStats.passed.councils) level.set(c.code, 0);
+    for (const c of areaStats.countries) level.set(c.code, 1);
+    for (const c of areaStats.councils) level.set(c.code, 1);
     const shapes = [
-      ...areaRegions.countries.filter((r) => r.code !== 'GBR' && countryCodes.has(r.code)),
-      ...areaRegions.councils.filter((r) => councilCodes.has(r.code)),
+      ...areaRegions.countries.filter((r) => r.code !== 'GBR' && level.has(r.code)),
+      ...areaRegions.councils.filter((r) => level.has(r.code)),
     ];
     return {
       type: 'FeatureCollection',
       features: shapes.map((r) => ({
         type: 'Feature' as const,
-        properties: { name: r.name },
+        properties: { name: r.name, been: level.get(r.code) ?? 0 },
         geometry: { type: 'MultiPolygon' as const, coordinates: r.polygons },
       })),
     };
@@ -477,7 +481,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
       const below = (map.getStyle().layers ?? []).find((l) => l.id.startsWith('loc-'))?.id;
       if (!map.getLayer('loc-visited-fill')) {
         map.addLayer(
-          { id: 'loc-visited-fill', type: 'fill', source: 'loc-visited', paint: { 'fill-color': accent, 'fill-opacity': 0.18 } },
+          { id: 'loc-visited-fill', type: 'fill', source: 'loc-visited', paint: { 'fill-color': accent, 'fill-opacity': ['case', ['==', ['get', 'been'], 1], 0.18, 0.06] } },
           below && below !== 'loc-visited-fill' ? below : undefined,
         );
       }

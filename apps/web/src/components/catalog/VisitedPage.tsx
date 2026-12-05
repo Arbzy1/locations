@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import CatalogPage from './CatalogPage';
 import { Card } from '../ui/card';
 import { ErrorState } from '../ui/states';
 import { Skeleton } from '../ui/skeleton';
 import { useAreaStats } from '../../hooks/useAreaStats';
-import type { AreaTally } from '../../lib/explorer/area-stats';
+import type { AreaCells, AreaTally } from '../../lib/explorer/area-stats';
+import { useAreaDays, type AreaDay } from '../../hooks/useApi';
 import { formatDate, formatDuration } from '../../utils/format';
 import { cn } from '../../lib/utils';
 
@@ -49,7 +51,9 @@ function TallyList({ rows }: { rows: AreaTally[] }) {
               {r.extra && r.extra !== r.name ? <span className="text-text-muted"> · {r.extra}</span> : null}
             </span>
             <span className="shrink-0 text-xs text-text-muted">
-              {r.visits.toLocaleString()} {r.visits === 1 ? 'visit' : 'visits'}
+              {r.visits
+                ? `${r.visits.toLocaleString()} ${r.visits === 1 ? 'visit' : 'visits'}`
+                : `${r.journeys.toLocaleString()} ${r.journeys === 1 ? 'journey' : 'journeys'}`}
               {r.minutes ? ` · ${formatDuration(r.minutes)}` : ''}
             </span>
           </div>
@@ -66,48 +70,141 @@ function TallyList({ rows }: { rows: AreaTally[] }) {
   );
 }
 
+function AreaDays({ name, code, cells, onClose }: { name: string; code: string; cells?: AreaCells; onClose: () => void }) {
+  const { data, isLoading, isError, refetch } = useAreaDays(code, cells);
+  const [all, setAll] = useState(false);
+  const days = data?.days ?? [];
+  const shown = all ? days : days.slice(0, 20);
+  const stayed = days.filter((d) => d.stays || d.journeys).length;
+  return (
+    <div className="mt-3 rounded-lg border border-border bg-bg p-3" aria-live="polite">
+      <div className="flex items-baseline justify-between gap-2">
+        <h4 className="text-sm font-semibold text-text">
+          {name}
+          {data ? (
+            <span className="font-normal text-text-muted">
+              {' '}
+              · {stayed} {stayed === 1 ? 'day' : 'days'} there
+              {days.length > stayed ? `, ${days.length - stayed} passing through` : ''}
+            </span>
+          ) : null}
+        </h4>
+        <button type="button" onClick={onClose} className="min-h-9 px-2 text-xs text-text-muted hover:text-text">
+          Close
+        </button>
+      </div>
+      {isLoading && <p className="mt-2 text-xs text-text-muted">Finding the days…</p>}
+      {isError && (
+        <p className="mt-2 text-xs text-text-muted">
+          Could not load the days.{' '}
+          <button type="button" className="text-accent hover:underline" onClick={() => void refetch()}>
+            Try again
+          </button>
+        </p>
+      )}
+      {data && !days.length && <p className="mt-2 text-xs text-text-muted">No days found.</p>}
+      {shown.length > 0 && (
+        <ul className="mt-2 max-h-72 divide-y divide-border overflow-y-auto text-sm">
+          {shown.map((d) => (
+            <li key={d.date} className="flex items-center justify-between gap-3 py-1.5">
+              <Link to={`/day/${d.date}`} className="text-accent hover:underline">
+                {formatDate(d.date)}
+              </Link>
+              <span className="text-xs text-text-muted">{dayNote(d)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {days.length > shown.length && (
+        <button type="button" onClick={() => setAll(true)} className="mt-2 min-h-9 text-xs text-accent hover:underline">
+          Show all {days.length} days
+        </button>
+      )}
+    </div>
+  );
+}
+
+function dayNote(d: AreaDay): string {
+  const parts: string[] = [];
+  if (d.stays) parts.push(`${d.stays} ${d.stays === 1 ? 'stay' : 'stays'}`);
+  if (d.journeys) parts.push(`${d.journeys} ${d.journeys === 1 ? 'journey' : 'journeys'} started or ended`);
+  if (!parts.length && d.passed) parts.push('Passed through');
+  return parts.join(' · ');
+}
+
 function Checklist({
   title,
   note,
   items,
   visited,
+  passed,
+  cells,
 }: {
   title: string;
   note?: string;
   items: { code: string; name: string }[];
   visited: Set<string>;
+  passed: Set<string>;
+  cells: Map<string, AreaCells>;
 }) {
+  const [open, setOpen] = useState<string | null>(null);
   const done = items.filter((i) => visited.has(i.code)).length;
+  const through = items.filter((i) => !visited.has(i.code) && passed.has(i.code)).length;
   if (!items.length) return null;
+  const openItem = items.find((i) => i.code === open);
   return (
     <Card>
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="text-sm font-semibold text-text">{title}</h3>
         <span className="text-sm text-text-muted">
-          <span className="font-semibold text-text">{done}</span> of {items.length}
+          <span className="font-semibold text-text">{done}</span> been
+          {through ? (
+            <>
+              {' '}
+              · <span className="font-semibold text-text">{through}</span> passed through
+            </>
+          ) : null}{' '}
+          of {items.length}
         </span>
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border" aria-hidden="true">
-        <div className="h-full rounded-full bg-accent" style={{ width: `${(done / items.length) * 100}%` }} />
+      <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-border" aria-hidden="true">
+        <div className="h-full bg-accent" style={{ width: `${(done / items.length) * 100}%` }} />
+        <div className="h-full bg-accent/40" style={{ width: `${(through / items.length) * 100}%` }} />
       </div>
       {note && <p className="mt-2 text-xs text-text-muted">{note}</p>}
       <ul className="mt-3 flex flex-wrap gap-1.5">
         {items.map((i) => {
           const been = visited.has(i.code);
+          const via = !been && passed.has(i.code);
+          const label = been ? `${i.name}: been there. Show the days` : via ? `${i.name}: passed through. Show the days` : `${i.name}: not yet`;
           return (
-            <li
-              key={i.code}
-              className={cn(
-                'rounded-full border px-2.5 py-1 text-xs',
-                been ? 'border-accent bg-accent/15 text-text' : 'border-border text-text-muted',
+            <li key={i.code}>
+              {been || via ? (
+                <button
+                  type="button"
+                  onClick={() => setOpen(open === i.code ? null : i.code)}
+                  aria-expanded={open === i.code}
+                  title={label}
+                  className={cn(
+                    'min-h-8 rounded-full border px-2.5 py-1 text-xs hover:border-accent',
+                    been ? 'border-accent bg-accent/15 text-text' : 'border-dashed border-accent/70 text-text',
+                    open === i.code && 'ring-2 ring-accent',
+                  )}
+                >
+                  {been ? '✓ ' : '↝ '}
+                  {i.name}
+                </button>
+              ) : (
+                <span title={label} className="inline-block rounded-full border border-border px-2.5 py-1 text-xs text-text-muted">
+                  {i.name}
+                </span>
               )}
-            >
-              {been ? '✓ ' : ''}
-              {i.name}
             </li>
           );
         })}
       </ul>
+      <p className="mt-2 text-xs text-text-muted">✓ been there (a stay, or a journey started or ended) · ↝ passed through. Tap one to see the days.</p>
+      {openItem && <AreaDays key={openItem.code} name={openItem.name} code={openItem.code} cells={cells.get(openItem.code)} onClose={() => setOpen(null)} />}
     </Card>
   );
 }
@@ -119,11 +216,13 @@ export function VisitedPage() {
 
   const visitedBoroughs = useMemo(() => new Set(stats?.boroughs.map((b) => b.code)), [stats]);
   const visitedCities = useMemo(() => new Set(stats?.cities.map((c) => c.code)), [stats]);
+  const passedBoroughs = useMemo(() => new Set(stats?.passed.boroughs.map((b) => b.code)), [stats]);
+  const passedCities = useMemo(() => new Set(stats?.passed.cities.map((c) => c.code)), [stats]);
 
   return (
     <CatalogPage
       title="Where you've been"
-      description="Countries, cities and UK areas your stays fall in, matched against official boundaries."
+      description="Countries, cities and UK areas you stayed in or started or ended a journey in, and those you passed through, matched against official boundaries."
     >
       {failed ? (
         <ErrorState title="Could not work this out." onRetry={retry} />
@@ -142,7 +241,12 @@ export function VisitedPage() {
             <Tile label="UK nations" value={stats.nations.length} of={4} />
             <Tile label="UK counties and unitary areas" value={stats.counties.length} />
             <Tile label="UK councils" value={stats.councils.length} of={UK_COUNCILS} />
-            <Tile label="London boroughs" value={stats.boroughs.length} of={stats.allBoroughs.length || 33} />
+            <Tile
+              label="London boroughs"
+              value={stats.boroughs.length}
+              of={stats.allBoroughs.length || 33}
+              hint={stats.passed.boroughs.length ? `Plus ${stats.passed.boroughs.length} passed through` : undefined}
+            />
             <Tile label="Places counted" value={pointCount} hint="Stays grouped to about 100 m" />
           </section>
 
@@ -151,12 +255,16 @@ export function VisitedPage() {
               title="London boroughs"
               items={stats.allBoroughs}
               visited={visitedBoroughs}
+              passed={passedBoroughs}
+              cells={stats.cells}
             />
             <Checklist
               title="UK cities"
               note="Cities and large towns with 100,000+ people, largest first."
               items={stats.allUkCities}
               visited={visitedCities}
+              passed={passedCities}
+              cells={stats.cells}
             />
           </div>
 

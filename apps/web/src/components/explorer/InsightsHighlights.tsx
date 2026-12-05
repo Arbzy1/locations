@@ -30,17 +30,19 @@ function HighlightCard({
   );
 }
 
-function Bar({ value, of, label }: { value: number; of: number; label: string }) {
+function Bar({ value, passed = 0, of, label }: { value: number; passed?: number; of: number; label: string }) {
   return (
     <span className="mt-2 block">
       <span className="flex justify-between text-xs">
         <span>{label}</span>
         <span className="text-text">
           {value} of {of}
+          {passed ? <span className="text-text-muted"> (+{passed} passed through)</span> : null}
         </span>
       </span>
-      <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-border" aria-hidden="true">
-        <span className="block h-full rounded-full bg-accent" style={{ width: `${of ? (value / of) * 100 : 0}%` }} />
+      <span className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-border" aria-hidden="true">
+        <span className="block h-full bg-accent" style={{ width: `${of ? (value / of) * 100 : 0}%` }} />
+        <span className="block h-full bg-accent/40" style={{ width: `${of ? (passed / of) * 100 : 0}%` }} />
       </span>
     </span>
   );
@@ -59,10 +61,16 @@ export default function InsightsHighlights({ badgesEarned, badgesTotal }: { badg
               {stats.countries.length} {stats.countries.length === 1 ? 'country' : 'countries'} · {stats.cities.length}{' '}
               {stats.cities.length === 1 ? 'city' : 'cities'} · {stats.councils.length} UK councils
             </span>
-            {stats.allBoroughs.length > 0 && <Bar value={stats.boroughs.length} of={stats.allBoroughs.length} label="London boroughs" />}
+            {stats.allBoroughs.length > 0 && <Bar
+                value={stats.boroughs.length}
+                passed={stats.passed.boroughs.length}
+                of={stats.allBoroughs.length}
+                label="London boroughs"
+              />}
             {stats.allUkCities.length > 0 && (
               <Bar
                 value={stats.cities.filter((c) => c.extra === 'United Kingdom').length}
+                passed={stats.passed.cities.filter((c) => c.extra === 'United Kingdom').length}
                 of={stats.allUkCities.length}
                 label="UK cities"
               />

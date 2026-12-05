@@ -3125,6 +3125,7 @@ export {
   deletePlaceData,
   getRangeInsights,
   getAreaPoints,
+  getAreaDays,
   getTripDaySummaries,
   mergePlaceKeys,
   splitPlaceMerge,

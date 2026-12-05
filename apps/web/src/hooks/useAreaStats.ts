@@ -43,7 +43,11 @@ export function useAreaStats(enabled = true): AreaStatsResult {
 
   const stats = useMemo(() => {
     if (!points.data || !indexed || !cities.data) return null;
-    return computeAreaStats(points.data.points, { ...indexed, cities: cities.data });
+    return computeAreaStats(
+      points.data.points,
+      { ...indexed, cities: cities.data },
+      { ends: points.data.ends, passes: points.data.passes },
+    );
   }, [points.data, indexed, cities.data]);
 
   return {

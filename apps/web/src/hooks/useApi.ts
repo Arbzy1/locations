@@ -950,14 +950,32 @@ export function useHotspotDays(point: { lat: number; lon: number } | null, radiu
   });
 }
 
-/** Visit points on a ~100 m grid, for the Where you've been page. */
+/** Visit points on a ~100 m grid, journey ends, and GPS track cells (~1 km), for Where you've been. */
 export function useAreaPoints(enabled = true) {
   const tenantKey = useTenantKey();
-  return useQuery<{ points: import('../lib/explorer/area-stats').AreaPoint[] }>({
+  return useQuery<{
+    points: import('../lib/explorer/area-stats').AreaPoint[];
+    ends?: import('../lib/explorer/area-stats').BriefPoint[];
+    passes?: import('../lib/explorer/area-stats').BriefPoint[];
+  }>({
     queryKey: ['area-points', tenantKey],
     queryFn: () => fetchJson('/api/areas/points'),
     staleTime: Infinity,
     enabled: enabled && tenantKey !== 'anon',
+  });
+}
+
+export type AreaDay = { date: string; stays: number; journeys: number; passed: boolean };
+
+/** The days spent in (or passed through) one area, from its map cells. */
+export function useAreaDays(code: string | null, cells: import('../lib/explorer/area-stats').AreaCells | undefined) {
+  const tenantKey = useTenantKey();
+  return useQuery<{ days: AreaDay[] }>({
+    queryKey: ['area-days', tenantKey, code],
+    queryFn: () =>
+      mutateJson('/api/areas/days', { method: 'POST', body: JSON.stringify({ stays: cells!.stays, passes: cells!.passes }) }),
+    enabled: tenantKey !== 'anon' && !!code && !!cells,
+    staleTime: Infinity,
   });
 }
 

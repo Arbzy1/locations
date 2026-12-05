@@ -85,7 +85,7 @@ function ChromeFields(props: MapChromeProps) {
         <div className="flex items-center justify-between gap-3">
           <div>
             <Label htmlFor="map-visited">Where you've been</Label>
-            <p className="text-xs text-text-muted">Shades countries and UK councils you have visited.</p>
+            <p className="text-xs text-text-muted">Shades countries and UK councils you have been to, and lightly those you passed through.</p>
           </div>
           <Switch
             id="map-visited"

@@ -1,3 +1,4 @@
+import type { AreaDayCells } from "./area-days";
 import { cleanGoogleName } from "./place-name";
 import {
   activities,
@@ -1680,9 +1681,107 @@ export async function getAreaPoints(db: Db, tenant: TenantId) {
     .from(visits)
     .where(and(...where))
     .groupBy(lat, lon);
+  // Where journeys started or ended: you were there, even without a recorded stay.
+  const ends = rowsOfArea<{ lat: number; lon: number; n: number; first: string }>(
+    await db.execute(sql`
+      select round(e.lat::numeric, 3)::float8 as lat, round(e.lon::numeric, 3)::float8 as lon,
+             count(*)::int as n, min(e.date) as first
+      from (
+        select ${activities.startLat} as lat, ${activities.startLon} as lon, ${activities.date} as date
+        from ${activities} where ${activities.tenant} = ${tenant}
+        union all
+        select ${activities.endLat}, ${activities.endLon}, ${activities.date}
+        from ${activities} where ${activities.tenant} = ${tenant}
+      ) e
+      group by 1, 2
+    `),
+  );
+  // GPS fixes along journeys, to about 1 km: places passed through on the way.
+  // Flights are left out: flying over somewhere is not passing through it.
+  const passes = rowsOfArea<{ lat: number; lon: number; n: number; first: string }>(
+    await db.execute(sql`
+      select round((p->>0)::numeric, 2)::float8 as lat, round((p->>1)::numeric, 2)::float8 as lon,
+             count(*)::int as n, min(a.date) as first
+      from ${activities} a cross join lateral jsonb_array_elements(a.path) p
+      where a.tenant = ${tenant} and a.mode <> 'flying' and jsonb_typeof(a.path) = 'array'
+      group by 1, 2
+    `),
+  );
+  const brief = (r: { lat: number; lon: number; n: number; first: string }) =>
+    [Number(r.lat), Number(r.lon), Number(r.n), String(r.first)] as const;
   return {
     points: rows.map((r) => [Number(r.lat), Number(r.lon), r.visits, r.days, Math.round(Number(r.minutes)), r.first] as const),
+    ends: ends.map(brief),
+    passes: passes.filter((r) => r.lat != null && r.lon != null).map(brief),
   };
+}
+
+export type AreaDay = { date: string; stays: number; journeys: number; passed: boolean };
+
+/**
+ * The days you were in one area: stays and journey starts or ends in its cells
+ * (rounded to 3 places, as in getAreaPoints), and journeys whose GPS track crossed
+ * its 1 km cells. Newest first.
+ */
+export async function getAreaDays(db: Db, tenant: TenantId, cells: AreaDayCells): Promise<{ days: AreaDay[] }> {
+  const byDate = new Map<string, AreaDay>();
+  const day = (date: string) => {
+    let d = byDate.get(date);
+    if (!d) byDate.set(date, (d = { date, stays: 0, journeys: 0, passed: false }));
+    return d;
+  };
+  const asJson = (list: [number, number][]) => JSON.stringify(list.map(([lat, lon]) => ({ lat, lon })));
+  if (cells.stays.length) {
+    const hidden = JSON.stringify([...(await hiddenPlaceKeySet(db, tenant))]);
+    const stayCells = asJson(cells.stays);
+    const stays = rowsOfArea<{ date: string; n: number }>(
+      await db.execute(sql`
+        select ${visits.date} as date, count(*)::int as n
+        from ${visits}
+        join jsonb_to_recordset(${stayCells}::jsonb) as c(lat float8, lon float8)
+          on round(${visits.lat}::numeric, 3)::float8 = c.lat and round(${visits.lon}::numeric, 3)::float8 = c.lon
+        where ${visits.tenant} = ${tenant}
+          and (${visits.placeKey} is null or ${visits.placeKey} not in (select jsonb_array_elements_text(${hidden}::jsonb)))
+        group by 1
+      `),
+    );
+    for (const r of stays) day(String(r.date)).stays += Number(r.n);
+    const ends = rowsOfArea<{ date: string; n: number }>(
+      await db.execute(sql`
+        select ${activities.date} as date, count(*)::int as n
+        from ${activities}
+        where ${activities.tenant} = ${tenant} and exists (
+          select 1 from jsonb_to_recordset(${stayCells}::jsonb) as c(lat float8, lon float8)
+          where (round(${activities.startLat}::numeric, 3)::float8 = c.lat and round(${activities.startLon}::numeric, 3)::float8 = c.lon)
+             or (round(${activities.endLat}::numeric, 3)::float8 = c.lat and round(${activities.endLon}::numeric, 3)::float8 = c.lon)
+        )
+        group by 1
+      `),
+    );
+    for (const r of ends) day(String(r.date)).journeys += Number(r.n);
+  }
+  if (cells.passes.length) {
+    const passCells = asJson(cells.passes);
+    const passes = rowsOfArea<{ date: string }>(
+      await db.execute(sql`
+        select distinct ${activities.date} as date
+        from ${activities}
+        cross join lateral jsonb_array_elements(${activities.path}) p
+        join jsonb_to_recordset(${passCells}::jsonb) as c(lat float8, lon float8)
+          on round((p->>0)::numeric, 2)::float8 = c.lat and round((p->>1)::numeric, 2)::float8 = c.lon
+        where ${activities.tenant} = ${tenant} and ${activities.mode} <> 'flying'
+          and jsonb_typeof(${activities.path}) = 'array'
+      `),
+    );
+    for (const r of passes) day(String(r.date)).passed = true;
+  }
+  return { days: [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date)) };
+}
+
+function rowsOfArea<T>(result: unknown): T[] {
+  if (Array.isArray(result)) return result as T[];
+  if (result && typeof result === "object" && "rows" in result) return (result as { rows: T[] }).rows;
+  return [];
 }
 
 /** Longest span the trip summaries cover in one call (a page of trips, not all history). */
