@@ -15,6 +15,7 @@ import {
   extractTimelineJsonFromZip,
   isZipMagic,
   parseTimelineJson,
+  parseGpsFiles,
   type ActivityRow,
   type DetectableJourney,
   type RailCoverage,
@@ -56,6 +57,21 @@ async function railFor(rows: DetectableJourney[]): Promise<RailIndex | null> {
 }
 
 async function handle(req: WorkerRequest): Promise<WorkerResponse> {
+  if (req.type === 'parse-gps') {
+    const files = await Promise.all(req.files.map(async (f) => ({ name: f.name, bytes: await f.arrayBuffer() })));
+    const { format, fixCount, parsed } = await parseGpsFiles(files);
+    const activities = applyModeDetection(parsed.activities, await railFor(parsed.activities));
+    return {
+      type: 'parsed',
+      format,
+      parsedCount: fixCount,
+      chosenPath: null,
+      candidates: req.files.map((f) => f.name),
+      visits: parsed.visits,
+      activities,
+      memories: [],
+    };
+  }
   if (req.type === 'parse') {
     const bytes = await req.file.arrayBuffer();
     let text: string;

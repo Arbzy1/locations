@@ -386,14 +386,29 @@ export async function startImportJob(
     sourceId = existing.id;
     label = existing.label;
   } else {
-    const [count] = await db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(dataSources)
-      .where(eq(dataSources.tenant, tenant));
-    const n = count?.n ?? 0;
-    if (n >= opts.maxSources) return { status: 403 };
-    label = opts.label || `Google account ${n + 1}`;
-    sourceId = (await ensureDataSource(db, { tenant, label })).id;
+    const wanted = opts.label.trim();
+    // A label that already exists adds to that source (GPS files share one), so it
+    // does not count against the source limit.
+    const [same] = wanted
+      ? await db
+          .select({ id: dataSources.id, label: dataSources.label })
+          .from(dataSources)
+          .where(and(eq(dataSources.tenant, tenant), eq(dataSources.label, wanted)))
+          .limit(1)
+      : [];
+    if (same) {
+      sourceId = same.id;
+      label = same.label;
+    } else {
+      const [count] = await db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(dataSources)
+        .where(eq(dataSources.tenant, tenant));
+      const n = count?.n ?? 0;
+      if (n >= opts.maxSources) return { status: 403 };
+      label = wanted || `Google account ${n + 1}`;
+      sourceId = (await ensureDataSource(db, { tenant, label })).id;
+    }
   }
   const jobId = crypto.randomUUID();
   const now = new Date();

@@ -25,6 +25,8 @@ export type MemoryInput = { start: string; end: string; distanceKm: number | nul
 
 export type WorkerRequest =
   | { type: 'parse'; file: File }
+  /** GPX, KML or KMZ files from other apps, imported together. */
+  | { type: 'parse-gps'; files: File[] }
   | {
       type: 'aggregate';
       visits: Record<string, unknown>[];

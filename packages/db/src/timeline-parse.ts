@@ -724,6 +724,11 @@ export function splitNestedVisits(rows: VisitDraft[], levels: number[]): VisitDr
 }
 
 /** Parse Google Timeline JSON (classic array or Timeline Edits export). */
+/** Parse already-normalised records (GPS files build these from tracks). */
+export function parseTimelineRecords(records: RawTimelineRecord[]): ParsedTimeline {
+  return parseClassicRecords(records);
+}
+
 export function parseTimelineJson(raw: unknown): ParsedTimeline {
   const records = normalizeTimelineInput(raw);
   const parsed = parseClassicRecords(records);

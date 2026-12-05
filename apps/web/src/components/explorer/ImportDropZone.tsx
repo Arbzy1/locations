@@ -15,8 +15,12 @@ import {
   type ImportProgress,
   type PreparedImport,
 } from '../../lib/import/browser-import';
+import { isGpsFileName } from '@locations/db/pure';
 
 const formatMb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
+
+/** GPS files without a label of their own all go into one source, so they never use up the source limit. */
+const GPS_SOURCE_LABEL = 'GPS files';
 
 export type { ImportPreview } from '../../lib/import/browser-import';
 
@@ -49,22 +53,30 @@ export default function ImportDropZone({
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const disabled = Boolean(disabledReason);
 
-  const runPreview = async (next: File) => {
-    if (disabled || busy || prepared) return;
-    if (uploadLimitBytes && next.size > uploadLimitBytes) {
+  const runPreview = async (picked: File[]) => {
+    if (disabled || busy || prepared || !picked.length) return;
+    const allGps = picked.every((f) => isGpsFileName(f.name));
+    if (picked.length > 1 && !allGps) {
+      setError('Choose one Timeline file at a time, or several GPS files (.gpx, .kml, .kmz).');
+      return;
+    }
+    const size = picked.reduce((n, f) => n + f.size, 0);
+    if (uploadLimitBytes && size > uploadLimitBytes) {
       setError(
-        `This file is ${formatMb(next.size)}. Your plan accepts up to ${formatMb(uploadLimitBytes)}. ` +
-          'Try a ZIP containing only your Timeline JSON, or download a Takeout archive with only Location History.',
+        `${picked.length > 1 ? 'These files are' : 'This file is'} ${formatMb(size)}. Your plan accepts up to ${formatMb(uploadLimitBytes)}. ` +
+          (allGps
+            ? 'Choose fewer files at a time.'
+            : 'Try a ZIP containing only your Timeline JSON, or download a Takeout archive with only Location History.'),
       );
       return;
     }
     setBusy(true);
-    setFileName(next.name);
+    setFileName(picked.length > 1 ? `${picked.length} GPS files` : picked[0].name);
     setError('');
     setProgress({ stage: 'Reading your file', done: 0, total: 0 });
     try {
       // Parsed on this device: the server's free plan cannot afford the CPU.
-      setPrepared(await prepareImport(next, { sourceId, timezone }));
+      setPrepared(await prepareImport(picked, { sourceId, timezone }));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setPrepared(null);
@@ -79,7 +91,8 @@ export default function ImportDropZone({
     setBusy(true);
     setError('');
     try {
-      const result = await runImport(prepared, { policy, sourceId, label, timezone, onProgress: setProgress });
+      const sourceLabel = label?.trim() || (prepared.gps ? GPS_SOURCE_LABEL : label);
+      const result = await runImport(prepared, { policy, sourceId, label: sourceLabel, timezone, onProgress: setProgress });
       if (!result.statisticsReady) {
         toast.message('Timeline imported. Statistics will retry updating automatically.');
       } else if (result.skipped > 0) {
@@ -87,7 +100,7 @@ export default function ImportDropZone({
           `Imported. ${result.skipped.toLocaleString()} ${result.skipped === 1 ? 'record was' : 'records were'} left out because the data in the file was malformed.`,
         );
       } else {
-        toast.success('Timeline imported.');
+        toast.success(prepared.gps ? 'GPS files imported.' : 'Timeline imported.');
       }
       setPrepared(null);
       onCompleted?.();
@@ -109,12 +122,7 @@ export default function ImportDropZone({
     e.preventDefault();
     setDragOver(false);
     if (disabled || busy || prepared) return;
-    if (e.dataTransfer.files.length > 1) {
-      setError('Choose or drop one Timeline file at a time.');
-      return;
-    }
-    const next = e.dataTransfer.files[0];
-    if (next) void runPreview(next);
+    void runPreview([...e.dataTransfer.files]);
   };
 
   return (
@@ -140,7 +148,8 @@ export default function ImportDropZone({
       >
         <h3 className="mb-1 font-display text-base font-semibold text-text">Upload your Timeline file</h3>
         <p className="mb-3 text-sm text-text-muted">
-          Choose or drop a Timeline .json file or a Takeout .zip. Check the date range and counts in the preview before confirming.
+          Choose or drop a Timeline .json file or a Takeout .zip. You can also add GPS files (.gpx, .kml, .kmz) from apps like
+          Strava, Garmin or Komoot, several at once. Check the date range and counts in the preview before confirming.
           {uploadLimitBytes ? ` File limit ${formatMb(uploadLimitBytes)}.` : ''}
         </p>
         {disabledReason && <p className="mb-3 text-sm text-text-muted">{disabledReason}</p>}
@@ -168,14 +177,15 @@ export default function ImportDropZone({
           <input
             ref={fileRef}
             type="file"
-            accept=".json,.zip,application/json,application/zip"
-            title="Choose a Google Timeline JSON or Takeout zip"
+            accept=".json,.zip,.gpx,.kml,.kmz,application/json,application/zip,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz"
+            title="Choose a Google Timeline JSON, a Takeout zip, or GPS files"
             disabled={disabled || busy}
+            multiple
             hidden
             onChange={(e) => {
-              const next = e.target.files?.[0];
+              const picked = [...(e.target.files ?? [])];
               e.target.value = '';
-              if (next) void runPreview(next);
+              void runPreview(picked);
             }}
           />
           <Button
@@ -221,6 +231,18 @@ export default function ImportDropZone({
               </p>
               {sourceId && (
                 <p>{preview.newDays} new days, {preview.overlappingDays} overlapping, {preview.existingDays} already stored</p>
+              )}
+              {!sourceId && prepared?.gps && (
+                <>
+                  <p>
+                    {preview.newDays} {preview.newDays === 1 ? 'day' : 'days'} not yet in your history, {preview.overlappingDays}{' '}
+                    already there
+                  </p>
+                  <ul className="list-disc space-y-1 pl-5 text-text-muted">
+                    <li><strong>Add new days only</strong> fills in days your history is missing.</li>
+                    <li><strong>Add everything</strong> also adds days you already have, which can show a journey twice.</li>
+                  </ul>
+                </>
               )}
               {preview.overlappingDays > 0 && preview.overlappingSample.length > 0 && (
                 <p className="text-xs text-text-muted">
@@ -294,15 +316,38 @@ export default function ImportDropZone({
                 </Button>
               </>
             )}
-            <Button
-              type="button"
-              title={sourceId ? 'Add only dates that are new to this source' : 'Import this Timeline file'}
-              disabled={busy || disabled || Boolean(sourceId && preview?.newDays === 0)}
-              onClick={() => void confirm(sourceId ? 'skip-overlap' : 'merge')}
-            >
-              {busy ? <Loader2 size={16} className="animate-spin" /> : null}
-              {sourceId ? 'Skip overlapping days' : 'Import Timeline'}
-            </Button>
+            {!sourceId && prepared?.gps ? (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  title="Add every day in these files, including days you already have"
+                  disabled={busy || disabled}
+                  onClick={() => void confirm('merge')}
+                >
+                  Add everything
+                </Button>
+                <Button
+                  type="button"
+                  title="Add only days that are not in your history yet"
+                  disabled={busy || disabled || preview?.newDays === 0}
+                  onClick={() => void confirm('skip-overlap')}
+                >
+                  {busy ? <Loader2 size={16} className="animate-spin" /> : null}
+                  Add new days only
+                </Button>
+              </>
+            ) : (
+              <Button
+                type="button"
+                title={sourceId ? 'Add only dates that are new to this source' : 'Import this Timeline file'}
+                disabled={busy || disabled || Boolean(sourceId && preview?.newDays === 0)}
+                onClick={() => void confirm(sourceId ? 'skip-overlap' : 'merge')}
+              >
+                {busy ? <Loader2 size={16} className="animate-spin" /> : null}
+                {sourceId ? 'Skip overlapping days' : 'Import Timeline'}
+              </Button>
+            )}
           </div>
         </AlertDialogContent>
       </AlertDialog>
