@@ -1696,14 +1696,11 @@ export async function getAreaPoints(db: Db, tenant: TenantId) {
       group by 1, 2
     `),
   );
-  // GPS fixes along journeys, to about 1 km: places passed through on the way.
-  // Flights are left out: flying over somewhere is not passing through it.
+  // Journey GPS tracks, to about 1 km: places passed through on the way.
   const passes = rowsOfArea<{ lat: number; lon: number; n: number; first: string }>(
     await db.execute(sql`
-      select round((p->>0)::numeric, 2)::float8 as lat, round((p->>1)::numeric, 2)::float8 as lon,
-             count(*)::int as n, min(a.date) as first
-      from ${activities} a cross join lateral jsonb_array_elements(a.path) p
-      where a.tenant = ${tenant} and a.mode <> 'flying' and jsonb_typeof(a.path) = 'array'
+      select tc.lat, tc.lon, count(*)::int as n, min(tc.date) as first
+      from ${trackCells(tenant)} tc
       group by 1, 2
     `),
   );
@@ -1764,18 +1761,47 @@ export async function getAreaDays(db: Db, tenant: TenantId, cells: AreaDayCells)
     const passCells = asJson(cells.passes);
     const passes = rowsOfArea<{ date: string }>(
       await db.execute(sql`
-        select distinct ${activities.date} as date
-        from ${activities}
-        cross join lateral jsonb_array_elements(${activities.path}) p
+        select distinct tc.date
+        from ${trackCells(tenant)} tc
         join jsonb_to_recordset(${passCells}::jsonb) as c(lat float8, lon float8)
-          on round((p->>0)::numeric, 2)::float8 = c.lat and round((p->>1)::numeric, 2)::float8 = c.lon
-        where ${activities.tenant} = ${tenant} and ${activities.mode} <> 'flying'
-          and jsonb_typeof(${activities.path}) = 'array'
+          on tc.lat = c.lat and tc.lon = c.lon
       `),
     );
     for (const r of passes) day(String(r.date)).passed = true;
   }
   return { days: [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date)) };
+}
+
+/**
+ * Every journey's GPS fixes (not flights) as (date, lat, lon) rounded to 2 places,
+ * plus points every 0.5 km along the straight line between consecutive fixes up to
+ * 20 km apart (0.5 km spacing, under the ~1 km cell, so no cell is skipped). On a fast train a phone may record a fix only every few km, so a
+ * borough the line runs through can have no fix inside it. Longer gaps are left
+ * empty: the straight line could be far from the real route.
+ */
+function trackCells(tenant: TenantId) {
+  return sql`(
+    with fixes as (
+      select a.id, a.date, p.ord, (p.v->>0)::float8 as lat, (p.v->>1)::float8 as lon
+      from ${activities} a cross join lateral jsonb_array_elements(a.path) with ordinality as p(v, ord)
+      where a.tenant = ${tenant} and a.mode <> 'flying' and jsonb_typeof(a.path) = 'array'
+    ), legs as (
+      select date, lat, lon, lag(lat) over w as plat, lag(lon) over w as plon
+      from fixes window w as (partition by id order by ord)
+    ), sized as (
+      select *, sqrt(power((lat - plat) * 111.32, 2) + power((lon - plon) * 111.32 * cos(radians(lat)), 2)) as km
+      from legs
+    ), points as (
+      select date, lat, lon from sized
+      union all
+      select date, plat + (lat - plat) * s.i / n.steps, plon + (lon - plon) * s.i / n.steps
+      from sized
+      cross join lateral (select ceil(km / 0.5)::int as steps) n
+      cross join lateral generate_series(1, n.steps - 1) as s(i)
+      where plat is not null and km > 0.5 and km <= 20
+    )
+    select date, round(lat::numeric, 2)::float8 as lat, round(lon::numeric, 2)::float8 as lon from points
+  )`;
 }
 
 function rowsOfArea<T>(result: unknown): T[] {
