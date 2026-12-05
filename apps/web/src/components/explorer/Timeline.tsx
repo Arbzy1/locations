@@ -305,6 +305,10 @@ export default function Timeline({
     return <div className="text-text-muted text-sm p-4">No events for this day.</div>;
   }
 
+  // "Merge with next stay" needs the stay that follows each one.
+  const sortedVisits = [...visits].sort((a, b) => a.start.localeCompare(b.start));
+  const nextVisitStart = new Map(sortedVisits.slice(0, -1).map((v, i) => [v.start, sortedVisits[i + 1]!.start]));
+
   const summary = buildDaySummary(visits, sortedActivities);
   // One note for a day with no GPS at all, instead of the same tag on every journey.
   const allLow =
@@ -416,7 +420,15 @@ export default function Timeline({
                     )}
                   </div>
                 </button>
-                {editable && <TimelineItemEditor kind="visit" start={v.start} note={v.note} />}
+                {editable && (
+                  <TimelineItemEditor
+                    kind="visit"
+                    start={v.start}
+                    end={v.end}
+                    note={v.note}
+                    nextStart={nextVisitStart.get(v.start) ?? null}
+                  />
+                )}
               </div>
             );
           }

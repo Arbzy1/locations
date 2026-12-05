@@ -1007,3 +1007,24 @@ export function useTripSummary(range: { from: string; to: string } | null) {
     enabled: tenantKey !== 'anon' && Boolean(range),
   });
 }
+
+export type HiddenItem = {
+  kind: 'visit' | 'activity';
+  start: string;
+  end: string | null;
+  place_key: string | null;
+  lat: number | null;
+  lon: number | null;
+  mode: string | null;
+  distance_meters: number | null;
+};
+
+/** Stays and journeys the user hid on one day, for Restore. */
+export function useHiddenItems(date: string | null, enabled = true) {
+  const tenantKey = useTenantKey();
+  return useQuery<{ items: HiddenItem[] }>({
+    queryKey: ['hidden-items', tenantKey, date],
+    queryFn: () => fetchJson(`/api/timeline/hidden?date=${encodeURIComponent(date!)}`),
+    enabled: enabled && tenantKey !== 'anon' && !!date,
+  });
+}

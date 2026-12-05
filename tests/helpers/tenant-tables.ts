@@ -14,6 +14,7 @@ export const TENANT_TABLES = [
   "named_trips",
   "life_chapters",
   "timeline_overrides",
+  "hidden_items",
   "brim_vehicles",
   "brim_tariffs",
   "brim_calibrations",

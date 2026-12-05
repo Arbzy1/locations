@@ -1,4 +1,5 @@
 import { cleanGoogleName } from "./place-name";
+import { overrideKey } from "./timeline-edits";
 import {
   createDb,
   createHttpDb,
@@ -14,6 +15,7 @@ import {
   placeLabels,
   placeMerges,
   timelineOverrides,
+  hiddenItems,
   TRANSPORT_MODE_MAP,
   type TimelineOverrideRow,
   namedTrips,
@@ -1483,9 +1485,21 @@ export async function loadDayRows(
     ? await db
         .select()
         .from(timelineOverrides)
-        .where(and(eq(timelineOverrides.tenant, tenant), inArray(timelineOverrides.itemStart, starts)))
+        .where(
+          and(
+            eq(timelineOverrides.tenant, tenant),
+            or(inArray(timelineOverrides.itemStart, starts), inArray(timelineOverrides.newStart, starts)),
+          ),
+        )
     : [];
-  const overrides = new Map(overrideRows.map((o) => [`${o.kind}|${o.itemStart}`, o]));
+  // Keyed by the row's start: a stay whose times were changed is found by its new start.
+  const overrides = new Map(
+    overrideRows.flatMap((o) => {
+      const keys = [`${o.kind}|${o.itemStart}`];
+      if (o.newStart) keys.push(`${o.kind}|${o.newStart}`);
+      return keys.map((k) => [k, o] as const);
+    }),
+  );
   // A corrected mode replaces Google's guess before routing, so the line follows it too.
   const correctedActivities = dayActivities.map((a) => {
     const mode = overrides.get(`activity|${a.start}`)?.mode;
@@ -2325,11 +2339,27 @@ export async function getAccountExportPayload(
       itemStart: timelineOverrides.itemStart,
       note: timelineOverrides.note,
       mode: timelineOverrides.mode,
+      lat: timelineOverrides.lat,
+      lon: timelineOverrides.lon,
+      placeKey: timelineOverrides.placeKey,
+      newStart: timelineOverrides.newStart,
+      newEnd: timelineOverrides.newEnd,
       updatedAt: timelineOverrides.updatedAt,
     })
     .from(timelineOverrides)
     .where(eq(timelineOverrides.tenant, tenant))
     .orderBy(timelineOverrides.itemStart);
+  const hidden = await db
+    .select({
+      kind: hiddenItems.kind,
+      itemStart: hiddenItems.itemStart,
+      date: hiddenItems.date,
+      row: hiddenItems.row,
+      hiddenAt: hiddenItems.hiddenAt,
+    })
+    .from(hiddenItems)
+    .where(eq(hiddenItems.tenant, tenant))
+    .orderBy(hiddenItems.itemStart);
   const sub = await getSubscription(db, tenant);
   const subscription = sub
     ? {
@@ -2439,6 +2469,7 @@ export async function getAccountExportPayload(
     namedTrips: trips,
     lifeChapters: chapters,
     timelineOverrides: overrides,
+    hiddenItems: hidden,
     subscription,
     dayStats: days,
     analytics,
@@ -2622,6 +2653,7 @@ export async function applyRetention(
         lt(sql`left(${timelineOverrides.itemStart}, 10)`, cutoff),
       ),
     );
+  await db.delete(hiddenItems).where(and(eq(hiddenItems.tenant, tenant), lt(hiddenItems.date, cutoff)));
   return res;
 }
 
@@ -2768,18 +2800,24 @@ export async function saveTimelineOverride(
   if (!exists.length) return { error: "Not found" as const, status: 404 as const };
   if (kind === "activity") await syncJourneyMode(db, tenant, start, mode);
 
+  // A stay whose times were changed keeps its note under its original start.
+  const key = await overrideKey(db, tenant, kind, start);
   const where = and(
     eq(timelineOverrides.tenant, tenant),
     eq(timelineOverrides.kind, kind),
-    eq(timelineOverrides.itemStart, start),
+    eq(timelineOverrides.itemStart, key),
   );
   if (!note && !mode) {
-    await db.delete(timelineOverrides).where(where);
+    // Keep the row when it also holds a move or new times; only clear the note and mode.
+    await db
+      .delete(timelineOverrides)
+      .where(and(where, sql`${timelineOverrides.lat} is null and ${timelineOverrides.newStart} is null`));
+    await db.update(timelineOverrides).set({ note: null, mode: null, updatedAt: new Date() }).where(where);
     return { kind, start, note: null, mode: null };
   }
   await db
     .insert(timelineOverrides)
-    .values({ tenant, kind, itemStart: start, note, mode, updatedAt: new Date() })
+    .values({ tenant, kind, itemStart: key, note, mode, updatedAt: new Date() })
     .onConflictDoUpdate({
       target: [timelineOverrides.tenant, timelineOverrides.kind, timelineOverrides.itemStart],
       set: { note, mode, updatedAt: new Date() },
@@ -3079,6 +3117,7 @@ export async function wipeTenantData(
   await db.delete(lifeChapters).where(eq(lifeChapters.tenant, tenant));
   // Notes and transport-mode fixes the user made on their timeline.
   await db.delete(timelineOverrides).where(eq(timelineOverrides.tenant, tenant));
+  await db.delete(hiddenItems).where(eq(hiddenItems.tenant, tenant));
   await db.delete(userSettings).where(eq(userSettings.tenant, tenant));
   await db.delete(subscriptions).where(eq(subscriptions.tenant, tenant));
   await db.delete(brimSettings).where(eq(brimSettings.tenant, tenant));
@@ -3112,6 +3151,16 @@ export async function wipeTenantData(
 }
 
 void METERS_TO_MILES;
+
+export {
+  hideItem,
+  restoreItem,
+  listHidden,
+  editVisit,
+  addManualVisit,
+  splitVisit,
+  mergeVisits,
+} from "./timeline-edits";
 
 export {
   listClusters,

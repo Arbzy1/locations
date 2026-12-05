@@ -34,6 +34,8 @@ export type ExportAccountPayload = {
   namedTrips?: unknown[];
   lifeChapters?: unknown[];
   timelineOverrides?: unknown[];
+  /** Stays and journeys the user hid (each with its original row). */
+  hiddenItems?: unknown[];
   subscription?: ExportSubscriptionSummary | null;
   dayStats?: unknown[];
   analytics?: unknown[];

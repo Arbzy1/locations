@@ -5,6 +5,7 @@ import type { NeonDatabase } from "drizzle-orm/neon-serverless";
 import * as schema from "./schema.js";
 import {
   activities,
+  hiddenItems,
   analyticsCache,
   dataSources,
   dayStats,
@@ -306,6 +307,12 @@ export async function deleteDateRange(
     .where(and(...activityFilters));
   await db.delete(visits).where(and(...visitFilters));
   await db.delete(activities).where(and(...activityFilters));
+  // Deleting a date range (not one source) also forgets what was hidden in it.
+  if (!sourceId) {
+    await db
+      .delete(hiddenItems)
+      .where(and(eq(hiddenItems.tenant, tenant), gte(hiddenItems.date, from), lte(hiddenItems.date, to)));
+  }
   const { days } = await afterDataChange(db, tenant, opts.aggregates ?? "rebuild");
   return {
     visitCount: visitCountRow?.count ?? 0,
