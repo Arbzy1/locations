@@ -24,10 +24,10 @@ import { AppVersion } from './components/shell/AppVersion';
 import { Button } from './components/ui/button';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { Sheet, SheetContent } from './components/ui/sheet';
-import ExploreMenu from './components/shell/ExploreMenu';
+import SectionTabs from './components/shell/SectionTabs';
 import MapModeSwitch from './components/shell/MapModeSwitch';
 import { loadMapMode, mapModePath, saveMapMode, type MapMode } from './lib/nav/map-mode';
-import { isCatalogPath, catalogTitle } from './lib/nav/paths';
+import { isCatalogPath, catalogTitle, sectionFor } from './lib/nav/paths';
 import { shouldFireImportCutIn, type ImportCutInJob } from './lib/explorer/import-cut-in';
 import { adminPageLabel } from './components/admin/adminNav';
 import {
@@ -44,6 +44,7 @@ import {
   PanelLeft,
   PanelLeftClose,
   Shield,
+  LayoutGrid,
 } from 'lucide-react';
 
 const loadHotspotsView = () => import('./components/explorer/HotspotsView');
@@ -231,17 +232,19 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
     if (onMapTab) saveMapMode(mapMode);
   }, [onMapTab, mapMode]);
 
+  // Every page belongs to one main tab (lib/nav/paths SECTION_TABS); that tab lights up.
+  const section = sectionFor(location.pathname);
   const navActive = (id: NavId) => {
-    if (id === 'places') return location.pathname.startsWith('/places');
-    // A trip page or "Name a trip" belongs to Trips, not Explore.
-    if (id === 'trips') return location.pathname.startsWith('/trips');
-    if (id === 'map') return onMapTab;
-    return !exploring && activeTab === id;
+    if (id === 'journey-cost') return !exploring && activeTab === 'journey-cost';
+    return section === id;
   };
+  const settingsActive = activeTab === 'settings' || section === 'settings';
+  const showSectionTabs = Boolean(section) && (section !== 'map' || location.pathname === '/replay');
   const selectNav = (id: NavId) => {
     setMoreOpen(false);
     if (id === 'map') void navigate(mapModePath(loadMapMode()));
-    else if (id === 'places') void navigate('/places');
+    // Places opens on Where you've been; the full list is one sub-tab away.
+    else if (id === 'places') void navigate('/visited');
     else selectTab(id);
   };
 
@@ -482,7 +485,23 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
               expanded={navExpanded}
             />
           ))}
-          <ExploreMenu expanded={navExpanded} />
+          <Button
+            asChild
+            variant="ghost"
+            size={navExpanded ? 'default' : 'icon'}
+            className={cn(
+              navExpanded ? 'h-11 w-full justify-start gap-2 px-3' : 'h-11 w-11',
+              location.pathname === '/discover' && 'bg-accent/20 text-accent',
+            )}
+            title="All pages"
+            aria-label="All pages"
+            aria-current={location.pathname === '/discover' ? 'page' : undefined}
+          >
+            <Link to="/discover">
+              <LayoutGrid size={18} />
+              <RailLabel show={navExpanded}>All pages</RailLabel>
+            </Link>
+          </Button>
           {isStaff && (
             <Button
               asChild
@@ -544,7 +563,7 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
                 onClick={() => selectTab('settings')}
                 className={cn(
                   navExpanded && 'h-11 w-full justify-start gap-2 px-3',
-                  activeTab === 'settings' ? 'bg-accent/20 text-accent' : '',
+                  settingsActive ? 'bg-accent/20 text-accent' : '',
                 )}
                 title="Settings"
                 aria-label="Settings"
@@ -567,6 +586,7 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
           <div className="flex items-center gap-3 border-b border-border px-4 py-2">
             <CommandPalette />
           </div>
+          {showSectionTabs && <SectionTabs />}
           <div className="min-h-0 flex-1 overflow-hidden mobile-nav-pad lg:pb-0">
             <ErrorBoundary resetKey={location.pathname} title="This view encountered an error.">
               <Suspense fallback={<ViewFallback />}>
@@ -643,7 +663,7 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
                 aria-expanded={moreOpen}
                 onClick={() => setMoreOpen((v) => !v)}
                 className={`flex h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] transition-colors duration-300 ease-ui ${
-                  moreOpen || activeTab === 'settings' || (exploring && !navActive('places'))
+                  moreOpen || settingsActive || location.pathname === '/discover'
                     ? 'bg-accent/20 text-accent'
                     : 'text-text-muted hover:bg-bg/50 hover:text-text'
                 }`}
@@ -669,9 +689,12 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
                       <span className="text-text-muted">Colour mood:</span> {moodName}
                     </Link>
                   </Button>
-                  <div className="max-h-48 overflow-y-auto">
-                    <ExploreMenu compact />
-                  </div>
+                  <Button asChild variant="ghost" className="h-11 justify-start" title="Every page, grouped by tab">
+                    <Link to="/discover" onClick={() => setMoreOpen(false)}>
+                      <LayoutGrid size={16} />
+                      All pages
+                    </Link>
+                  </Button>
                   {isStaff && (
                     <Button asChild variant="ghost" className="h-11 justify-start" title="Open Admin panel">
                       <Link to="/admin" onClick={() => setMoreOpen(false)}>

@@ -1,17 +1,17 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
-import { PlacesDirectory, PlacePage, CorridorPage, CoveragePage, AreaPage, AreasIndex } from './PlacesPages';
+import { PlacesDirectory, PlacePage, CorridorPage, AreaPage, AreasIndex } from './PlacesPages';
 import { MonthPage, WeekPage, OnThisDayPage, GapsPage } from './TimePages';
 import { TripStoryPage, TripBuilderPage, HolidaysPage, CommutePage, WeekdayPage } from './TripPages';
-import { FirstsPage, MovingPage, AnomalyPage, ChaptersPage, BadgesPage, GuessesPage } from './LifePages';
+import { FirstsPage, MovingPage, AnomalyPage, ChaptersPage, BadgesPage } from './LifePages';
 import { OnboardingPage, ImportsPage, HealthPage, UpdatesPage } from './OpsPages';
 import { ComparePage, ReplayPage } from './CompareReplay';
 import CatalogPage from './CatalogPage';
 import { DiscoverPage } from './DiscoverPage';
+import { RETIRED_PATHS } from '../../lib/nav/paths';
 
 const AdminShell = lazy(() => import('../admin/AdminShell'));
-const GlobeView = lazy(() => import('./GlobeView'));
 const VisitedPage = lazy(() => import('./VisitedPage').then((m) => ({ default: m.VisitedPage })));
 const YearReviewView = lazy(() => import('../explorer/YearReviewView'));
 
@@ -30,11 +30,12 @@ function LazyPage({ children }: { children: ReactNode }) {
 export default function CatalogRouter() {
   const { pathname } = useLocation();
 
+  // Pages folded into others (Globe, Coverage, Activity guesses) redirect.
+  if (RETIRED_PATHS[pathname]) return <Navigate to={RETIRED_PATHS[pathname]} replace />;
   if (pathname === '/discover') return <DiscoverPage />;
   if (pathname === '/places') return <PlacesDirectory />;
   if (pathname.startsWith('/places/')) return <PlacePage />;
   if (pathname.startsWith('/corridors/')) return <CorridorPage />;
-  if (pathname === '/coverage') return <CoveragePage />;
   if (pathname === '/areas') return <AreasIndex />;
   if (pathname === '/visited') {
     return (
@@ -78,17 +79,9 @@ export default function CatalogRouter() {
   }
   if (pathname === '/updates') return <UpdatesPage />;
   if (pathname === '/badges') return <BadgesPage />;
-  if (pathname === '/guesses') return <GuessesPage />;
-  if (pathname === '/globe') {
-    return (
-      <LazyPage>
-        <GlobeView />
-      </LazyPage>
-    );
-  }
 
   return (
-    <CatalogPage title="Explore">
+    <CatalogPage title="Not found">
       <p className="text-sm text-text-muted">This page is not available.</p>
     </CatalogPage>
   );

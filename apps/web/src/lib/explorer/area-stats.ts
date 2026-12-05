@@ -7,6 +7,8 @@
 
 /** [lat, lon, visits, days, minutes, first date] from /api/areas/points. */
 export type AreaPoint = readonly [number, number, number, number, number, string];
+/** [lat, lon, count, first date]: a journey start/end, or a GPS fix cell along a journey. */
+export type BriefPoint = readonly [number, number, number, string];
 
 type Ring = number[][];
 type Geometry = { type: 'Polygon'; coordinates: Ring[] } | { type: 'MultiPolygon'; coordinates: Ring[][] };
@@ -149,16 +151,31 @@ export function nearestCity(cities: CityRow[], lat: number, lon: number): CityRo
   return best;
 }
 
-export type AreaTally = { code: string; name: string; extra?: string; visits: number; minutes: number; first: string };
+export type AreaTally = {
+  code: string;
+  name: string;
+  extra?: string;
+  visits: number;
+  minutes: number;
+  /** Journeys that started or ended here. */
+  journeys: number;
+  first: string;
+};
 
-function tally(map: Map<string, AreaTally>, key: string, name: string, extra: string | undefined, p: AreaPoint) {
+/** Map cells inside one area, so its days can be looked up (POST /api/areas/days). */
+export type AreaCells = { stays: [number, number][]; passes: [number, number][] };
+
+type Hit = { visits: number; minutes: number; journeys: number; first: string };
+
+function tally(map: Map<string, AreaTally>, key: string, name: string, extra: string | undefined, h: Hit) {
   const t = map.get(key);
   if (t) {
-    t.visits += p[2];
-    t.minutes += p[4];
-    if (p[5] < t.first) t.first = p[5];
+    t.visits += h.visits;
+    t.minutes += h.minutes;
+    t.journeys += h.journeys;
+    if (h.first < t.first) t.first = h.first;
   } else {
-    map.set(key, { code: key, name, extra, visits: p[2], minutes: p[4], first: p[5] });
+    map.set(key, { code: key, name, extra, ...h });
   }
 }
 
@@ -182,14 +199,24 @@ export type AreaStats = {
   boroughs: AreaTally[];
   /** Every London borough (codes E09…), visited or not, for the checklist. */
   allBoroughs: { code: string; name: string }[];
+  /** Every UK city in the cities file (100k+ people), largest first, for the checklist. */
+  allUkCities: { code: string; name: string }[];
   extremes: { north: Extreme; south: Extreme; east: Extreme; west: Extreme } | null;
+  /** Areas only passed through on a journey's GPS track (not flights), not stayed in. */
+  passed: { countries: AreaTally[]; cities: AreaTally[]; councils: AreaTally[]; boroughs: AreaTally[] };
+  /** Map cells per area code (countries, cities, councils), for the days list. */
+  cells: Map<string, AreaCells>;
   /** New areas first visited each year. */
   byYear: { year: string; countries: number; cities: number; councils: number }[];
 };
 
 const byVisits = (m: Map<string, AreaTally>) => [...m.values()].sort((a, b) => b.visits - a.visits || a.name.localeCompare(b.name));
 
-export function computeAreaStats(points: readonly AreaPoint[], layers: AreaLayers): AreaStats {
+export function computeAreaStats(
+  points: readonly AreaPoint[],
+  layers: AreaLayers,
+  extra: { ends?: readonly BriefPoint[]; passes?: readonly BriefPoint[] } = {},
+): AreaStats {
   const countries = new Map<string, AreaTally>();
   const cities = new Map<string, AreaTally>();
   const nations = new Map<string, AreaTally>();
@@ -200,33 +227,79 @@ export function computeAreaStats(points: readonly AreaPoint[], layers: AreaLayer
   // UK shapes are only tried for points inside the UK's box, which keeps big histories fast.
   const inUkBox = (lat: number, lon: number) => lat > 49.8 && lat < 61 && lon > -8.7 && lon < 2;
 
-  for (const p of points) {
-    const [lat, lon] = p;
+  const cells = new Map<string, AreaCells>();
+  const cell = (code: string, kind: keyof AreaCells, lat: number, lon: number) => {
+    let c = cells.get(code);
+    if (!c) cells.set(code, (c = { stays: [], passes: [] }));
+    c[kind].push([lat, lon]);
+  };
+
+  /** Stays and journey ends: you were here. */
+  const visit = (lat: number, lon: number, h: Hit): string => {
     const country = locate(layers.countries, lat, lon, 15);
     if (country) {
-      tally(countries, country.code, country.name, country.extra, p);
+      tally(countries, country.code, country.name, country.extra, h);
+      cell(country.code, 'stays', lat, lon);
       if (country.extra) continents.add(country.extra);
     }
     const city = nearestCity(layers.cities, lat, lon);
-    if (city) tally(cities, `${city[0]}|${city[1]}`, city[0], city[1], p);
+    if (city) {
+      const code = `${city[0]}|${city[1]}`;
+      tally(cities, code, city[0], city[1], h);
+      cell(code, 'stays', lat, lon);
+    }
     let area = city?.[0] ?? country?.name ?? '';
     if (inUkBox(lat, lon)) {
       const nation = locate(layers.nations, lat, lon, 3);
-      if (nation) tally(nations, nation.code, nation.name, undefined, p);
+      if (nation) tally(nations, nation.code, nation.name, undefined, h);
       const county = locate(layers.counties, lat, lon, 3);
       // London boroughs are counted on their own; as a county they are Greater London.
       if (county) {
-        if (county.code.startsWith('E09')) tally(counties, 'greater-london', 'Greater London', undefined, p);
-        else tally(counties, county.code, county.name, undefined, p);
+        if (county.code.startsWith('E09')) tally(counties, 'greater-london', 'Greater London', undefined, h);
+        else tally(counties, county.code, county.name, undefined, h);
       }
       const council = locate(layers.councils, lat, lon, 3);
       if (council) {
-        tally(councils, council.code, council.name, undefined, p);
+        tally(councils, council.code, council.name, undefined, h);
+        cell(council.code, 'stays', lat, lon);
         area = council.name;
       }
     }
-    label.set(p, area);
+    return area;
+  };
+
+  for (const p of points) {
+    label.set(p, visit(p[0], p[1], { visits: p[2], minutes: p[4], journeys: 0, first: p[5] }));
   }
+  for (const e of extra.ends ?? []) visit(e[0], e[1], { visits: 0, minutes: 0, journeys: e[2], first: e[3] });
+
+  // GPS tracks: only inside shapes (no coast allowance), and never counted as visits.
+  const passedCountries = new Map<string, AreaTally>();
+  const passedCities = new Map<string, AreaTally>();
+  const passedCouncils = new Map<string, AreaTally>();
+  for (const [lat, lon, , first] of extra.passes ?? []) {
+    const h: Hit = { visits: 0, minutes: 0, journeys: 0, first };
+    const country = locate(layers.countries, lat, lon);
+    if (country) {
+      cell(country.code, 'passes', lat, lon);
+      if (!countries.has(country.code)) tally(passedCountries, country.code, country.name, country.extra, h);
+    }
+    const city = nearestCity(layers.cities, lat, lon);
+    if (city) {
+      const code = `${city[0]}|${city[1]}`;
+      cell(code, 'passes', lat, lon);
+      if (!cities.has(code)) tally(passedCities, code, city[0], city[1], h);
+    }
+    if (inUkBox(lat, lon)) {
+      const council = locate(layers.councils, lat, lon);
+      if (council) {
+        cell(council.code, 'passes', lat, lon);
+        if (!councils.has(council.code)) tally(passedCouncils, council.code, council.name, undefined, h);
+      }
+    }
+  }
+  const byName = (m: Map<string, AreaTally>) => [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const passedCouncilList = byName(passedCouncils);
 
   let extremes: AreaStats['extremes'] = null;
   if (points.length) {
@@ -268,7 +341,18 @@ export function computeAreaStats(points: readonly AreaPoint[], layers: AreaLayer
       .filter((c) => c.code.startsWith('E09'))
       .map((c) => ({ code: c.code, name: c.name }))
       .sort((a, b) => a.name.localeCompare(b.name)),
+    allUkCities: layers.cities
+      .filter((c) => c[1] === 'United Kingdom')
+      .sort((a, b) => b[4] - a[4])
+      .map((c) => ({ code: `${c[0]}|${c[1]}`, name: c[0] })),
     extremes,
+    passed: {
+      countries: byName(passedCountries),
+      cities: byName(passedCities),
+      councils: passedCouncilList,
+      boroughs: passedCouncilList.filter((c) => c.code.startsWith('E09')),
+    },
+    cells,
     byYear: [...years.entries()].map(([year, v]) => ({ year, ...v })).sort((a, b) => b.year.localeCompare(a.year)),
   };
 }

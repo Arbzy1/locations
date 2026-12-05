@@ -20,6 +20,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { usePublicConfig } from '../../hooks/useApi';
 import { useUnits } from '../../lib/units';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
+import { useAreaStats } from '../../hooks/useAreaStats';
 import { useSession } from '../../lib/auth';
 import { escapeHtml } from '../../lib/map/escapeHtml';
 import { Dialog, DialogContent } from '../ui/dialog';
@@ -55,7 +56,8 @@ type FC = {
     properties: Record<string, unknown>;
     geometry:
       | { type: 'Point'; coordinates: [number, number] }
-      | { type: 'LineString'; coordinates: [number, number][] };
+      | { type: 'LineString'; coordinates: [number, number][] }
+      | { type: 'MultiPolygon'; coordinates: number[][][][] };
   }>;
 };
 
@@ -193,6 +195,8 @@ interface MapProps {
   compact?: boolean;
   /** Hide the overview minimap when the page puts its own control in the bottom-left corner. */
   hideMiniMap?: boolean;
+  /** Offer the "Where you've been" layer (visited countries and UK councils) in Layers. */
+  visitedLayer?: boolean;
   center?: [number, number];
   zoom?: number;
   focusTarget?: MapFocusTarget | null;
@@ -239,6 +243,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
     homeWorkPins = NO_PINS,
     compact = false,
     hideMiniMap = false,
+    visitedLayer = false,
     center = [20, 0],
     zoom = 2,
     focusTarget = null,
@@ -316,12 +321,37 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
   const [basemap, setBasemap] = useState<BasemapId>(initialPrefs.basemap);
   const [buildings3d, setBuildings3d] = useState(initialPrefs.buildings3d);
   const [heatmapOn, setHeatmapOn] = useState(initialPrefs.heatmapOn);
+  const [visitedOn, setVisitedOn] = useState(initialPrefs.visitedOn);
   const [opacityPct, setOpacityPct] = useState(initialPrefs.opacityPct);
   const [intensityPct, setIntensityPct] = useState(initialPrefs.intensityPct);
 
   useEffect(() => {
-    saveMapPreferences({ basemap, buildings3d, heatmapOn, opacityPct, intensityPct });
-  }, [basemap, buildings3d, heatmapOn, opacityPct, intensityPct]);
+    saveMapPreferences({ basemap, buildings3d, heatmapOn, visitedOn, opacityPct, intensityPct });
+  }, [basemap, buildings3d, heatmapOn, visitedOn, opacityPct, intensityPct]);
+  const showVisited = visitedLayer && visitedOn;
+  const { stats: areaStats, regions: areaRegions } = useAreaStats(showVisited);
+  /** Visited UK councils, and visited countries other than the UK (its councils show it in detail). */
+  const visitedShapes = useMemo((): FC => {
+    if (!showVisited || !areaStats || !areaRegions) return { type: 'FeatureCollection', features: [] };
+    // 1 = been there, 0 = only passed through (drawn lighter).
+    const level = new Map<string, number>();
+    for (const c of areaStats.passed.countries) level.set(c.code, 0);
+    for (const c of areaStats.passed.councils) level.set(c.code, 0);
+    for (const c of areaStats.countries) level.set(c.code, 1);
+    for (const c of areaStats.councils) level.set(c.code, 1);
+    const shapes = [
+      ...areaRegions.countries.filter((r) => r.code !== 'GBR' && level.has(r.code)),
+      ...areaRegions.councils.filter((r) => level.has(r.code)),
+    ];
+    return {
+      type: 'FeatureCollection',
+      features: shapes.map((r) => ({
+        type: 'Feature' as const,
+        properties: { name: r.name, been: level.get(r.code) ?? 0 },
+        geometry: { type: 'MultiPolygon' as const, coordinates: r.polygons },
+      })),
+    };
+  }, [showVisited, areaStats, areaRegions]);
   const [measuring, setMeasuring] = useState(false);
   const [measurePts, setMeasurePts] = useState<{ lat: number; lon: number }[]>([]);
   const [bookmarkOpen, setBookmarkOpen] = useState(false);
@@ -442,6 +472,36 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
   const opacityRef = useLatest(opacityPct);
   /** Which zoom-gated marker sets apply; markers rebuild only when this changes. */
   const markerZoomBand = useRef(-1);
+
+  /** Shaded areas you have been to, drawn under the heatmap and every line. */
+  const syncVisited = useCallback(
+    (map: MLMap) => {
+      const accent = cssToken('--accent', 'rgb(76, 154, 255)');
+      upsertSource(map, 'loc-visited', visitedShapes);
+      const below = (map.getStyle().layers ?? []).find((l) => l.id.startsWith('loc-'))?.id;
+      if (!map.getLayer('loc-visited-fill')) {
+        map.addLayer(
+          { id: 'loc-visited-fill', type: 'fill', source: 'loc-visited', paint: { 'fill-color': accent, 'fill-opacity': ['case', ['==', ['get', 'been'], 1], 0.18, 0.06] } },
+          below && below !== 'loc-visited-fill' ? below : undefined,
+        );
+      }
+      if (!map.getLayer('loc-visited-line')) {
+        map.addLayer(
+          {
+            id: 'loc-visited-line',
+            type: 'line',
+            source: 'loc-visited',
+            paint: { 'line-color': accent, 'line-width': 1, 'line-opacity': 0.5 },
+          },
+          below && !below.startsWith('loc-visited') ? below : undefined,
+        );
+      }
+      map.setPaintProperty('loc-visited-fill', 'fill-color', accent);
+      map.setPaintProperty('loc-visited-line', 'line-color', accent);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [visitedShapes, theme, mood],
+  );
 
   /** Heatmap layers (one per source when several are shown). */
   const syncHeat = useCallback(
@@ -1053,6 +1113,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
   // layers have to be (re)created. Later data changes re-run only their own group.
   const syncOverlays = useCallback(
     (map: MLMap) => {
+      syncVisited(map);
       syncHeat(map);
       syncAreas(map);
       syncActivities(map);
@@ -1063,7 +1124,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
       syncMarkers(map);
       overlayReady.current = true;
     },
-    [syncHeat, syncAreas, syncActivities, syncPeriod, syncHotspotHit, syncVisits, syncMeasure, syncMarkers],
+    [syncVisited, syncHeat, syncAreas, syncActivities, syncPeriod, syncHotspotHit, syncVisits, syncMeasure, syncMarkers],
   );
   const syncOverlaysRef = useLatest(syncOverlays);
   const syncMarkersRef = useLatest(syncMarkers);
@@ -1264,6 +1325,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
 
   // One effect per overlay group, so a slider, a selection or new day data re-runs
   // only the group it feeds instead of rebuilding every source and marker.
+  useOverlayGroup(mapRef, overlayReady, syncVisited);
   useOverlayGroup(mapRef, overlayReady, syncHeat);
   useOverlayGroup(mapRef, overlayReady, syncAreas);
   useOverlayGroup(mapRef, overlayReady, syncActivities);
@@ -1565,6 +1627,9 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
           hasHeatmap={hasHeatmap}
           heatmapOn={heatmapOn}
           onHeatmapOn={setHeatmapOn}
+          hasVisitedLayer={visitedLayer}
+          visitedOn={visitedOn}
+          onVisitedOn={setVisitedOn}
           opacityPct={opacityPct}
           onOpacityPct={setOpacityPct}
           intensityPct={intensityPct}

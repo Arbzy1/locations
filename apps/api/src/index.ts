@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import { checkAreaDayCells } from "./area-days";
 import { cors } from "hono/cors";
 import { stream } from "hono/streaming";
 import { HTTPException } from "hono/http-exception";
@@ -86,6 +87,7 @@ import {
   deletePlaceData,
   getRangeInsights,
   getAreaPoints,
+  getAreaDays,
   getTripDaySummaries,
   mergePlaceKeys,
   splitPlaceMerge,
@@ -1122,6 +1124,17 @@ app.get("/api/areas/points", async (c) => {
   const db = requestDb(c);
   const tenant = c.get("tenant");
   return c.json(await withTenant(db, tenant, (tx) => getAreaPoints(tx, tenant)));
+});
+
+// Read-only (a POST only because the cell list is too long for a URL), so the demo may use it.
+app.post("/api/areas/days", async (c) => {
+  const tenant = c.get("tenant");
+  const body = await readBatchBody(c.req.raw);
+  if (!body.ok) return c.json({ error: body.status === 413 ? "Request too large" : "JSON body required" }, body.status);
+  const checked = checkAreaDayCells(body.value);
+  if (!checked.ok) return c.json({ error: checked.error }, 400);
+  const db = requestDb(c);
+  return c.json(await withTenant(db, tenant, (tx) => getAreaDays(tx, tenant, checked.value)));
 });
 
 app.get("/api/trips/summary", async (c) => {

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { EXPLORE_LINKS } from '../../lib/nav/paths';
 import CatalogPage from './CatalogPage';
 
-/** Every Explore page as cards, grouped, so they can be found without the menu. */
+/** Every section page as cards, grouped, so they can be found without the menu. */
 export function DiscoverPage() {
   const groups = [...new Set(EXPLORE_LINKS.map((l) => l.group))];
   return (

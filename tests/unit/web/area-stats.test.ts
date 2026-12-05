@@ -98,3 +98,42 @@ describe('computeAreaStats', () => {
     ]);
   });
 });
+
+describe('computeAreaStats with journeys', () => {
+  const layers = {
+    countries: indexBoundaries(file(square('UK', 'United Kingdom', -5, 50, 1, 56, { continent: 'Europe' })), 'continent'),
+    nations: indexBoundaries(file(square('E92', 'England', -5, 50, 1, 56))),
+    counties: indexBoundaries(file(square('E09000001', 'Centre', -0.2, 51.4, 0, 51.6))),
+    councils: indexBoundaries(
+      file(
+        square('E09000001', 'Centre', -0.2, 51.4, 0, 51.6),
+        square('E09000002', 'East', 0, 51.4, 0.2, 51.6),
+        square('E09000003', 'West', -0.4, 51.4, -0.2, 51.6),
+      ),
+    ),
+    cities: [] as CityRow[],
+  };
+  const points: AreaPoint[] = [[51.5, -0.1, 3, 2, 120, '2024-03-01']];
+  const stats = computeAreaStats(points, layers, {
+    ends: [[51.5, 0.1, 2, '2022-06-01']],
+    passes: [
+      [51.5, 0.15, 5, '2021-01-01'],
+      [51.5, -0.3, 7, '2023-02-02'],
+    ],
+  });
+
+  it('counts a journey start or end as having been there, without inventing visits', () => {
+    expect(stats.boroughs.map((b) => b.name).sort()).toEqual(['Centre', 'East']);
+    expect(stats.councils.find((c) => c.name === 'East')).toMatchObject({ visits: 0, minutes: 0, journeys: 2, first: '2022-06-01' });
+  });
+
+  it('lists areas only seen on a GPS track as passed through', () => {
+    expect(stats.passed.boroughs.map((b) => b.name)).toEqual(['West']);
+    expect(stats.passed.countries).toEqual([]);
+  });
+
+  it('keeps the map cells of each area for the days list', () => {
+    expect(stats.cells.get('E09000002')).toEqual({ stays: [[51.5, 0.1]], passes: [[51.5, 0.15]] });
+    expect(stats.cells.get('E09000003')).toEqual({ stays: [], passes: [[51.5, -0.3]] });
+  });
+});

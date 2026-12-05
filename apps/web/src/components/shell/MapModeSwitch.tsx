@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react';
-import { Flame, Route as RouteIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Flame, History, Route as RouteIcon } from 'lucide-react';
 import { interactiveMotion, reducedInteractiveMotion } from '../../lib/motion';
 import { cn } from '../../lib/utils';
 import type { MapMode } from '../../lib/nav/map-mode';
@@ -9,7 +10,7 @@ const MODES: { id: MapMode; label: string; title: string; icon: React.ReactNode 
   { id: 'lines', label: 'Lines', title: 'Show every journey line for a period', icon: <RouteIcon size={14} /> },
 ];
 
-/** Heat / Lines toggle for the Map tab. */
+/** Heat / Lines toggle for the Map tab, plus a link to the time-lapse. */
 export default function MapModeSwitch({
   mode,
   onChange,
@@ -57,6 +58,14 @@ export default function MapModeSwitch({
           </motion.button>
         );
       })}
+      <Link
+        to="/replay"
+        title="Replay a day on the map"
+        className="flex h-11 items-center gap-1.5 rounded-full px-4 text-sm text-text-muted transition-colors duration-300 ease-ui hover:text-text"
+      >
+        <History size={14} />
+        Time-lapse
+      </Link>
     </div>
   );
 }
