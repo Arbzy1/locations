@@ -1775,7 +1775,9 @@ export async function getAreaDays(db: Db, tenant: TenantId, cells: AreaDayCells)
 /**
  * Every journey's GPS fixes (not flights) as (date, lat, lon) rounded to 2 places,
  * plus points every 0.5 km along the straight line between consecutive fixes up to
- * 20 km apart (0.5 km spacing, under the ~1 km cell, so no cell is skipped). On a fast train a phone may record a fix only every few km, so a
+ * 20 km apart (0.5 km spacing, under the ~1 km cell, so no cell is skipped).
+ * Trains snapped to the railway (rail_geometry) follow the tracks instead of the
+ * raw fixes. On a fast train a phone may record a fix only every few km, so a
  * borough the line runs through can have no fix inside it. Longer gaps are left
  * empty: the straight line could be far from the real route.
  */
@@ -1783,8 +1785,15 @@ function trackCells(tenant: TenantId) {
   return sql`(
     with fixes as (
       select a.id, a.date, p.ord, (p.v->>0)::float8 as lat, (p.v->>1)::float8 as lon
-      from ${activities} a cross join lateral jsonb_array_elements(a.path) with ordinality as p(v, ord)
-      where a.tenant = ${tenant} and a.mode <> 'flying' and jsonb_typeof(a.path) = 'array'
+      from ${activities} a
+      cross join lateral (
+        select case
+          when jsonb_typeof(a.rail_geometry) = 'array' and jsonb_array_length(a.rail_geometry) >= 2 then a.rail_geometry
+          else a.path
+        end as line
+      ) l
+      cross join lateral jsonb_array_elements(l.line) with ordinality as p(v, ord)
+      where a.tenant = ${tenant} and a.mode <> 'flying' and jsonb_typeof(l.line) = 'array'
     ), legs as (
       select date, lat, lon, lag(lat) over w as plat, lag(lon) over w as plon
       from fixes window w as (partition by id order by ord)
