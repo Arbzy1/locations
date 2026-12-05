@@ -356,3 +356,10 @@ export function computeAreaStats(
     byYear: [...years.entries()].map(([year, v]) => ({ year, ...v })).sort((a, b) => b.year.localeCompare(a.year)),
   };
 }
+
+/** "3 days there", "passed through on 2 days", or "3 days there, passed through on 1 more". */
+export function areaDaysSummary(stayed: number, passedOnly: number): string {
+  const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
+  if (!stayed) return `passed through on ${days(passedOnly)}`;
+  return passedOnly ? `${days(stayed)} there, passed through on ${passedOnly} more` : `${days(stayed)} there`;
+}
