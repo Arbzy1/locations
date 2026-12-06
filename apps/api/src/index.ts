@@ -9,6 +9,7 @@ import {
   checkVisitEdit,
 } from "./timeline-edit-checks";
 import { checkBusinessMark, checkTaxYear } from "./mileage-checks";
+import { createLiveToken, liveIngestEnabled, liveStatus, revokeLiveToken, wipeLiveBuffer } from "./live/service";
 import { cors } from "hono/cors";
 import { stream } from "hono/streaming";
 import { HTTPException } from "hono/http-exception";
@@ -1158,6 +1159,44 @@ app.get("/api/timeline/hidden", async (c) => {
   return c.json({ items });
 });
 
+/* Phone sync: a token for OwnTracks or Overland, and the buffer's status. */
+app.post("/api/live/token", async (c) => {
+  const blocked = blockDemo(c.get("user"));
+  if (blocked) return c.json(blocked, 403);
+  if (!liveIngestEnabled(c.env)) return c.json({ error: "Phone sync is not available yet" }, 404);
+  const user = c.get("user")!;
+  const limited = await rejectIfLimited(c, `live-token:${user.id}`, 10, 60 * 60_000);
+  if (limited) return limited;
+  const verified = Boolean(
+    (await createAuth(c.env).api.getSession({ headers: c.req.raw.headers }))?.user?.emailVerified,
+  );
+  if (!verified) return c.json({ error: "Verify your email before turning on phone sync" }, 403);
+  const tenant = c.get("tenant");
+  const sub = await withTenant(requestDb(c), tenant, (tx) => getSubscription(tx, tenant));
+  if (c.env.STRIPE_SECRET_KEY && !(subscriptionAllowsImport(sub?.status) || isStaffRole(user.role))) {
+    return c.json({ error: "An active subscription is required for phone sync" }, 402);
+  }
+  const token = await createLiveToken(c.env, user.id);
+  c.header("Cache-Control", "no-store");
+  return c.json({ token });
+});
+
+app.delete("/api/live/token", async (c) => {
+  const blocked = blockDemo(c.get("user"));
+  if (blocked) return c.json(blocked, 403);
+  if (!c.env.LIVE) return c.json({ ok: true });
+  await revokeLiveToken(c.env, c.get("user")!.id, c.req.query("wipe") === "1");
+  return c.json({ ok: true });
+});
+
+app.get("/api/live/status", async (c) => {
+  const user = c.get("user")!;
+  const enabled = liveIngestEnabled(c.env);
+  // The demo never has a buffer; asking would create one.
+  if (!enabled || user.role === "demo") return c.json({ enabled, status: null });
+  return c.json({ enabled, status: await liveStatus(c.env, user.id) });
+});
+
 /* Business mileage: car journeys in one UK tax year, and marking them as business. */
 app.get("/api/mileage", async (c) => {
   const year = checkTaxYear(c.req.query("taxYear"));
@@ -1643,6 +1682,7 @@ app.post("/api/account/delete", async (c) => {
   const prefix = `uploads/${user.id}/`;
   await deleteR2Prefix(c.env.UPLOADS, prefix);
   await deleteR2Prefix(c.env.UPLOADS, `exports/${user.id}/`);
+  await wipeLiveBuffer(c.env, user.id);
   const stripe = await stripeClient(c.env);
   const sub = await withTenant(db, tenant, (tx) => getSubscription(tx, tenant));
   // Wipe the database before touching Stripe or sending the email. If the wipe
@@ -1922,6 +1962,8 @@ export function isMonthlyTick(controller: Pick<ScheduledController, "cron" | "sc
   const at = new Date(controller.scheduledTime);
   return at.getUTCDate() === 1 && at.getUTCHours() === 8 && at.getUTCMinutes() === 0;
 }
+
+export { LiveBuffer } from "./live/buffer";
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
