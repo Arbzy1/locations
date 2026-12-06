@@ -39,12 +39,24 @@ DEMO_TOUR = "true"
 BRIM_FIXTURES = "1"
 ROUTING_CEILING_USD = "50"
 ROUTING_SPENT_USD = "0"
+LIVE_INGEST_ENABLED = "true"
 
 # Local / preview R2. Staging and production override this binding.
 [[r2_buckets]]
 binding = "UPLOADS"
 bucket_name = "locations-uploads-preview"
 preview_bucket_name = "locations-uploads-preview"
+
+# Phone sync buffers: one SQLite Durable Object per user (apps/api/src/live/buffer.ts).
+# Bindings are not inherited by environments, so each env repeats them. The free plan
+# allows only SQLite-backed classes. Migrations apply per Worker (each env is its own).
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "LiveBuffer"
+
+[[migrations]]
+tag = "v1-live-buffer"
+new_sqlite_classes = ["LiveBuffer"]
 
 # ----- staging -----
 [env.staging]
@@ -65,6 +77,7 @@ DEMO_TOUR = "true"
 BRIM_FIXTURES = "0"
 ROUTING_CEILING_USD = "50"
 ROUTING_SPENT_USD = "0"
+LIVE_INGEST_ENABLED = "true"
 
 [[env.staging.r2_buckets]]
 binding = "UPLOADS"
@@ -82,6 +95,14 @@ queue = "locations-imports-staging"
 [[env.staging.queues.consumers]]
 queue = "locations-imports-staging"
 max_batch_size = 1
+
+[[env.staging.durable_objects.bindings]]
+name = "LIVE"
+class_name = "LiveBuffer"
+
+[[env.staging.migrations]]
+tag = "v1-live-buffer"
+new_sqlite_classes = ["LiveBuffer"]
 
 [env.staging.triggers]
 crons = ["0 2,8,14,20 * * *"]
@@ -105,6 +126,7 @@ DEMO_TOUR = "true"
 BRIM_FIXTURES = "0"
 ROUTING_CEILING_USD = "50"
 ROUTING_SPENT_USD = "0"
+LIVE_INGEST_ENABLED = "false"
 
 [[env.production.r2_buckets]]
 binding = "UPLOADS"
@@ -122,6 +144,14 @@ queue = "locations-imports"
 [[env.production.queues.consumers]]
 queue = "locations-imports"
 max_batch_size = 1
+
+[[env.production.durable_objects.bindings]]
+name = "LIVE"
+class_name = "LiveBuffer"
+
+[[env.production.migrations]]
+tag = "v1-live-buffer"
+new_sqlite_classes = ["LiveBuffer"]
 
 [env.production.triggers]
 crons = ["0 2,8,14,20 * * *"]

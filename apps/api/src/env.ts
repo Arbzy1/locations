@@ -7,6 +7,10 @@ export type Env = {
   ASSETS: Fetcher;
   UPLOADS: R2Bucket;
   IMPORT_QUEUE?: Queue;
+  /** Phone sync buffers, one Durable Object per user (apps/api/src/live/buffer.ts). */
+  LIVE?: DurableObjectNamespace;
+  /** "true" turns on phone sync (token creation and the ingest route). */
+  LIVE_INGEST_ENABLED?: string;
   DISABLE_SIGNUP?: string;
   CSP_ENFORCE?: string;
   RESEND_API_KEY?: string;
