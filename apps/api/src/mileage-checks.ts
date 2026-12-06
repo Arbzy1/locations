@@ -11,14 +11,12 @@ export const MARK_MAX = 500;
 
 export type BusinessMark = { starts: string[]; business: boolean; purpose?: string | null };
 
-/** A tax year by its starting year, "2025" for 6 Apr 2025 to 5 Apr 2026. */
-export function checkTaxYear(raw: string | undefined, today = new Date()): Check<number> {
-  if (raw === undefined || raw === "") {
-    const y = today.getUTCFullYear();
-    const m = today.getUTCMonth();
-    const d = today.getUTCDate();
-    return { ok: true, value: m > 3 || (m === 3 && d >= 6) ? y : y - 1 };
-  }
+/**
+ * A tax year by its starting year, "2025" for 6 Apr 2025 to 5 Apr 2026. None given
+ * (null) means the latest tax year with car journeys.
+ */
+export function checkTaxYear(raw: string | undefined): Check<number | null> {
+  if (raw === undefined || raw === "") return { ok: true, value: null };
   if (!/^\d{4}$/.test(raw)) return { ok: false, error: "taxYear must be a year like 2025" };
   const year = Number(raw);
   if (year < 2000 || year > 2100) return { ok: false, error: "taxYear is out of range" };

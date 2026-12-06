@@ -46,6 +46,8 @@ describe("business mileage routes", () => {
     const res = await requestApp(app, "/api/mileage?taxYear=2024&tenant=user-b", {}, env);
     expect(res.status).toBe(200);
     expect(listMileage).toHaveBeenCalledWith(expect.anything(), "user-a", 2024);
+    await requestApp(app, "/api/mileage", {}, env);
+    expect(listMileage).toHaveBeenLastCalledWith(expect.anything(), "user-a", null);
   });
 
   it("rejects a bad tax year", async () => {

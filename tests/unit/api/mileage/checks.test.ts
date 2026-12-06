@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { checkBusinessMark, checkTaxYear, MARK_MAX } from "../../../../apps/api/src/mileage-checks";
 
 describe("checkTaxYear", () => {
-  it("defaults to the tax year that today falls in", () => {
-    expect(checkTaxYear(undefined, new Date("2025-04-05T12:00:00Z"))).toEqual({ ok: true, value: 2024 });
-    expect(checkTaxYear("", new Date("2025-04-06T00:00:00Z"))).toEqual({ ok: true, value: 2025 });
+  it("leaves the year to the service when none is given", () => {
+    expect(checkTaxYear(undefined)).toEqual({ ok: true, value: null });
+    expect(checkTaxYear("")).toEqual({ ok: true, value: null });
   });
 
   it("accepts a four-digit year in range", () => {

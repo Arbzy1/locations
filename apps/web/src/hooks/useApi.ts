@@ -1045,6 +1045,7 @@ export type MileageJourney = {
 
 export type MileageList = {
   taxYear: number;
+  latestTaxYear: number | null;
   label: string;
   from: string;
   to: string;
@@ -1052,12 +1053,12 @@ export type MileageList = {
   truncated: boolean;
 };
 
-/** Car journeys in one UK tax year, with their business flag and purpose. */
-export function useMileage(taxYear: number) {
+/** Car journeys in one UK tax year (null: the latest with any), with business flag and purpose. */
+export function useMileage(taxYear: number | null) {
   const tenantKey = useTenantKey();
   return useQuery<MileageList>({
     queryKey: ['mileage', tenantKey, taxYear],
-    queryFn: () => fetchJson(`/api/mileage?taxYear=${taxYear}`),
+    queryFn: () => fetchJson(taxYear === null ? '/api/mileage' : `/api/mileage?taxYear=${taxYear}`),
     enabled: tenantKey !== 'anon',
   });
 }

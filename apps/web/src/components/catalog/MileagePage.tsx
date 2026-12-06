@@ -36,11 +36,13 @@ function dayText(date: string): string {
 /** UK business mileage from your real car journeys, for an HMRC claim. */
 export default function MileagePage() {
   const thisYear = ukTaxYearOf(new Date().toISOString().slice(0, 10));
-  const [taxYear, setTaxYear] = useState(thisYear);
+  // Null until picked: the API opens on the latest tax year with car journeys.
+  const [pickedYear, setPickedYear] = useState<number | null>(null);
   const [vehicle, setVehicle] = useState<MileageVehicle>('car');
   const [onlyBusiness, setOnlyBusiness] = useState(false);
   const [shown, setShown] = useState(PAGE);
-  const { data, isLoading, isError } = useMileage(taxYear);
+  const { data, isLoading, isError } = useMileage(pickedYear);
+  const taxYear = pickedYear ?? data?.taxYear ?? thisYear;
   const { data: hw } = useHomeWork();
   const { data: session } = useSession();
   const editable = Boolean(session?.user) && (session?.user as { role?: string } | undefined)?.role !== 'demo';
@@ -103,7 +105,8 @@ export default function MileagePage() {
     downloadTextFile(`business-mileage-${ukTaxYearLabel(taxYear).replace('/', '-')}.csv`, mileageCsv(report), 'text/csv');
   }
 
-  const years = Array.from({ length: 8 }, (_, i) => thisYear - i);
+  const newest = Math.max(thisYear, data?.latestTaxYear ?? thisYear);
+  const years = Array.from({ length: 10 }, (_, i) => newest - i);
 
   return (
     <CatalogPage
@@ -118,7 +121,7 @@ export default function MileagePage() {
             title="UK tax year, 6 April to 5 April"
             value={taxYear}
             onChange={(e) => {
-              setTaxYear(Number(e.target.value));
+              setPickedYear(Number(e.target.value));
               setShown(PAGE);
             }}
           >

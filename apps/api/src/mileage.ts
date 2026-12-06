@@ -5,7 +5,7 @@
  */
 import { activities, and, eq, inArray, sql, timelineOverrides, type TenantId } from "@locations/db";
 import type { createDb } from "@locations/db";
-import { ukTaxYearDates, ukTaxYearLabel } from "@locations/brim/shared";
+import { ukTaxYearDates, ukTaxYearLabel, ukTaxYearOf } from "@locations/brim/shared";
 import type { BusinessMark } from "./mileage-checks";
 
 type Db = ReturnType<typeof createDb>;
@@ -38,7 +38,14 @@ function rowsOf<T>(result: unknown): T[] {
  * Car journeys in the tax year, oldest first, with where each began and ended: the
  * stay that ended just before it and the one that started just after (same or next day).
  */
-export async function listMileage(db: Db, tenant: TenantId, taxYear: number) {
+export async function listMileage(db: Db, tenant: TenantId, requestedYear: number | null) {
+  const latest = await db
+    .select({ date: sql<string | null>`max(${activities.date})` })
+    .from(activities)
+    .where(and(eq(activities.tenant, tenant), inArray(activities.mode, ROAD_MODES)));
+  const latestDate = latest[0]?.date ?? null;
+  const latestTaxYear = latestDate ? ukTaxYearOf(latestDate) : null;
+  const taxYear = requestedYear ?? latestTaxYear ?? ukTaxYearOf(new Date().toISOString().slice(0, 10));
   const { from, to } = ukTaxYearDates(taxYear);
   const result = await db.execute(sql`
     select a.start, a."end", a.date, a.distance_meters::float8 as "distanceMeters",
@@ -80,7 +87,7 @@ export async function listMileage(db: Db, tenant: TenantId, taxYear: number) {
     distanceMeters: Number(r.distanceMeters) || 0,
     business: r.business === true,
   }));
-  return { taxYear, label: ukTaxYearLabel(taxYear), from, to, journeys, truncated: journeys.length >= MILEAGE_ROWS_MAX };
+  return { taxYear, latestTaxYear, label: ukTaxYearLabel(taxYear), from, to, journeys, truncated: journeys.length >= MILEAGE_ROWS_MAX };
 }
 
 /** Mark car journeys as business (or not), with an optional purpose for all of them. */
