@@ -2344,6 +2344,8 @@ export async function getAccountExportPayload(
       placeKey: timelineOverrides.placeKey,
       newStart: timelineOverrides.newStart,
       newEnd: timelineOverrides.newEnd,
+      business: timelineOverrides.business,
+      purpose: timelineOverrides.purpose,
       updatedAt: timelineOverrides.updatedAt,
     })
     .from(timelineOverrides)
@@ -2742,6 +2744,8 @@ export async function upsertUserSettings(
 /** Modes a journey can be corrected to (the app's own mode names). */
 export const OVERRIDE_MODES = [...new Set(Object.values(TRANSPORT_MODE_MAP))].filter((m) => m !== "unknown");
 const OVERRIDE_NOTE_MAX = 500;
+/** An override row with no move, new times or business mileage: clearing its note and mode empties it. */
+const OVERRIDE_HOLDS_NOTHING_ELSE = sql`${timelineOverrides.lat} is null and ${timelineOverrides.newStart} is null and ${timelineOverrides.business} is not true and ${timelineOverrides.purpose} is null`;
 
 /**
  * Save or clear the user's note and mode fix for one stay or journey. Clearing both
@@ -2808,10 +2812,10 @@ export async function saveTimelineOverride(
     eq(timelineOverrides.itemStart, key),
   );
   if (!note && !mode) {
-    // Keep the row when it also holds a move or new times; only clear the note and mode.
+    // Keep the row when it also holds a move, new times or business mileage; only clear the note and mode.
     await db
       .delete(timelineOverrides)
-      .where(and(where, sql`${timelineOverrides.lat} is null and ${timelineOverrides.newStart} is null`));
+      .where(and(where, OVERRIDE_HOLDS_NOTHING_ELSE));
     await db.update(timelineOverrides).set({ note: null, mode: null, updatedAt: new Date() }).where(where);
     return { kind, start, note: null, mode: null };
   }
@@ -3170,6 +3174,8 @@ export {
   splitVisit,
   mergeVisits,
 } from "./timeline-edits";
+
+export { listMileage, markBusinessJourneys } from "./mileage";
 
 export {
   listClusters,

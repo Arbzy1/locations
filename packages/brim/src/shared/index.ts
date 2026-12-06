@@ -76,3 +76,4 @@ export {
   perpendicularMetersToPolyline,
 } from './geo/polyline-distance.js';
 export * from './zones/index.js';
+export * from './mileage.js';

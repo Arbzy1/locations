@@ -363,6 +363,9 @@ export const timelineOverrides = pgTable(
     /** Corrected times for a stay; the row's start becomes new_start. */
     newStart: text("new_start"),
     newEnd: text("new_end"),
+    /** A car journey counted as business mileage, and what it was for. */
+    business: boolean("business"),
+    purpose: text("purpose"),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.tenant, t.kind, t.itemStart] })],

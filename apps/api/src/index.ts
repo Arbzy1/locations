@@ -8,6 +8,7 @@ import {
   checkSplit,
   checkVisitEdit,
 } from "./timeline-edit-checks";
+import { checkBusinessMark, checkTaxYear } from "./mileage-checks";
 import { cors } from "hono/cors";
 import { stream } from "hono/streaming";
 import { HTTPException } from "hono/http-exception";
@@ -108,6 +109,8 @@ import {
   addManualVisit,
   splitVisit,
   mergeVisits,
+  listMileage,
+  markBusinessJourneys,
   applyRetention,
   RETENTION_YEAR_OPTIONS,
   listNamedTrips,
@@ -1153,6 +1156,26 @@ app.get("/api/timeline/hidden", async (c) => {
   const tenant = c.get("tenant");
   const items = await withTenant(requestDb(c), tenant, (tx) => listHidden(tx, tenant, date));
   return c.json({ items });
+});
+
+/* Business mileage: car journeys in one UK tax year, and marking them as business. */
+app.get("/api/mileage", async (c) => {
+  const year = checkTaxYear(c.req.query("taxYear"));
+  if (!year.ok) return c.json({ error: year.error }, 400);
+  const tenant = c.get("tenant");
+  const result = await withTenant(requestDb(c), tenant, (tx) => listMileage(tx, tenant, year.value));
+  return c.json(result);
+});
+
+app.post("/api/mileage/mark", async (c) => {
+  const blocked = blockDemo(c.get("user"));
+  if (blocked) return c.json(blocked, 403);
+  const checked = checkBusinessMark(await c.req.json().catch(() => null));
+  if (!checked.ok) return c.json({ error: checked.error }, 400);
+  const tenant = c.get("tenant");
+  const result = await withTenant(requestDb(c), tenant, (tx) => markBusinessJourneys(tx, tenant, checked.value));
+  if ("error" in result) return c.json({ error: result.error }, result.status);
+  return c.json(result);
 });
 
 app.get("/api/on-this-day", async (c) => {

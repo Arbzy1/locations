@@ -101,6 +101,8 @@ export const API_ROUTE_CATALOG: ApiRoute[] = [
   { method: "POST", path: "/api/timeline/hide", samplePath: "/api/timeline/hide", auth: "session", demo: "denyWrite", idScope: "none", rateLimited: false },
   { method: "POST", path: "/api/timeline/restore", samplePath: "/api/timeline/restore", auth: "session", demo: "denyWrite", idScope: "none", rateLimited: false },
   { method: "GET", path: "/api/timeline/hidden", samplePath: "/api/timeline/hidden?date=2024-06-01", auth: "session", demo: "allow", idScope: "none", rateLimited: false },
+  { method: "GET", path: "/api/mileage", samplePath: "/api/mileage?taxYear=2024", auth: "session", demo: "allow", idScope: "none", rateLimited: false },
+  { method: "POST", path: "/api/mileage/mark", samplePath: "/api/mileage/mark", auth: "session", demo: "denyWrite", idScope: "none", rateLimited: false },
   { method: "POST", path: "/api/visits/edit", samplePath: "/api/visits/edit", auth: "session", demo: "denyWrite", idScope: "none", rateLimited: false },
   { method: "POST", path: "/api/visits/manual", samplePath: "/api/visits/manual", auth: "session", demo: "denyWrite", idScope: "none", rateLimited: false },
   { method: "POST", path: "/api/visits/split", samplePath: "/api/visits/split", auth: "session", demo: "denyWrite", idScope: "none", rateLimited: false },

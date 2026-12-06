@@ -45,6 +45,7 @@ export const SECTION_TABS: Record<SectionId, SectionTab[]> = {
     { to: "/trips", label: "Trips", title: "Day trips and multi-day trips", match: (p) => p === "/trips" || p === "/trips/" || /^\/trips\/\d{4}-/.test(p) || p === "/trips/new" },
     { to: "/holidays", label: "Away nights", title: "Nights away from home" },
     { to: "/commute", label: "Commute", title: "Weekday home and work trips" },
+    { to: "/mileage", label: "Mileage", title: "Business mileage for an HMRC claim" },
     { to: "/weekday", label: "Weekdays vs weekends", title: "How weekends differ" },
   ],
   places: [
@@ -117,6 +118,7 @@ const CATALOG_EXACT = new Set([
   "/firsts",
   "/holidays",
   "/commute",
+  "/mileage",
   "/weekday",
   "/chapters",
   "/moving",

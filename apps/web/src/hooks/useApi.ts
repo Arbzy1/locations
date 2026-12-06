@@ -1029,3 +1029,36 @@ export function useHiddenItems(date: string | null, enabled = true) {
     enabled: enabled && tenantKey !== 'anon' && !!date,
   });
 }
+
+export type MileageJourney = {
+  start: string;
+  end: string;
+  date: string;
+  distanceMeters: number;
+  business: boolean;
+  purpose: string | null;
+  fromName: string | null;
+  fromKey: string | null;
+  toName: string | null;
+  toKey: string | null;
+};
+
+export type MileageList = {
+  taxYear: number;
+  latestTaxYear: number | null;
+  label: string;
+  from: string;
+  to: string;
+  journeys: MileageJourney[];
+  truncated: boolean;
+};
+
+/** Car journeys in one UK tax year (null: the latest with any), with business flag and purpose. */
+export function useMileage(taxYear: number | null) {
+  const tenantKey = useTenantKey();
+  return useQuery<MileageList>({
+    queryKey: ['mileage', tenantKey, taxYear],
+    queryFn: () => fetchJson(taxYear === null ? '/api/mileage' : `/api/mileage?taxYear=${taxYear}`),
+    enabled: tenantKey !== 'anon',
+  });
+}
