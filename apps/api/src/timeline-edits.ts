@@ -135,6 +135,14 @@ export async function restoreItem(db: Db, tenant: TenantId, ref: ItemRef): Promi
   return { ok: true };
 }
 
+/** The place name for a hidden stay: Google's name, else its type ("Home"), else none. */
+function hiddenName(r: Record<string, unknown>): string | null {
+  if (typeof r.googleName === "string" && r.googleName.trim()) return r.googleName.trim().slice(0, 80);
+  const type = typeof r.semanticType === "string" ? r.semanticType.replace(/^TYPE_/, "").replace(/_/g, " ").trim() : "";
+  if (!type || /^unknown$/i.test(type)) return null;
+  return type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
+}
+
 export async function listHidden(db: Db, tenant: TenantId, date: string) {
   const rows = await db
     .select()
@@ -147,6 +155,7 @@ export async function listHidden(db: Db, tenant: TenantId, date: string) {
       kind: h.kind,
       start: h.itemStart,
       end: typeof r.end === "string" ? r.end : null,
+      name: hiddenName(r),
       place_key: typeof r.placeKey === "string" ? r.placeKey : null,
       lat: typeof r.lat === "number" ? r.lat : null,
       lon: typeof r.lon === "number" ? r.lon : null,

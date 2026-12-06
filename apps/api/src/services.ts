@@ -2833,6 +2833,14 @@ export function filterHiddenSearchPlaces<T extends { cluster?: string | null }>(
   return places.filter((p) => !p.cluster || !hidden.has(p.cluster));
 }
 
+/** A name for a place with no label or Google name: its stay type, never a raw place id. */
+export function searchFallbackLabel(cluster: string, semanticType: string | null | undefined): string {
+  if (!/^[gc]:/.test(cluster)) return cluster;
+  const type = semanticType?.replace(/^TYPE_/, "").replace(/_/g, " ").trim();
+  if (!type || /^unknown$/i.test(type)) return "Unnamed place";
+  return type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
+}
+
 export async function searchTenant(
   db: ReturnType<typeof createDb>,
   tenant: TenantId,
@@ -2865,6 +2873,7 @@ export async function searchTenant(
       cluster: visits.cluster,
       placeKey: visits.placeKey,
       googleName: visits.googleName,
+      semanticType: visits.semanticType,
       lat: visits.lat,
       lon: visits.lon,
       date: visits.date,
@@ -2900,9 +2909,9 @@ export async function searchTenant(
         .where(and(eq(dayStats.tenant, tenant), sql`${dayStats.date} like ${`%${term}%`}`))
         .limit(20);
   return {
-    places: visiblePlaces.map(({ googleName, ...p }) => ({
+    places: visiblePlaces.map(({ googleName, semanticType, ...p }) => ({
       ...p,
-      label: (p.cluster && labelByKey.get(p.cluster)) || googleName || p.cluster,
+      label: (p.cluster && labelByKey.get(p.cluster)) || googleName || searchFallbackLabel(p.cluster, semanticType),
     })),
     days,
   };

@@ -19,6 +19,14 @@ describe('visit edit helpers', () => {
     expect(same.end).toBe('2024-06-01T10:00:00.000+01:00');
   });
 
+  it('keeps the seconds of a clock that was not changed', () => {
+    const start = '2024-06-01T09:30:41.000+01:00';
+    const end = '2024-06-01T11:05:12.000+01:00';
+    expect(stayTimes(start, end, '09:30', '11:05')).toEqual({ start, end });
+    expect(stayTimes(start, end, '09:30', '11:10')).toEqual({ start, end: '2024-06-01T11:10:00.000+01:00' });
+    expect(stayTimes(start, end, '10:00', '11:05')).toEqual({ start: '2024-06-01T10:00:00.000+01:00', end });
+  });
+
   it('sends a place key for your places and a point otherwise', () => {
     expect(placeChoice({ cluster: 'g:abc', lat: 1, lon: 2 })).toEqual({ placeKey: 'g:abc' });
     expect(placeChoice({ cluster: 'c:1.000,2.000', lat: 1, lon: 2 })).toEqual({ placeKey: 'c:1.000,2.000' });

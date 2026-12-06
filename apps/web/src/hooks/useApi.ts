@@ -1012,6 +1012,7 @@ export type HiddenItem = {
   kind: 'visit' | 'activity';
   start: string;
   end: string | null;
+  name?: string | null;
   place_key: string | null;
   lat: number | null;
   lon: number | null;

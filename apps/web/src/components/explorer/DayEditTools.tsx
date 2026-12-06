@@ -86,7 +86,7 @@ export default function DayEditTools({ date, sampleStart }: { date: string; samp
                 <span className="min-w-0 flex-1 truncate">
                   {formatTime(h.start, timezone)}
                   {h.end ? ` - ${formatTime(h.end, timezone)}` : ''} ·{' '}
-                  {h.kind === 'visit' ? 'Stay' : MODE_LABELS[h.mode ?? ''] || 'Journey'}
+                  {h.kind === 'visit' ? h.name || 'Stay' : MODE_LABELS[h.mode ?? ''] || 'Journey'}
                 </span>
                 <Button
                   type="button"

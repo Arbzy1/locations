@@ -36,10 +36,12 @@ export function stamp(date: string, hhmm: string, offset: string): string {
 
 /**
  * New start and end for a stay from two clock times. An end clock earlier than the
- * start clock means the next day.
+ * start clock means the next day. A clock that was not changed keeps its seconds.
  */
 export function stayTimes(start: string, end: string, startClock: string, endClock: string) {
-  const newStart = withClock(start, startClock);
+  // A clock left as it was keeps its exact time, seconds included.
+  const newStart = clockOf(start) === startClock ? start : withClock(start, startClock);
+  if (clockOf(end) === endClock && Date.parse(end) > Date.parse(newStart)) return { start: newStart, end };
   let newEnd = withClock(start, endClock).replace(offsetOf(start), offsetOf(end));
   if (Date.parse(newEnd) <= Date.parse(newStart)) {
     const next = new Date(`${newEnd.slice(0, 10)}T00:00:00Z`);
