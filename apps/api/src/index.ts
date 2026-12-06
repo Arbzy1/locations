@@ -10,6 +10,7 @@ import {
 } from "./timeline-edit-checks";
 import { checkBusinessMark, checkTaxYear } from "./mileage-checks";
 import { createLiveToken, liveIngestEnabled, liveStatus, revokeLiveToken, wipeLiveBuffer } from "./live/service";
+import { handleLiveIngest } from "./live/ingest";
 import { cors } from "hono/cors";
 import { stream } from "hono/streaming";
 import { HTTPException } from "hono/http-exception";
@@ -264,6 +265,10 @@ app.use(
   }),
 );
 
+// Phone uploads (OwnTracks, Overland). Registered before the session middleware and
+// skipped by it: the token, not a cookie, is the credential, and Postgres is never touched.
+app.post("/api/live/ingest", (c) => handleLiveIngest(c.req.raw, c.env));
+
 app.post("/api/auth/demo", async (c) => {
   const ip = clientIp(c.req.raw.headers);
   const limited = rateLimit({ key: `demo:${ip}`, limit: 10, windowMs: 60_000 });
@@ -355,7 +360,8 @@ app.use("/api/*", async (c, next) => {
     c.req.path.startsWith("/api/auth") ||
     c.req.path === "/api/health" ||
     c.req.path === "/api/config" ||
-    c.req.path === "/api/billing/webhook"
+    c.req.path === "/api/billing/webhook" ||
+    c.req.path === "/api/live/ingest"
   ) {
     return next();
   }

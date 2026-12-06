@@ -29,7 +29,9 @@ describe("API route catalog", () => {
   });
 
   it("keeps the public allowlist tiny", () => {
-    const publicRoutes = API_ROUTE_CATALOG.filter((r) => r.auth === "public" || r.auth === "webhook" || r.auth === "authHandler");
+    const publicRoutes = API_ROUTE_CATALOG.filter(
+      (r) => r.auth === "public" || r.auth === "webhook" || r.auth === "authHandler" || r.auth === "device",
+    );
     for (const route of publicRoutes) {
       const ok = PUBLIC_API_PREFIXES.some(
         (prefix) => route.path === prefix.replace(/\/$/, "") || route.path.startsWith(prefix),

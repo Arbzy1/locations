@@ -38,7 +38,7 @@ describe("LiveStore", () => {
     const store = await storeWithToken();
     expect(await store.ingest({ secret: SECRET, device: null, body: "", nowSec: NOW })).toMatchObject({ ok: true, stored: 0 });
     expect(await store.ingest({ secret: SECRET, device: null, body: '{"_type":"card"}', nowSec: NOW })).toMatchObject({ ok: true, stored: 0 });
-    expect(await store.ingest({ secret: SECRET, device: null, body: "{nope", nowSec: NOW })).toEqual({ ok: false, status: 400 });
+    expect(await store.ingest({ secret: SECRET, device: null, body: "{nope", nowSec: NOW })).toMatchObject({ ok: true, stored: 0, rejected: 1 });
     expect(store.status(NOW).pending.batches).toBe(0);
   });
 

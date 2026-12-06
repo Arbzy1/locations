@@ -1,7 +1,8 @@
 import { ADMIN_ROUTE_CATALOG } from "./admin-route-catalog";
 import { BRIM_ROUTE_CATALOG } from "./brim-route-catalog";
 
-export type RouteAuth = "public" | "session" | "webhook" | "authHandler";
+/** "device": a phone tracking app with a sync token (no session). */
+export type RouteAuth = "public" | "session" | "webhook" | "authHandler" | "device";
 export type DemoPolicy = "allow" | "denyWrite";
 export type IdScope = "none" | "tenantRow" | "job";
 
@@ -101,6 +102,7 @@ export const API_ROUTE_CATALOG: ApiRoute[] = [
   { method: "POST", path: "/api/timeline/hide", samplePath: "/api/timeline/hide", auth: "session", demo: "denyWrite", idScope: "none", rateLimited: false },
   { method: "POST", path: "/api/timeline/restore", samplePath: "/api/timeline/restore", auth: "session", demo: "denyWrite", idScope: "none", rateLimited: false },
   { method: "GET", path: "/api/timeline/hidden", samplePath: "/api/timeline/hidden?date=2024-06-01", auth: "session", demo: "allow", idScope: "none", rateLimited: false },
+  { method: "POST", path: "/api/live/ingest", samplePath: "/api/live/ingest", auth: "device", demo: "allow", idScope: "none", rateLimited: false },
   { method: "POST", path: "/api/live/token", samplePath: "/api/live/token", auth: "session", demo: "denyWrite", idScope: "none", rateLimited: true },
   { method: "DELETE", path: "/api/live/token", samplePath: "/api/live/token", auth: "session", demo: "denyWrite", idScope: "none", rateLimited: false },
   { method: "GET", path: "/api/live/status", samplePath: "/api/live/status", auth: "session", demo: "allow", idScope: "none", rateLimited: false },
@@ -140,7 +142,7 @@ export const API_ROUTE_CATALOG: ApiRoute[] = [
   { method: "GET", path: "/api/health", samplePath: "/api/health", auth: "public", demo: "allow", idScope: "none", rateLimited: false },
 ];
 
-export const PUBLIC_API_PREFIXES = ["/api/health", "/api/config", "/api/auth/", "/api/billing/webhook"] as const;
+export const PUBLIC_API_PREFIXES = ["/api/health", "/api/config", "/api/auth/", "/api/billing/webhook", "/api/live/ingest"] as const;
 
 export function parseHonoApiRoutes(source: string): { method: string; path: string }[] {
   const found: { method: string; path: string }[] = [];
