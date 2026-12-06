@@ -25,6 +25,7 @@ export const CORE_TENANT_TABLES_TESTED = [
   "life_chapters",
   "timeline_overrides",
   "place_merges",
+  "hidden_items",
 ] as const;
 
 describe.skipIf(!url)("FORCE RLS (live DATABASE_URL)", () => {
@@ -258,6 +259,37 @@ describe.skipIf(!url)("FORCE RLS (live DATABASE_URL)", () => {
       await rlsTransaction(sql, [
         sql`SELECT set_config('app.tenant', ${tenantA}, true)`,
         sql`DELETE FROM place_merges WHERE tenant = ${tenantA} AND place_key = ${placeKey}`,
+      ]);
+    }
+  });
+
+  it("hides other-tenant hidden_items rows without a Drizzle tenant filter", async ({ skip }) => {
+    const sql = rlsSql();
+    if ((await prepareRlsAppRole(sql)) === "unavailable") {
+      skip();
+      return;
+    }
+    const tenantA = `rls-hidden-a-${randomUUID()}`;
+    const tenantB = `rls-hidden-b-${randomUUID()}`;
+    const start = `2020-01-01T00:00:00Z-${randomUUID()}`.slice(0, 40);
+    try {
+      await rlsTransaction(sql, [
+        sql`SELECT set_config('app.tenant', ${tenantA}, true)`,
+        sql`
+          INSERT INTO hidden_items (tenant, kind, item_start, date, row)
+          VALUES (${tenantA}, 'visit', ${start}, '2020-01-01', '{}'::jsonb)
+        `,
+      ]);
+      const results = await rlsTransaction(sql, [
+        sql`SELECT set_config('app.tenant', ${tenantB}, true)`,
+        sql`SELECT tenant FROM hidden_items WHERE item_start = ${start}`,
+      ]);
+      const visible = results[results.length - 1] as { tenant: string }[];
+      expect(visible).toEqual([]);
+    } finally {
+      await rlsTransaction(sql, [
+        sql`SELECT set_config('app.tenant', ${tenantA}, true)`,
+        sql`DELETE FROM hidden_items WHERE tenant = ${tenantA} AND item_start = ${start}`,
       ]);
     }
   });

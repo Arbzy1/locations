@@ -356,12 +356,38 @@ export const timelineOverrides = pgTable(
     itemStart: text("item_start").notNull(),
     note: text("note"),
     mode: text("mode"),
+    /** A stay moved to another place (replayed onto the row after each import). */
+    lat: real("lat"),
+    lon: real("lon"),
+    placeKey: text("place_key"),
+    /** Corrected times for a stay; the row's start becomes new_start. */
+    newStart: text("new_start"),
+    newEnd: text("new_end"),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.tenant, t.kind, t.itemStart] })],
 );
 
 export type TimelineOverrideRow = typeof timelineOverrides.$inferSelect;
+
+/**
+ * Stays and journeys the user hid. The row is moved here (as JSON) so every read
+ * skips it, Restore can put it back, and a re-import that brings it back drops it.
+ */
+export const hiddenItems = pgTable(
+  "hidden_items",
+  {
+    tenant: text("tenant").notNull(),
+    kind: text("kind").notNull().$type<"visit" | "activity">(),
+    itemStart: text("item_start").notNull(),
+    date: text("date").notNull(),
+    row: jsonb("row").notNull().$type<Record<string, unknown>>(),
+    hiddenAt: timestamp("hidden_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.tenant, t.kind, t.itemStart] }), index("hidden_items_tenant_date_idx").on(t.tenant, t.date)],
+);
+
+export type HiddenItemRow = typeof hiddenItems.$inferSelect;
 
 /** Saved map camera (lng/lat, not lat/lon) for MapLibre jumpTo. */
 export type MapBookmark = {

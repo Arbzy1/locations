@@ -33,6 +33,7 @@ import {
   type TimelineMemory,
 } from "@locations/db";
 import type { createDb } from "@locations/db";
+import { replayTimelineEdits } from "./timeline-edits";
 
 type Db = ReturnType<typeof createDb>;
 
@@ -553,6 +554,8 @@ export async function finishImportJob(
       .values(trips.slice(i, i + 200).map((t) => ({ ...t, tenant })))
       .onConflictDoNothing();
   }
+  // Put back the user's moves, new times and hides on rows this import rewrote.
+  await replayTimelineEdits(db, tenant);
   await markAggregatesStale(db, tenant);
   await db
     .update(importJobs)

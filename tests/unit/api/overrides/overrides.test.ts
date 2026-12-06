@@ -54,7 +54,8 @@ describe("saveTimelineOverride", () => {
   it("clears the row when note and mode are both empty", async () => {
     const { db, writes } = fakeDb();
     await saveTimelineOverride(db, "t1", { kind: "visit", start: "2024-06-01T08:00:00Z", note: " " });
-    expect(writes).toEqual([{ op: "delete" }]);
+    // Deletes the override unless it also holds a move or new times, then clears note and mode.
+    expect(writes.map((w) => w.op)).toEqual(["delete", "update"]);
   });
 
   it("rejects bad input and other tenants' items", async () => {

@@ -234,7 +234,7 @@ describe("export pack helpers", () => {
     expect(strFromU8(unzipped["overrides.jsonl"])).toContain("Lunch");
   });
 
-  it("queries all 20 TENANT_TABLES, decrypts VRM when key is provided, and strips secrets", async () => {
+  it("queries all 21 TENANT_TABLES, decrypts VRM when key is provided, and strips secrets", async () => {
     const rawKey = Buffer.alloc(32, 7).toString("base64url");
     const keyBytes = decodeVrmKey(rawKey)!;
     const packedVrm = await encryptVrm(keyBytes, "YK21ABC");

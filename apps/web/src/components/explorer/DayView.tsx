@@ -4,6 +4,7 @@ import { useDayData, useDays, useSources } from '../../hooks/useApi';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
 import MapView from './Map';
 import Timeline from './Timeline';
+import DayEditTools from './DayEditTools';
 import DayCalendar from './DayCalendar';
 import DayPlaybackBar from './DayPlaybackBar';
 import MobilePanel, { MobilePanelOpenButton, type MobilePanelHeight } from '../shell/MobilePanel';
@@ -625,6 +626,7 @@ export default function DayView({ initialDate }: Props) {
             </p>
           </div>
         ) : dayData && !('error' in dayData) ? (
+          <>
           <Timeline
             visits={dayData.visits}
             activities={dayData.activities}
@@ -636,6 +638,13 @@ export default function DayView({ initialDate }: Props) {
             onUnknownClick={handleUnknownOnMap}
             sourceColors={sourceColors}
           />
+          {selectedDate && (
+            <DayEditTools
+              date={selectedDate}
+              sampleStart={dayData.visits[0]?.start ?? dayData.activities[0]?.start ?? null}
+            />
+          )}
+          </>
         ) : dayFailed ? (
           <ErrorState
             title="This day did not load."
