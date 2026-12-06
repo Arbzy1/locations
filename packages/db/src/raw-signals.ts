@@ -23,7 +23,7 @@ function median(values: number[]): number {
 }
 
 /** Google's raw-signal mode names, guessed from average speed. */
-function modeForSpeed(kmh: number): string {
+export function modeForSpeed(kmh: number): string {
   if (kmh < 7) return "walking";
   if (kmh < 160) return "in passenger vehicle";
   return "flying";

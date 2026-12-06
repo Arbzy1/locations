@@ -2,7 +2,7 @@
  * Browser-driven import for the Workers free plan (10 ms CPU per request): the export is
  * parsed and aggregated in a Web Worker, and the server only stores small batches.
  */
-import { MODE_DETECTOR_VERSION, importDayDiff, timezoneSkewWarning } from '@locations/db/pure';
+import { MODE_DETECTOR_VERSION, importDayDiff, isGpsFileName, timezoneSkewWarning } from '@locations/db/pure';
 
 export { MODE_DETECTOR_VERSION };
 import type { DetectInputRow, ParsedExport, WorkerRequest, WorkerResponse } from './import-types';
@@ -105,25 +105,41 @@ export type ImportPreview = {
   timezoneWarning: { warn: boolean; skewedShare: number; sampleCount: number };
 };
 
-export type PreparedImport = { parsed: ParsedExport; existingDates: string[]; preview: ImportPreview };
+export type PreparedImport = {
+  parsed: ParsedExport;
+  existingDates: string[];
+  preview: ImportPreview;
+  /** GPX/KML files: compared with your whole history, so they can fill in missing days. */
+  gps: boolean;
+};
 
-/** Parse locally and compare with what this export source already has stored. */
+/** Parse locally and compare with what this export source (or, for GPS files, all history) has stored. */
 export async function prepareImport(
-  file: File,
+  input: File | File[],
   opts: { sourceId?: string | null; timezone: string | null },
 ): Promise<PreparedImport> {
-  const parsed = (await runInWorker({ type: 'parse', file })) as ParsedExport;
+  const files = Array.isArray(input) ? input : [input];
+  const gps = files.every((f) => isGpsFileName(f.name));
+  if (!gps && files.length > 1) throw new Error('Choose one Timeline file at a time, or several GPS files (.gpx, .kml, .kmz).');
+  const parsed = (await runInWorker(gps ? { type: 'parse-gps', files } : { type: 'parse', file: files[0] })) as ParsedExport;
   if (!parsed.visits.length && !parsed.activities.length) {
-    throw new Error('No stays or journeys were found. Check that the trips appear in Google Maps under Your Timeline, then export from that device and Google account.');
+    throw new Error(
+      gps
+        ? 'No stays or journeys were found in these GPS files.'
+        : 'No stays or journeys were found. Check that the trips appear in Google Maps under Your Timeline, then export from that device and Google account.',
+    );
   }
   const existing = opts.sourceId
     ? await api<{ dates: string[] }>(`/api/import/existing?sourceId=${encodeURIComponent(opts.sourceId)}`)
-    : { dates: [] as string[] };
+    : gps
+      ? await api<{ dates: string[] }>('/api/import/existing')
+      : { dates: [] as string[] };
   const incoming = [...new Set([...parsed.visits, ...parsed.activities].map((r) => r.date))].sort();
   const diff = importDayDiff(incoming, existing.dates);
   const basename = (p: string) => p.replace(/\\/g, '/').split('/').pop() || p;
   return {
     parsed,
+    gps,
     existingDates: existing.dates,
     preview: {
       chosenPath: parsed.chosenPath ? basename(parsed.chosenPath) : null,
