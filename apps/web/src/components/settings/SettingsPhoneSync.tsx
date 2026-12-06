@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Copy, RefreshCw, Smartphone, Trash2 } from "lucide-react";
 import { Button } from "../ui/button";
@@ -19,25 +19,40 @@ async function send(path: string, method: "POST" | "DELETE"): Promise<Record<str
 }
 
 function CopyField({ label, value, secret = false }: { label: string; value: string; secret?: boolean }) {
+  const codeRef = useRef<HTMLElement>(null);
+  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+  const onCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopy("copied");
+    } catch {
+      // Some browsers refuse clipboard access: select the text so it can be copied by hand.
+      const range = document.createRange();
+      if (codeRef.current) range.selectNodeContents(codeRef.current);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+      setCopy("failed");
+    }
+  };
   return (
     <div>
       <div className="mb-1 text-xs text-text-muted">{label}</div>
       <div className="flex items-center gap-2">
         <code
+          ref={codeRef}
           className={`min-w-0 flex-1 rounded-lg border border-border bg-bg px-3 py-2 text-xs text-text ${secret ? "break-all" : "truncate"}`}
         >
           {value}
         </code>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          title={`Copy the ${label.toLowerCase()}`}
-          onClick={() => void navigator.clipboard.writeText(value)}
-        >
+        <Button type="button" variant="outline" size="icon" title={`Copy the ${label.toLowerCase()}`} onClick={() => void onCopy()}>
           <Copy size={16} />
         </Button>
       </div>
+      {copy !== "idle" && (
+        <p className="mt-1 text-xs text-text-muted" role="status">
+          {copy === "copied" ? "Copied." : "This browser would not copy it. The text is selected: copy it by hand."}
+        </p>
+      )}
     </div>
   );
 }
@@ -176,8 +191,11 @@ export default function SettingsPhoneSync({ onMessage, onError }: Props) {
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-text-muted">
             <li>Install Overland GPS Tracker from the App Store and allow location access Always.</li>
             <li>In Settings, set Receiver Endpoint to the endpoint URL above, and Access Token to your token.</li>
-            <li>Set Points per Batch to 200 to 500 (fewer uploads, longer battery life).</li>
-            <li>Turn on Visit Tracking and Pause Updates Automatically, and leave Tracking on Standard.</li>
+            <li>Set Points per Batch to 200 to 500 and Send Interval to 5 minutes (fewer uploads, longer battery life).</li>
+            <li>
+              Turn on Visit Tracking and Pause Updates Automatically, and leave Tracking on Standard. Avoid Significant
+              Location mode: it sends too few points to tell where you stopped.
+            </li>
             <li>Switch tracking on. Points appear under What has arrived after the first batch is sent.</li>
           </ol>
         </details>
@@ -188,7 +206,10 @@ export default function SettingsPhoneSync({ onMessage, onError }: Props) {
             <li>In Preferences → Connection, set Mode to HTTP and Host (URL) to the endpoint URL above.</li>
             <li>Under Identification, set Username to a name for this phone and Password to your token.</li>
             <li>Leave the encryption key empty.</li>
-            <li>Choose Significant changes monitoring: it uses the least battery and stays well inside the daily limit.</li>
+            <li>
+              Choose Significant changes monitoring: it uses the least battery and stays well inside the daily limit.
+              Avoid Move mode on its default 10 seconds: it sends thousands of points a day and goes over the limit.
+            </li>
           </ol>
         </details>
         <p className="text-xs text-text-muted">

@@ -7,7 +7,7 @@ const status = (over: Partial<LiveStatus> = {}, today: Partial<LiveStatus["today
   lastReceivedAt: NOW - 60,
   today: { day: "2026-05-28", requests: 10, points: 100, dropped: 0, rejected: 0, unsupported: 0, ...today },
   pending: { points: 100, batches: 10, oldest: NOW - 3_600, newest: NOW - 60 },
-  caps: { requests: 2000, points: 20000 },
+  caps: { requests: 5000, points: 20000 },
   ...over,
 });
 
@@ -29,7 +29,7 @@ describe("liveWarnings", () => {
   it("flags encryption, dropped points, near-limit and silence", () => {
     expect(liveWarnings(status({}, { unsupported: 1 }), NOW)[0]).toMatch(/encryption/);
     expect(liveWarnings(status({}, { dropped: 12 }), NOW)[0]).toMatch(/12 points were not kept/);
-    expect(liveWarnings(status({}, { requests: 1700 }), NOW)[0]).toMatch(/close to today's limit/);
+    expect(liveWarnings(status({}, { requests: 4200 }), NOW)[0]).toMatch(/close to today's limit/);
     expect(liveWarnings(status({ lastReceivedAt: NOW - 3 * 86_400 }), NOW)[0]).toMatch(/Nothing has arrived/);
   });
 });
