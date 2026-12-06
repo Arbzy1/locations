@@ -12,6 +12,7 @@ import { DiscoverPage } from './DiscoverPage';
 import { RETIRED_PATHS } from '../../lib/nav/paths';
 
 const AdminShell = lazy(() => import('../admin/AdminShell'));
+const MileagePage = lazy(() => import('./MileagePage'));
 const VisitedPage = lazy(() => import('./VisitedPage').then((m) => ({ default: m.VisitedPage })));
 const YearReviewView = lazy(() => import('../explorer/YearReviewView'));
 
@@ -62,6 +63,13 @@ export default function CatalogRouter() {
   if (/^\/trips\/\d{4}-\d{2}-\d{2}\/\d{4}-\d{2}-\d{2}$/.test(pathname)) return <TripStoryPage />;
   if (pathname === '/holidays') return <HolidaysPage />;
   if (pathname === '/commute') return <CommutePage />;
+  if (pathname === '/mileage') {
+    return (
+      <LazyPage>
+        <MileagePage />
+      </LazyPage>
+    );
+  }
   if (pathname === '/weekday') return <WeekdayPage />;
   if (pathname === '/firsts') return <FirstsPage />;
   if (pathname === '/moving') return <MovingPage />;

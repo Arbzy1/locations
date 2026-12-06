@@ -810,6 +810,7 @@ export default function AuthedApp() {
         <Route path="/review/:year" element={content} />
         <Route path="/holidays" element={content} />
         <Route path="/commute" element={content} />
+        <Route path="/mileage" element={content} />
         <Route path="/weekday" element={content} />
         <Route path="/firsts" element={content} />
         <Route path="/chapters" element={content} />
