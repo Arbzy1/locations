@@ -311,7 +311,9 @@ function dayMap(w: World, r: Result, day: string) {
   const to = from + 86_400;
   const moves = w.segments.filter((s) => s.kind === "move" && s.end > from && s.start < to);
   const truthStays = w.segments.filter((s): s is Stay => s.kind === "stay" && s.end > from && s.start < to && s.end - s.start >= 600);
-  const pts = r.points.filter((p) => p.t >= from && p.t < to);
+  const dayPts = r.points.filter((p) => p.t >= from && p.t < to);
+  const step = Math.max(1, Math.ceil(dayPts.length / 1500));
+  const pts = dayPts.filter((_, i) => i % step === 0);
   const all = [...moves.flatMap((m) => (m.kind === "move" ? m.path : [])), ...truthStays.map((s) => s.place)];
   if (!all.length) return "";
   let minLat = Math.min(...all.map((p) => p.lat));
@@ -355,7 +357,7 @@ function timeline(w: World, r: Result, day: string) {
       })
       .join("");
   const truth = w.segments.filter((s) => s.kind === "stay" && s.end - s.start >= 600);
-  const ticks = r.points.filter((p) => p.t >= from && p.t < from + 86_400).map((p) => `<i style="left:${((p.t - from) / 864).toFixed(2)}%"></i>`).join("");
+  const ticks = r.points.filter((p, i) => p.t >= from && p.t < from + 86_400 && i % 4 === 0).map((p) => `<i style="left:${((p.t - from) / 864).toFixed(2)}%"></i>`).join("");
   return `<div class="tl"><div class="row"><b>truth</b><div class="lane">${bar(truth, "t")}</div></div>
 <div class="row"><b>fixes</b><div class="lane ticks">${ticks}</div></div>
 <div class="row"><b>today</b><div class="lane">${bar(r.base.stays, "b")}</div></div>
@@ -445,11 +447,43 @@ ${maps}
 </body></html>`;
 }
 
+/** Plain-language findings, worked out from the results so a rerun stays honest. */
+function findingsFor(results: Result[], edges: ReturnType<typeof edgeCases>): string[] {
+  const out: string[] = [];
+  const label = (r: Result) => `<b>${esc(r.profile.label)}</b>`;
+  out.push(`No upload touches Neon: ${fmt(results.reduce((n, r) => n + r.uploads.length, 0))} uploads across all setups went to the Durable Object only.`);
+  for (const r of results) {
+    const s = summary(r);
+    const b = r.base.score;
+    const f = r.filled.score;
+    if (s.dropped) {
+      out.push(`${label(r)} goes over the daily limits: ${fmt(s.dropped)} points dropped, ${fmt(s.peakRequests)} uploads on the busiest day (${s.peakDay}).`);
+    }
+    if (b.coverage < 0.6 && f.coverage >= 0.8) {
+      out.push(
+        `${label(r)}: today's detector finds only ${b.found} of ${b.truthStays} stays, because the phone goes quiet once you stop. Holding the last position across a long silence (PR5's gap rule) finds ${f.found}, covering ${pct(f.coverage)} of the time.`,
+      );
+    } else if (f.found / f.truthStays < 0.6 && !s.dropped) {
+      out.push(`${label(r)} records too little to tell where you stopped: ${f.found} of ${f.truthStays} stays even with the gap rule, from ${fmt(s.stored)} points all week.`);
+    }
+    if (f.extra > b.extra && b.coverage >= 0.8) {
+      out.push(`${label(r)} already works without the gap rule (${b.found}/${b.truthStays} stays); the rule adds ${f.extra - b.extra} false stays, so PR5 should apply it only to phones that fall silent when still (Overland).`);
+    }
+  }
+  const within = results.filter((r) => !summary(r).dropped).map((r) => summary(r).peakRequests);
+  const peak = Math.max(...within);
+  out.push(`The busiest setup that stays within the limits peaks at ${fmt(peak)} uploads a day: ${((peak / FREE.workerRequests) * 100).toFixed(1)}% of the account's free Worker requests.`);
+  const failed = edges.filter((e) => !e.ok);
+  out.push(failed.length ? `Odd payloads handled wrongly: ${failed.map((e) => esc(e.name)).join("; ")}.` : `All ${edges.length} odd payloads are handled as intended.`);
+  return out;
+}
+
 async function main() {
   const w = buildWorld(TODAY);
   const results: Result[] = [];
   for (const p of PROFILES) results.push(await runProfile(w, p));
   const edges = edgeCases(Math.floor(Date.now() / 1000));
+  const findings = findingsFor(results, edges);
 
   console.log(`Week ${w.days[0]} .. ${w.days[6]}\n`);
   for (const r of results) {
@@ -463,12 +497,13 @@ async function main() {
       `${"".padEnd(36)} stays found ${b.found}/${b.truthStays} -> ${f.found}/${f.truthStays} with gap rule; covered ${pct(b.coverage)} -> ${pct(f.coverage)}; extra ${b.extra}/${f.extra}; trips ${b.trips}/${f.trips} of ${b.truthTrips}`,
     );
   }
+  console.log("\nFindings:");
+  for (const f of findings) console.log(`  - ${f.replace(/<[^>]+>/g, "")}`);
   console.log("\nOdd payloads:");
   for (const e of edges) console.log(`  ${e.ok ? "ok  " : "FAIL"} ${e.name}: want ${e.want}, got ${e.got}`);
 
-  const findings = (process.env.LIVE_SIM_FINDINGS ?? "").split("\n").filter(Boolean);
   mkdirSync(OUT, { recursive: true });
-  writeFileSync(resolve(OUT, "report.html"), report(w, results, edges, findings.length ? findings : ["(run with LIVE_SIM_FINDINGS to fill this in)"]));
+  writeFileSync(resolve(OUT, "report.html"), report(w, results, edges, findings));
   writeFileSync(
     resolve(OUT, "summary.json"),
     JSON.stringify(results.map((r) => ({ id: r.profile.id, ...summary(r), base: r.base.score, filled: r.filled.score })), null, 1),

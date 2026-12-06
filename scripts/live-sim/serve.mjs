@@ -1,7 +1,6 @@
 /**
- * Serves scripts/live-sim/out/ on http://localhost:8789 so a signed-in browser tab on
- * staging can fetch the dumped uploads and replay them with its own token. The token
- * never leaves that tab. Development only.
+ * Serves scripts/live-sim/out/ (the report and dumped uploads) on
+ * http://localhost:8789. Development only.
  *
  *   node scripts/live-sim/serve.mjs
  */
