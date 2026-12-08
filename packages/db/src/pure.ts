@@ -12,3 +12,4 @@ export type { ActivityRow, DayStatsRow, PathPoint, TenantId, VisitRow } from "./
 export * from "./takeout-zip.js";
 export * from "./gps-files.js";
 export * from "./live-points.js";
+export * from "./live-days.js";

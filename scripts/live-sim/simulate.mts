@@ -17,6 +17,7 @@ import { LiveStore, DAILY_POINT_CAP, DAILY_REQUEST_CAP, type SqlExec, type SqlVa
 import { hashSecret } from "../../apps/api/src/live/token";
 import { parseLiveBody, type LivePoint } from "../../packages/db/src/live-points";
 import { MAX_FIX_ACCURACY_M, detectStaysAndMoves } from "../../packages/db/src/raw-signals";
+import { livePointsToRecords, settledDays } from "../../packages/db/src/live-days";
 import { ASSUMED, PROFILES, type Fix, type Profile, type Upload } from "./phones.mjs";
 import { buildWorld, metres, type Stay, type World } from "./world.mjs";
 
@@ -110,28 +111,6 @@ function readRecords(records: ReturnType<typeof detectStaysAndMoves>) {
     }
   }
   return { stays, trips };
-}
-
-/**
- * PR5's planned dwell rule, prototyped: phones go quiet when you stop, so a long gap
- * means you stayed put. Hold the last position until shortly before the next fix,
- * leaving time to travel there at a brisk 20 km/h.
- */
-function fillGaps(points: Array<[number, number, number]>, speeds: Array<number | null>, gapS = 20 * 60) {
-  const out: Array<[number, number, number]> = [];
-  for (let i = 0; i < points.length; i++) {
-    out.push(points[i]);
-    const next = points[i + 1];
-    if (!next || next[2] - points[i][2] <= gapS) continue;
-    // Only a phone that was standing still when it went quiet: a gap in the middle of
-    // a train ride (sparse fixes while moving) is not a stay.
-    if ((speeds[i] ?? 0) >= 1) continue;
-    const d = metres({ lat: points[i][0], lon: points[i][1] }, { lat: next[0], lon: next[1] });
-    const travel = Math.min(Math.max(60, d / (20 / 3.6)), (next[2] - points[i][2]) / 2);
-    const holdUntil = Math.round(next[2] - travel);
-    if (holdUntil - points[i][2] >= 60) out.push([points[i][0], points[i][1], holdUntil]);
-  }
-  return out;
 }
 
 type Score = {
@@ -245,6 +224,7 @@ type Result = {
   usable: number;
   base: ReturnType<typeof readRecords> & { score: Score };
   filled: ReturnType<typeof readRecords> & { score: Score };
+  settled: string[];
 };
 
 async function runProfile(w: World, profile: Profile): Promise<Result> {
@@ -254,7 +234,10 @@ async function runProfile(w: World, profile: Profile): Promise<Result> {
   const usable = points.filter((p) => p.acc === null || p.acc <= MAX_FIX_ACCURACY_M);
   const path = usable.map((p) => [p.lat, p.lon, p.t] as [number, number, number]);
   const base = readRecords(detectStaysAndMoves(path));
-  const filled = readRecords(detectStaysAndMoves(fillGaps(path, usable.map((p) => p.vel))));
+  // PR5 as the browser will run it: one local day at a time, from all known points.
+  const pr5 = w.days.flatMap((day) => livePointsToRecords(points, { day, timeZone: "Europe/London" }).records);
+  const filled = readRecords(pr5);
+  const settled = settledDays(points, { timeZone: "Europe/London", nowSec: w.end + 4 * 3600 });
   return {
     profile,
     fixes,
@@ -264,6 +247,7 @@ async function runProfile(w: World, profile: Profile): Promise<Result> {
     usable: usable.length,
     base: { ...base, score: score(w, base.stays, base.trips) },
     filled: { ...filled, score: score(w, filled.stays, filled.trips) },
+    settled,
   };
 }
 
@@ -361,7 +345,7 @@ function timeline(w: World, r: Result, day: string) {
   return `<div class="tl"><div class="row"><b>truth</b><div class="lane">${bar(truth, "t")}</div></div>
 <div class="row"><b>fixes</b><div class="lane ticks">${ticks}</div></div>
 <div class="row"><b>today</b><div class="lane">${bar(r.base.stays, "b")}</div></div>
-<div class="row"><b>+gap rule</b><div class="lane">${bar(r.filled.stays, "f")}</div></div></div>`;
+<div class="row"><b>PR5</b><div class="lane">${bar(r.filled.stays, "f")}</div></div></div>`;
 }
 
 function report(w: World, results: Result[], edges: ReturnType<typeof edgeCases>, findings: string[]) {
@@ -385,13 +369,13 @@ function report(w: World, results: Result[], edges: ReturnType<typeof edgeCases>
     .map((r) => {
       const q = (sc: Score) =>
         `<td>${sc.found}/${sc.truthStays}${sc.partly ? ` <small>+${sc.partly} partly</small>` : ""}</td><td>${pct(sc.coverage)}</td><td>${sc.extra}</td><td>${sc.startErrMin.toFixed(0)} / ${sc.endErrMin.toFixed(0)} min</td><td>${sc.trips} <small>of ${sc.truthTrips}</small></td><td>${sc.km.toFixed(1)} <small>of ${sc.truthKm.toFixed(1)}</small></td>`;
-      return `<tr><td rowspan="2"><b>${esc(r.profile.label)}</b><br><small>${fmt(r.usable)} usable fixes</small></td><td>today's detector</td>${q(r.base.score)}</tr><tr><td>+ PR5 gap rule</td>${q(r.filled.score)}</tr>`;
+      return `<tr><td rowspan="2"><b>${esc(r.profile.label)}</b><br><small>${fmt(r.usable)} usable fixes</small></td><td>today's detector</td>${q(r.base.score)}</tr><tr><td>PR5 (live-days)</td>${q(r.filled.score)}</tr>`;
     })
     .join("");
   const missed = results
     .map((r) => {
       const m = r.filled.score.missed;
-      return `<li><b>${esc(r.profile.label)}</b> (with the gap rule): ${m.length ? m.map((x) => `${esc(x.name)} ${dayName(utcDay(x.start))} ${hhmm(x.start)} (${x.minutes} min)`).join("; ") : "none missed"}</li>`;
+      return `<li><b>${esc(r.profile.label)}</b> (PR5): ${m.length ? m.map((x) => `${esc(x.name)} ${dayName(utcDay(x.start))} ${hhmm(x.start)} (${x.minutes} min)`).join("; ") : "none missed"}</li>`;
     })
     .join("");
   const shownDays = [w.days[0], w.days[1], w.days[2], w.days[5]];
@@ -439,7 +423,7 @@ figcaption{font-size:12px;color:#9aa4ad;margin:4px 0}svg{background:#0c1013;bord
 <table><tr><th>Phone setup</th><th>Detector</th><th>Stays found</th><th>Time covered</th><th>Extra stays</th><th>Arrive / leave error</th><th>Journeys</th><th>Journey km</th></tr>${quality}</table>
 <h3>Stays still missed</h3><ul>${missed}</ul>
 <h2>3. Days on the map</h2>
-<p class="legend"><small><span>grey line: true route (dashed = underground)</span><span style="color:#4ea3ff">● fix received</span><span style="color:#ff5d5d">● fix too inaccurate to use</span><span>◌ true stay</span><span style="color:#39c46b">● stay found today</span><span style="color:#f5a524">○ stay found with the gap rule</span></small></p>
+<p class="legend"><small><span>grey line: true route (dashed = underground)</span><span style="color:#4ea3ff">● fix received</span><span style="color:#ff5d5d">● fix too inaccurate to use</span><span>◌ true stay</span><span style="color:#39c46b">● stay found today</span><span style="color:#f5a524">○ stay found by PR5</span></small></p>
 ${maps}
 <h2>4. Odd payloads</h2><table><tr><th>Payload</th><th>Should be</th><th>Is</th></tr>${edgeRows}</table>
 <h2>5. The true week</h2><ul>${week}</ul>
@@ -461,13 +445,13 @@ function findingsFor(results: Result[], edges: ReturnType<typeof edgeCases>): st
     }
     if (b.coverage < 0.6 && f.coverage >= 0.8) {
       out.push(
-        `${label(r)}: today's detector finds only ${b.found} of ${b.truthStays} stays, because the phone goes quiet once you stop. Holding the last position across a long silence (PR5's gap rule) finds ${f.found}, covering ${pct(f.coverage)} of the time.`,
+        `${label(r)}: today's detector finds only ${b.found} of ${b.truthStays} stays, because the phone goes quiet once you stop. PR5, which holds the last position across a long silence, finds ${f.found}, covering ${pct(f.coverage)} of the time.`,
       );
     } else if (f.found / f.truthStays < 0.6 && !s.dropped) {
-      out.push(`${label(r)} records too little to tell where you stopped: ${f.found} of ${f.truthStays} stays even with the gap rule, from ${fmt(s.stored)} points all week.`);
+      out.push(`${label(r)} records too little to tell where you stopped: ${f.found} of ${f.truthStays} stays even with PR5, from ${fmt(s.stored)} points all week.`);
     }
     if (f.extra > b.extra && b.coverage >= 0.8) {
-      out.push(`${label(r)} already works without the gap rule (${b.found}/${b.truthStays} stays); the rule adds ${f.extra - b.extra} false stays, so PR5 should apply it only to phones that fall silent when still (Overland).`);
+      out.push(`${label(r)} already works without the gap rule (${b.found}/${b.truthStays} stays); PR5 adds ${f.extra - b.extra} false stays to it.`);
     }
   }
   const within = results.filter((r) => !summary(r).dropped).map((r) => summary(r).peakRequests);
@@ -494,7 +478,7 @@ async function main() {
       `${r.profile.label.padEnd(36)} uploads ${String(s.uploads).padStart(6)} (peak ${String(s.peakRequests).padStart(5)}/day)  rows/day ${String(s.rowsPerDay).padStart(5)}  stored ${String(s.stored).padStart(6)}  dropped ${String(s.dropped).padStart(6)}  maxKB ${s.maxKb.toFixed(0).padStart(4)}  slowest ${s.slowestMs.toFixed(1)}ms  rows ${s.batches} prune ${s.pruneMs.toFixed(1)}ms read-day ${s.readMs.toFixed(1)}ms (${s.dayPoints} pts)`,
     );
     console.log(
-      `${"".padEnd(36)} stays found ${b.found}/${b.truthStays} -> ${f.found}/${f.truthStays} with gap rule; covered ${pct(b.coverage)} -> ${pct(f.coverage)}; extra ${b.extra}/${f.extra}; trips ${b.trips}/${f.trips} of ${b.truthTrips}`,
+      `${"".padEnd(36)} stays found ${b.found}/${b.truthStays} -> ${f.found}/${f.truthStays} with PR5; covered ${pct(b.coverage)} -> ${pct(f.coverage)}; extra ${b.extra}/${f.extra}; trips ${b.trips}/${f.trips} of ${b.truthTrips}; settled 4 h after the week: ${r.settled.length}/7 days`,
     );
   }
   console.log("\nFindings:");

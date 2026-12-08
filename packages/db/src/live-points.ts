@@ -15,6 +15,8 @@ export type LivePoint = {
   vel: number | null;
   batt: number | null;
   motion: string | null;
+  /** Which app sent it (null for points stored before this was kept). */
+  app: LiveFormat | null;
 };
 
 export type LiveFormat = "owntracks" | "overland";
@@ -56,7 +58,7 @@ function point(
   t: number | null,
   lat: unknown,
   lon: unknown,
-  extra: { acc: unknown; alt: unknown; vel: number | null; batt: number | null; motion: string | null },
+  extra: { acc: unknown; alt: unknown; vel: number | null; batt: number | null; motion: string | null; app: LiveFormat },
 ): LivePoint | null {
   const la = num(lat);
   const lo = num(lon);
@@ -70,6 +72,7 @@ function point(
     vel: extra.vel,
     batt: extra.batt,
     motion: extra.motion,
+    app: extra.app,
   };
 }
 
@@ -107,6 +110,7 @@ export function parseOwnTracks(body: unknown, nowSec: number): LiveParse {
       motion: Array.isArray(msg.motionactivities) && typeof msg.motionactivities[0] === "string"
         ? msg.motionactivities[0].slice(0, MOTION_MAX)
         : null,
+      app: "owntracks",
     });
     if (p && validatePoint(p, nowSec)) out.points.push(p);
     else out.rejected += 1;
@@ -141,6 +145,7 @@ export function parseOverland(body: unknown, nowSec: number): LiveParse {
       vel: nonNegative(props.speed, 2),
       batt: battery(props.battery_level, true),
       motion: Array.isArray(props.motion) && typeof props.motion[0] === "string" ? props.motion[0].slice(0, MOTION_MAX) : null,
+      app: "overland",
     });
     if (p && validatePoint(p, nowSec)) out.points.push(p);
     else out.rejected += 1;
@@ -157,10 +162,19 @@ export function parseLiveBody(body: unknown, nowSec: number): LiveParse {
 }
 
 /** Compact storage form: one array per point, in a fixed field order. */
-type PackedPoint = [number, number, number, number | null, number | null, number | null, number | null, string | null];
+type PackedPoint = [number, number, number, number | null, number | null, number | null, number | null, string | null, (0 | 1)?];
+
+/** App codes in the packed form; older batches have no ninth field. */
+const APP_CODE: Record<LiveFormat, 0 | 1> = { owntracks: 0, overland: 1 };
 
 export function encodeBatch(points: LivePoint[]): string {
-  return JSON.stringify(points.map((p): PackedPoint => [p.t, p.lat, p.lon, p.acc, p.alt, p.vel, p.batt, p.motion]));
+  return JSON.stringify(
+    points.map((p): PackedPoint => {
+      const row: PackedPoint = [p.t, p.lat, p.lon, p.acc, p.alt, p.vel, p.batt, p.motion];
+      if (p.app) row.push(APP_CODE[p.app]);
+      return row;
+    }),
+  );
 }
 
 export function decodeBatch(text: string): LivePoint[] {
@@ -174,7 +188,7 @@ export function decodeBatch(text: string): LivePoint[] {
   const out: LivePoint[] = [];
   for (const r of rows) {
     if (!Array.isArray(r) || r.length < 3) continue;
-    const [t, lat, lon, acc, alt, vel, batt, motion] = r as PackedPoint;
+    const [t, lat, lon, acc, alt, vel, batt, motion, app] = r as PackedPoint;
     if (num(t) === null || num(lat) === null || num(lon) === null) continue;
     out.push({
       t,
@@ -185,6 +199,7 @@ export function decodeBatch(text: string): LivePoint[] {
       vel: num(vel),
       batt: num(batt),
       motion: typeof motion === "string" ? motion : null,
+      app: app === 1 ? "overland" : app === 0 ? "owntracks" : null,
     });
   }
   return out;
