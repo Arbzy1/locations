@@ -16,6 +16,8 @@ type MeResponse = {
   };
   entitlements?: { entitled: boolean; status: string; graceUntil: string | null; readOnlyGrace?: boolean };
   uploadLimitBytes?: number;
+  /** "pro" whenever the site does not charge. */
+  plan?: 'free' | 'pro';
 };
 
 const UnitsContext = createContext<{
@@ -28,6 +30,8 @@ const UnitsContext = createContext<{
   retentionYears: number | null;
   entitlements: MeResponse['entitlements'] | undefined;
   uploadLimitBytes: number | null;
+  /** False only for a free account on a site that charges; true until known. */
+  isPro: boolean;
 }>({
   unit: 'mi',
   timezone: null,
@@ -38,6 +42,7 @@ const UnitsContext = createContext<{
   retentionYears: null,
   entitlements: undefined,
   uploadLimitBytes: null,
+  isPro: true,
 });
 
 export function UnitsProvider({ children }: { children: ReactNode }) {
@@ -64,6 +69,7 @@ export function UnitsProvider({ children }: { children: ReactNode }) {
       retentionYears: data?.settings?.retentionYears ?? null,
       entitlements: data?.entitlements,
       uploadLimitBytes: data?.uploadLimitBytes ?? null,
+      isPro: data?.plan !== 'free',
     }),
     [data],
   );

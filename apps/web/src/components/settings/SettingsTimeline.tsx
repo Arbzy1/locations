@@ -2,9 +2,8 @@ import { useState } from "react";
 import { Loader2, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { DataSourceInfo } from "../../types";
-import { useImportStatus, useInvalidateLocationQueries, usePublicConfig, useRouteProgress, useSources } from "../../hooks/useApi";
+import { useImportStatus, useInvalidateLocationQueries, useRouteProgress, useSources } from "../../hooks/useApi";
 import { useSession } from "../../lib/auth";
-import { useUnits } from "../../lib/units";
 import { PLACE_COLOR_TOKENS, sourceTokenVar } from "../../lib/explorer/hotspots";
 import { Button } from "../ui/button";
 import { Card, CardTitle } from "../ui/card";
@@ -29,16 +28,12 @@ type Props = {
 
 export default function SettingsTimeline({ onError }: Props) {
   const { data: session } = useSession();
-  const { data: config } = usePublicConfig();
-  const { entitlements } = useUnits();
   const { data: sources, isLoading } = useSources();
   const { data: importStatus } = useImportStatus();
   const invalidate = useInvalidateLocationQueries();
   const user = session?.user as { role?: string; emailVerified?: boolean } | undefined;
   const isDemo = user?.role === "demo";
-  const isStaff = user?.role === "admin" || user?.role === "developer";
   const verified = Boolean(user?.emailVerified);
-  const needsPlan = config?.billingConfigured && !isStaff && (!entitlements?.entitled || entitlements.readOnlyGrace);
 
   const [label, setLabel] = useState("");
   const [reuploadSourceId, setReuploadSourceId] = useState<string | null>(null);
@@ -224,9 +219,7 @@ export default function SettingsTimeline({ onError }: Props) {
             label={label}
             disabledReason={
               isDemo ? "Demo accounts cannot import Timeline data." : !verified
-                ? "Verify your email to choose a file." : needsPlan
-                  ? "An active plan is required to import Timeline data."
-                  : labelInUse ? "This label belongs to an existing source. Choose Re-upload for that source or use a different label." : undefined
+                ? "Verify your email to choose a file." : labelInUse ? "This label belongs to an existing source. Choose Re-upload for that source or use a different label." : undefined
             }
             onCompleted={() => {
               setLabel("");
@@ -236,11 +229,6 @@ export default function SettingsTimeline({ onError }: Props) {
           {!isDemo && !verified && (
             <Button asChild variant="outline" title="Open onboarding to verify your email">
               <Link to="/onboarding">Verify email</Link>
-            </Button>
-          )}
-          {!isDemo && verified && needsPlan && (
-            <Button asChild variant="outline" title="Manage your plan in Billing Settings">
-              <Link to="/settings?section=billing">Open Billing Settings</Link>
             </Button>
           )}
           {reuploadSourceId && (

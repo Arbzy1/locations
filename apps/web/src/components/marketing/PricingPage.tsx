@@ -10,18 +10,19 @@ import { useSession } from '../../lib/auth';
 import type { PublicPricingInfo } from '../../types';
 
 const FREE_FEATURES = [
-  '1 Google Timeline source',
-  'Up to 20 MB per upload and 150k rows',
-  'Hotspots heatmap, Day View, Trips, Places, and Insights',
+  'Import 1 Google Timeline source (up to 20 MB and 150k rows)',
+  'Map, Days, Trips, Places, Insights and your year review',
+  'Edit stays and journeys',
+  'Stays CSV export and a full copy of all your data at any time',
   'UK Journey Cost route estimates',
 ] as const;
 
 const PLAN_FEATURES = [
-  'Up to 20 Google Timeline sources with multi-account merge',
-  'Up to 80 MB per upload and 1M rows',
-  'Full GDPR ZIP archive plus GPX and GeoJSON exports',
-  'UK Journey Cost garage, fuel calibration, and saved history',
-  'Background road-route pre-warming',
+  'Up to 20 Timeline sources with multi-account merge (80 MB and 1M rows each)',
+  'Phone sync: your history keeps growing from OwnTracks or Overland',
+  'Business mileage log for each UK tax year',
+  'GPX and GeoJSON exports',
+  'UK Journey Cost garage, fill-ups, fuel calibration and saved journeys',
 ] as const;
 
 export default function PricingPage() {

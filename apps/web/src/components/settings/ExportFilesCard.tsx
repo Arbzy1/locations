@@ -5,11 +5,13 @@ import { Card, CardTitle } from "../ui/card";
 import { EjectField } from "../ui/eject-field";
 import { Label } from "../ui/label";
 import { Switch } from "../ui/switch";
+import { Link } from "react-router-dom";
+import { useUnits } from "../../lib/units";
 
 const FORMATS = [
-  { id: "gpx", label: "GPX", title: "Download stays and journeys as GPX for mapping and fitness apps", needsRange: true },
-  { id: "geojson", label: "GeoJSON", title: "Download stays and journeys as GeoJSON for GIS tools", needsRange: true },
-  { id: "csv", label: "Stays CSV", title: "Download every stay as a spreadsheet", needsRange: false },
+  { id: "gpx", label: "GPX", title: "Download stays and journeys as GPX for mapping and fitness apps", needsRange: true, pro: true },
+  { id: "geojson", label: "GeoJSON", title: "Download stays and journeys as GeoJSON for GIS tools", needsRange: true, pro: true },
+  { id: "csv", label: "Stays CSV", title: "Download every stay as a spreadsheet", needsRange: false, pro: false },
 ] as const;
 
 /** Year-long cap the API enforces for files with journey lines. */
@@ -32,6 +34,7 @@ export default function ExportFilesCard() {
   const [blur, setBlur] = useState(true);
   const spanDays = from && to ? Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1 : 0;
   const rangeOk = Boolean(from && to && spanDays >= 1 && spanDays <= MAX_RANGE_DAYS);
+  const { isPro } = useUnits();
 
   return (
     <Card>
@@ -75,9 +78,16 @@ export default function ExportFilesCard() {
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {FORMATS.map((f) => {
-          const disabled = f.needsRange && !rangeOk;
+          const locked = f.pro && !isPro;
+          const disabled = locked || (f.needsRange && !rangeOk);
           return disabled ? (
-            <Button key={f.id} type="button" variant="outline" disabled title={`${f.label} needs a range of up to a year`}>
+            <Button
+              key={f.id}
+              type="button"
+              variant="outline"
+              disabled
+              title={locked ? `${f.label} files are part of Locations Pro` : `${f.label} needs a range of up to a year`}
+            >
               <Download size={14} />
               {f.label}
             </Button>
@@ -91,6 +101,15 @@ export default function ExportFilesCard() {
           );
         })}
       </div>
+      {!isPro && (
+        <p className="mt-2 text-xs text-text-muted">
+          GPX and GeoJSON files are part of Locations Pro.{" "}
+          <Link to="/settings?section=billing" className="text-accent underline">
+            See plans
+          </Link>
+          . The stays CSV and the full copy of your data stay free.
+        </p>
+      )}
       {!rangeOk && (
         <p className="mt-2 text-xs text-text-muted">Pick a range of up to a year for GPX and GeoJSON.</p>
       )}
