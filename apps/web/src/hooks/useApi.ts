@@ -831,6 +831,8 @@ export function usePersonality() {
 export type PublicConfig = {
   signupDisabled?: boolean;
   googleAuth?: boolean;
+  /** Set when sign-in pages must show Cloudflare Turnstile. */
+  turnstileSiteKey?: string | null;
   globe?: boolean;
   billingConfigured?: boolean;
   customTiles?: boolean;

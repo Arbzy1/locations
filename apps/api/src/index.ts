@@ -311,6 +311,8 @@ app.all("/api/auth/*", async (c) => {
     c.header("Retry-After", String(limited.retryAfterSec));
     return c.json({ error: "Too many auth requests" }, 429);
   }
+  const blocked = await turnstileGate(c.env, c.req.raw, ip);
+  if (blocked) return blocked;
   const flags = await resolveOpsFlags(c.env);
   const auth = createAuth(c.env, { disableSignUp: flags.signupDisabled });
   if (isDemoBlockedAuthPath(c.req.method, c.req.path)) {
@@ -514,6 +516,7 @@ app.get("/api/config", async (c) => {
     customTileHosts,
     signupDisabled: flags.signupDisabled,
     googleAuth: googleAuthEnabled(c.env),
+    turnstileSiteKey: turnstileSiteKey(c.env),
     globe: flags.globeEnabled,
     billingConfigured: Boolean(c.env.STRIPE_SECRET_KEY),
     pricing: {
@@ -2058,6 +2061,7 @@ export function isMonthlyTick(controller: Pick<ScheduledController, "cron" | "sc
 }
 
 import { seoResponse } from "./seo";
+import { turnstileGate, turnstileSiteKey } from "./turnstile";
 export { LiveBuffer } from "./live/buffer";
 
 export default {

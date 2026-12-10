@@ -9,6 +9,7 @@ import { EjectField } from '../ui/eject-field';
 import AuthShell from './AuthShell';
 import GoogleButton from './GoogleButton';
 import { usePublicConfig } from '../../hooks/useApi';
+import TurnstileBox from './TurnstileBox';
 
 export default function SignupPage() {
   const { data: config } = usePublicConfig();
@@ -208,6 +209,7 @@ export default function SignupPage() {
               />
             </EjectField>
             {error ? <p className="mb-3 text-sm text-train">{error}</p> : null}
+            <TurnstileBox action="signup" />
             <Button type="submit" className="w-full" title="Create account" disabled={loading || googleLoading}>
               {loading ? 'Creating…' : 'Sign up'}
             </Button>

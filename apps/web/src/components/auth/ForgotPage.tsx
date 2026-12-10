@@ -5,6 +5,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { EjectField } from '../ui/eject-field';
 import AuthShell from './AuthShell';
+import TurnstileBox from './TurnstileBox';
 
 export default function ForgotPage() {
   const [email, setEmail] = useState('');
@@ -54,6 +55,7 @@ export default function ForgotPage() {
             />
           </EjectField>
           {error ? <p className="mb-3 text-sm text-train">{error}</p> : null}
+          <TurnstileBox action="reset" />
           <Button type="submit" className="w-full" title="Send reset link" disabled={loading}>
             {loading ? 'Sending…' : 'Send reset link'}
           </Button>
