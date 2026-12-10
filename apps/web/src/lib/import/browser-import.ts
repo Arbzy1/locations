@@ -40,7 +40,7 @@ function getWorker(): Worker {
   return worker;
 }
 
-function runInWorker(req: WorkerRequest): Promise<WorkerResponse> {
+export function runInWorker(req: WorkerRequest): Promise<WorkerResponse> {
   const id = ++nextId;
   return new Promise((resolve, reject) => {
     const activeWorker = getWorker();
@@ -64,7 +64,7 @@ export class ApiError extends Error {
 }
 
 /** fetch with JSON, retrying network errors, 429 and 5xx a few times. */
-async function api<T>(path: string, init?: RequestInit, attempts = 4): Promise<T> {
+export async function api<T>(path: string, init?: RequestInit, attempts = 4): Promise<T> {
   let lastError: Error = new Error('Request failed');
   for (let i = 0; i < attempts; i++) {
     try {

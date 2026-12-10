@@ -16,6 +16,8 @@ import {
   isZipMagic,
   parseTimelineJson,
   parseGpsFiles,
+  liveDayResults,
+  parseTimelineRecords,
   type ActivityRow,
   type DetectableJourney,
   type RailCoverage,
@@ -23,7 +25,7 @@ import {
   type RailTile,
   type VisitRow,
 } from '@locations/db/pure';
-import type { ModeUpdate, WorkerRequest, WorkerResponse } from './import-types';
+import type { LiveDayRows, ModeUpdate, WorkerRequest, WorkerResponse } from './import-types';
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 
@@ -112,6 +114,22 @@ async function handle(req: WorkerRequest): Promise<WorkerResponse> {
       activities,
       memories: (parsed.memories ?? []).map((m) => ({ start: m.start, end: m.end, distanceKm: m.distanceKm })),
     };
+  }
+  if (req.type === 'live-days') {
+    const results = liveDayResults(req.points, { days: req.days, timeZone: req.timezone, nowSec: req.nowSec });
+    // Same path as GPX files: records into stays and journeys, then trains fixed on the rail map.
+    const parsed = results.map((r) => ({ r, rows: parseTimelineRecords(r.records) }));
+    const journeys = parsed.flatMap((p) => p.rows.activities);
+    const rail = journeys.length ? await railFor(journeys) : null;
+    const days: LiveDayRows[] = parsed.map(({ r, rows }) => ({
+      day: r.day,
+      settled: r.settled,
+      open: r.open,
+      carriedFrom: r.carriedFrom,
+      visits: rows.visits.filter((v) => v.date === r.day),
+      activities: applyModeDetection(rows.activities, rail).filter((a) => a.date === r.day),
+    }));
+    return { type: 'live-days', days };
   }
   if (req.type === 'detect') {
     const rows = req.rows.filter((r) => !r.overridden);

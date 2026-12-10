@@ -5,7 +5,15 @@
  * Durable Object row-write allowance. Logic lives here, behind a tiny SQL interface,
  * so it is tested in Node against node:sqlite.
  */
-import { decodeBatch, encodeBatch, mergeDedupe, parseLiveBody, type LiveFormat, type LivePoint } from "@locations/db/pure";
+import {
+  decodeBatch,
+  encodeBatch,
+  mergeDedupe,
+  parseLiveBody,
+  type LiveFormat,
+  type LivePoint,
+  type LiveSyncState,
+} from "@locations/db/pure";
 import { hashSecret, safeEqual } from "./token";
 
 export type SqlValue = string | number | null;
@@ -26,6 +34,9 @@ export const PENDING_MAX_AGE_S = 60 * 86_400;
 export const PENDING_MAX_POINTS = 300_000;
 /** Largest upload body (Overland at 1,000 points is about 600 KB). */
 export const MAX_BODY_BYTES = 1_500_000;
+/** Points per read page (about 250 KB packed), and uploads per page at most. */
+export const POINTS_PAGE = 5_000;
+export const POINTS_PAGE_BATCHES = 200;
 
 export type IngestResult =
   | { ok: false; status: 401 }
@@ -62,6 +73,7 @@ export class LiveStore {
       unsupported integer not null default 0,
       last_at integer
     )`);
+    sql(`create table if not exists committed (day text primary key, through integer not null, at integer not null)`);
   }
 
   private meta(key: string): string | null {
@@ -91,6 +103,7 @@ export class LiveStore {
   wipe() {
     this.sql(`delete from batches`);
     this.sql(`delete from daily`);
+    this.sql(`delete from committed`);
     this.sql(`delete from meta`);
   }
 
@@ -169,10 +182,64 @@ export class LiveStore {
     return merged.filter((p) => p.t >= fromSec && p.t <= toSec);
   }
 
+  /** What the browser needs to plan a sync: every upload without its points, and the days written. */
+  syncState(): LiveSyncState {
+    const batches = this.sql(`select id, received, t_min, t_max, n from batches order by id`).map((r) => ({
+      id: n(r.id),
+      received: n(r.received),
+      tMin: n(r.t_min),
+      tMax: n(r.t_max),
+      n: n(r.n),
+    }));
+    const committed = this.sql(`select day, through from committed order by day`).map((r) => ({
+      day: String(r.day),
+      through: n(r.through),
+    }));
+    return { batches, committed };
+  }
+
+  /**
+   * Uploads touching a time range, in id order, a page at a time: whole uploads up to
+   * about POINTS_PAGE points, still packed, so each request stays small for both sides.
+   */
+  pointsPage(fromSec: number, toSec: number, afterId: number): { batches: string[]; next: number | null } {
+    const rows = this.sql(
+      `select id, n, points from batches where t_max >= ? and t_min <= ? and id > ? order by id limit ?`,
+      fromSec,
+      toSec,
+      afterId,
+      POINTS_PAGE_BATCHES,
+    );
+    const out: string[] = [];
+    let total = 0;
+    let last = afterId;
+    for (const r of rows) {
+      if (out.length > 0 && total + n(r.n) > POINTS_PAGE) return { batches: out, next: last };
+      out.push(String(r.points ?? "[]"));
+      total += n(r.n);
+      last = n(r.id);
+    }
+    return { batches: out, next: rows.length === POINTS_PAGE_BATCHES ? last : null };
+  }
+
+  /** Days written to the Timeline, each with the newest upload it included. */
+  markCommitted(days: string[], through: number, nowSec: number) {
+    for (const day of days) {
+      this.sql(
+        `insert into committed (day, through, at) values (?, ?, ?)
+         on conflict(day) do update set through = max(through, excluded.through), at = excluded.at`,
+        day,
+        through,
+        nowSec,
+      );
+    }
+  }
+
   /** Drop what is too old, then the oldest uploads beyond the point cap. Runs once a day. */
   prune(nowSec: number) {
     this.sql(`delete from batches where t_max < ?`, nowSec - PENDING_MAX_AGE_S);
     this.sql(`delete from daily where day < ?`, utcDay(nowSec - 30 * 86_400));
+    this.sql(`delete from committed where day < ?`, utcDay(nowSec - PENDING_MAX_AGE_S - 7 * 86_400));
     let total = n(this.sql(`select coalesce(sum(n), 0) as total from batches`)[0]?.total);
     while (total > PENDING_MAX_POINTS) {
       const oldest = this.sql(`select id, n from batches order by t_min limit 1`)[0];

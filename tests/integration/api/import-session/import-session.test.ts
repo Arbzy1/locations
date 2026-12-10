@@ -126,6 +126,14 @@ describe("browser import routes", () => {
     expect((await post("/api/import/start", start)).status).toBe(409);
   });
 
+  it("refuse to import into the phone sync source", async () => {
+    getSession.mockResolvedValue(sessionUser({ id: "user-a", emailVerified: true }));
+    vi.mocked(startImportJob).mockResolvedValue({ status: 422 });
+    const res = await post("/api/import/start", { ...start, label: "Phone (live)" });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toContain("phone sync");
+  });
+
   it("only accept rows for this tenant's open job", async () => {
     getSession.mockResolvedValue(sessionUser({ id: "user-a", emailVerified: true }));
     expect((await post("/api/import/other/rows", { visits: [stay] })).status).toBe(404);

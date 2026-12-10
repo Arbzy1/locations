@@ -53,5 +53,28 @@ export async function handleLiveBuffer(store: LiveStore, request: Request): Prom
     return json({ ok: true });
   }
   if (request.method === "GET" && pathname === "/status") return json(store.status(nowSec));
+  if (request.method === "GET" && pathname === "/sync-state") return json(store.syncState());
+  if (request.method === "GET" && pathname === "/points") {
+    const q = new URL(request.url).searchParams;
+    const from = Number(q.get("from"));
+    const to = Number(q.get("to"));
+    const after = Number(q.get("after") ?? 0);
+    if (![from, to, after].every(Number.isSafeInteger) || after < 0) return json({ error: "bad range" }, 400);
+    return json(store.pointsPage(from, to, after));
+  }
+  if (request.method === "POST" && pathname === "/committed") {
+    const body = (await request.json().catch(() => null)) as { days?: unknown; through?: unknown } | null;
+    const days = body?.days;
+    if (
+      !Array.isArray(days) ||
+      days.length > 400 ||
+      !days.every((d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)) ||
+      !Number.isSafeInteger(body?.through)
+    ) {
+      return json({ error: "bad days" }, 400);
+    }
+    store.markCommitted(days as string[], body!.through as number, nowSec);
+    return json({ ok: true });
+  }
   return json({ error: "Not found" }, 404);
 }

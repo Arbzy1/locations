@@ -13,3 +13,4 @@ export * from "./takeout-zip.js";
 export * from "./gps-files.js";
 export * from "./live-points.js";
 export * from "./live-days.js";
+export * from "./live-sync.js";
