@@ -32,6 +32,7 @@ import {
   type TenantId,
   type TimelineMemory,
 } from "@locations/db";
+import { isLiveSourceLabel } from "@locations/db/pure";
 import type { createDb } from "@locations/db";
 import { replayTimelineEdits } from "./timeline-edits";
 
@@ -354,7 +355,7 @@ export async function startImportJob(
     parsedCount: number;
     maxSources: number;
   },
-): Promise<{ status: 200; jobId: string; sourceId: string; label: string } | { status: 403 | 404 | 409 }> {
+): Promise<{ status: 200; jobId: string; sourceId: string; label: string } | { status: 403 | 404 | 409 | 422 }> {
   // A job that has not moved for IMPORT_IDLE_MS died (a failed upload or a closed tab);
   // fail it so it cannot block a new import.
   const stale = await db
@@ -384,10 +385,13 @@ export async function startImportJob(
       .where(and(eq(dataSources.tenant, tenant), eq(dataSources.id, opts.sourceId)))
       .limit(1);
     if (!existing) return { status: 404 };
+    // Phone sync owns its source: an import would replace or mix into it.
+    if (isLiveSourceLabel(existing.label)) return { status: 422 };
     sourceId = existing.id;
     label = existing.label;
   } else {
     const wanted = opts.label.trim();
+    if (isLiveSourceLabel(wanted)) return { status: 422 };
     // A label that already exists adds to that source (GPS files share one), so it
     // does not count against the source limit.
     const [same] = wanted
@@ -471,22 +475,25 @@ export async function openImportJob(db: Db, tenant: TenantId, jobId: string) {
   return job && job.status === "processing" ? job : null;
 }
 
-/** Store one validated batch under the job's source and bump the job's counters. */
-export async function appendImportRows(
+/**
+ * Insert validated stays and journeys under one source (and import job, or none for
+ * phone sync). One JSON parameter expanded by Postgres: building a 250-row Drizzle
+ * insert costs ~10 ms of Worker CPU, the whole free-plan budget. Values are bound.
+ */
+export async function insertTimelineRows(
   db: Db,
   tenant: TenantId,
-  job: { id: string; sourceId: string },
+  sourceId: string,
+  jobId: string | null,
   rows: { visits: VisitInput[]; activities: ActivityInput[] },
 ) {
-  // One JSON parameter expanded by Postgres: building a 250-row Drizzle insert costs
-  // ~10 ms of Worker CPU, the whole free-plan budget. Values are bound, never spliced.
   if (rows.visits.length) {
     await db.execute(sql`
       insert into visits (tenant, source_id, start, "end", date, lat, lon, cluster, semantic_type, place_id,
         duration_minutes, fix_lat, fix_lon, fix_count, place_key, google_name, import_job_id)
-      select ${tenant}, ${job.sourceId}, x.start, x."end", x.date, x.lat, x.lon, x.cluster, x."semanticType",
+      select ${tenant}, ${sourceId}, x.start, x."end", x.date, x.lat, x.lon, x.cluster, x."semanticType",
         x."placeId", x."durationMinutes", x."fixLat", x."fixLon", x."fixCount", x."placeKey", x."googleName",
-        ${job.id}
+        ${jobId}
       from jsonb_to_recordset(${JSON.stringify(rows.visits)}::jsonb) as x(
         start text, "end" text, date text, lat real, lon real, cluster text, "semanticType" text, "placeId" text,
         "durationMinutes" real, "fixLat" real, "fixLon" real, "fixCount" integer, "placeKey" text, "googleName" text)`);
@@ -495,14 +502,24 @@ export async function appendImportRows(
     await db.execute(sql`
       insert into activities (tenant, source_id, start, "end", date, start_lat, start_lon, end_lat, end_lon, mode,
         distance_meters, duration_minutes, path, google_mode, mode_detail, rail_geometry, import_job_id)
-      select ${tenant}, ${job.sourceId}, x.start, x."end", x.date, x."startLat", x."startLon", x."endLat", x."endLon",
+      select ${tenant}, ${sourceId}, x.start, x."end", x.date, x."startLat", x."startLon", x."endLat", x."endLon",
         x.mode, x."distanceMeters", x."durationMinutes", x.path, x."googleMode", x."modeDetail", x."railGeometry",
-        ${job.id}
+        ${jobId}
       from jsonb_to_recordset(${JSON.stringify(rows.activities)}::jsonb) as x(
         start text, "end" text, date text, "startLat" real, "startLon" real, "endLat" real, "endLon" real, mode text,
         "distanceMeters" real, "durationMinutes" real, path jsonb, "googleMode" text, "modeDetail" jsonb,
         "railGeometry" jsonb)`);
   }
+}
+
+/** Store one validated batch under the job's source and bump the job's counters. */
+export async function appendImportRows(
+  db: Db,
+  tenant: TenantId,
+  job: { id: string; sourceId: string },
+  rows: { visits: VisitInput[]; activities: ActivityInput[] },
+) {
+  await insertTimelineRows(db, tenant, job.sourceId, job.id, rows);
   await db
     .update(importJobs)
     .set({

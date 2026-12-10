@@ -88,3 +88,28 @@ describe("LiveStore", () => {
     expect(store.status(NOW).lastReceivedAt).toBeNull();
   });
 });
+
+describe("LiveStore sync reads", () => {
+  it("lists uploads without points, pages them by size, and records written days", async () => {
+    const store = await storeWithToken();
+    for (let i = 0; i < 3; i++) {
+      await store.ingest({ secret: SECRET, device: null, body: ot(NOW - 3000 + i * 60), nowSec: NOW });
+    }
+    const state = store.syncState();
+    expect(state.batches.map((b) => b.n)).toEqual([1, 1, 1]);
+    expect(state.committed).toEqual([]);
+    expect(JSON.stringify(state)).not.toContain("10.5");
+
+    const first = store.pointsPage(NOW - 4000, NOW, 0);
+    expect(first.batches).toHaveLength(3);
+    expect(first.next).toBeNull();
+    expect(store.pointsPage(NOW - 4000, NOW, state.batches[1].id).batches).toHaveLength(1);
+    expect(store.pointsPage(NOW + 10, NOW + 20, 0).batches).toHaveLength(0);
+
+    store.markCommitted(["2026-05-28"], 3, NOW);
+    store.markCommitted(["2026-05-28"], 2, NOW);
+    expect(store.syncState().committed).toEqual([{ day: "2026-05-28", through: 3 }]);
+    store.wipe();
+    expect(store.syncState()).toEqual({ batches: [], committed: [] });
+  });
+});

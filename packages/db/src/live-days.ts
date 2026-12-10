@@ -152,6 +152,37 @@ export function thinPath<T>(items: T[], max = LIVE_MAX_PATH_POINTS): T[] {
   return out;
 }
 
+// ----------------------------------------------------------------- motion ---------
+
+/** Phone motion labels (Overland reports iOS's) to Timeline activity types. */
+const MOTION_TYPES: Record<string, string> = {
+  walking: "walking",
+  running: "walking",
+  cycling: "cycling",
+  driving: "in passenger vehicle",
+  automotive: "in passenger vehicle",
+};
+
+/**
+ * What the phone said you were doing during a journey: the label on most of its
+ * moving fixes, or null when too few fixes carry one (OwnTracks sends none) or they
+ * disagree. Speed alone cannot tell a bike from a slow car.
+ */
+export function motionActivity(points: LivePoint[], fromSec: number, toSec: number): string | null {
+  const counts = new Map<string, number>();
+  let labelled = 0;
+  for (const p of points) {
+    if (p.t < fromSec || p.t > toSec || !p.motion) continue;
+    const type = MOTION_TYPES[p.motion.toLowerCase()];
+    if (!type) continue;
+    counts.set(type, (counts.get(type) ?? 0) + 1);
+    labelled += 1;
+  }
+  if (labelled < 3) return null;
+  const [type, n] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+  return n >= labelled * 0.6 ? type : null;
+}
+
 // ------------------------------------------------------------------- days ---------
 
 export type LiveDay = {
@@ -181,7 +212,12 @@ export function livePointsToRecords(points: LivePoint[], opts: { day: string; ti
     const s = startSec(r);
     return s >= start && s < end;
   });
-  const records = mine.map(({ r }) => (r.timelinePath ? { ...r, timelinePath: thinPath(r.timelinePath) } : r));
+  const records = mine.map(({ r }) => {
+    if (r.timelinePath) return { ...r, timelinePath: thinPath(r.timelinePath) };
+    const said = r.activity ? motionActivity(usable, startSec(r), endSec(r)) : null;
+    // Rail and speed checks after this still catch a train or an impossible "walk".
+    return said && r.activity ? { ...r, activity: { ...r.activity, topCandidate: { type: said } } } : r;
+  });
   const carried = all.find((r) => r.visit && startSec(r) < start && endSec(r) > start);
   return {
     day: opts.day,

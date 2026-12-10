@@ -1,4 +1,4 @@
-import type { ActivityDraft, DayStatsRow, JourneyModeFields, PathPoint, VisitDraft } from '@locations/db/pure';
+import type { ActivityDraft, DayStatsRow, JourneyModeFields, LivePoint, PathPoint, VisitDraft } from '@locations/db/pure';
 
 /** A stored journey as /api/journeys/detect-input pages it out. */
 export type DetectInputRow = {
@@ -33,7 +33,19 @@ export type WorkerRequest =
       activities: Record<string, unknown>[];
       timezone: string | null;
     }
-  | { type: 'detect'; rows: DetectInputRow[] };
+  | { type: 'detect'; rows: DetectInputRow[] }
+  /** Phone points into each day's stays and journeys, ready to write. */
+  | { type: 'live-days'; points: LivePoint[]; days: string[]; timezone: string; nowSec: number };
+
+/** One day of phone points, worked out in the browser. */
+export type LiveDayRows = {
+  day: string;
+  settled: boolean;
+  open: boolean;
+  carriedFrom: string | null;
+  visits: VisitDraft[];
+  activities: ActivityDraft[];
+};
 
 export type ParsedExport = {
   type: 'parsed';
@@ -49,4 +61,5 @@ export type ParsedExport = {
 export type WorkerResponse =
   | ParsedExport
   | { type: 'aggregated'; dayStats: DayStatsRow[]; analytics: Record<string, unknown> }
-  | { type: 'detected'; updates: ModeUpdate[]; checked: number };
+  | { type: 'detected'; updates: ModeUpdate[]; checked: number }
+  | { type: 'live-days'; days: LiveDayRows[] };

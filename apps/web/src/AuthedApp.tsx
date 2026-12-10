@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useLiveSync } from './hooks/useLiveSync';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -352,6 +353,17 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
       cancelled = true;
     };
   }, [aggregates?.stale, modesOutdated, isDemo, importing, userTimezone, invalidateLocation, refetchAggregates]);
+
+  // Finished days from the phone buffer: the aggregates rebuild above picks them up.
+  const onLiveSynced = useCallback(
+    (written: number) => {
+      if (written > 0) toast.success(`Added ${written} ${written === 1 ? 'day' : 'days'} from your phone.`);
+      invalidateLocation();
+      void refetchAggregates();
+    },
+    [invalidateLocation, refetchAggregates],
+  );
+  useLiveSync({ enabled: !isDemo && !importing && Boolean(sessionUserId), timezone: userTimezone, onSynced: onLiveSynced });
 
   useEffect(() => {
     if (isDemo || overviewLoading || importing || hasData) return;

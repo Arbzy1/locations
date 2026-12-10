@@ -5,6 +5,7 @@
 import type { Env } from "../env";
 import { formatToken, hashSecret, newSecret } from "./token";
 import type { LiveStatus } from "./store";
+import type { LiveSyncState } from "@locations/db/pure";
 
 /** Name of a user's buffer. Changing it would orphan every buffer and token. */
 export const liveObjectName = (userId: string) => `live:v1:${userId}`;
@@ -46,6 +47,38 @@ export async function liveStatus(env: Env, userId: string): Promise<LiveStatus> 
   const res = await stub.fetch(`${INTERNAL}/status`);
   if (!res.ok) throw new Error(`live status failed (${res.status})`);
   return (await res.json()) as LiveStatus;
+}
+
+/** Uploads (without points) and written days, for the browser to plan a sync. */
+export async function liveSyncState(env: Env, userId: string): Promise<LiveSyncState> {
+  const { stub } = stubFor(env, userId);
+  const res = await stub.fetch(`${INTERNAL}/sync-state`);
+  if (!res.ok) throw new Error(`live sync state failed (${res.status})`);
+  return (await res.json()) as LiveSyncState;
+}
+
+/** One page of packed uploads touching a time range (see LiveStore.pointsPage). */
+export async function livePointsPage(
+  env: Env,
+  userId: string,
+  range: { from: number; to: number; after: number },
+): Promise<{ batches: string[]; next: number | null }> {
+  const { stub } = stubFor(env, userId);
+  const q = new URLSearchParams({ from: String(range.from), to: String(range.to), after: String(range.after) });
+  const res = await stub.fetch(`${INTERNAL}/points?${q}`);
+  if (!res.ok) throw new Error(`live points failed (${res.status})`);
+  return (await res.json()) as { batches: string[]; next: number | null };
+}
+
+/** Record days as written, so they are rewritten only when newer uploads touch them. */
+export async function markLiveCommitted(env: Env, userId: string, days: string[], through: number): Promise<void> {
+  const { stub } = stubFor(env, userId);
+  const res = await stub.fetch(`${INTERNAL}/committed`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ days, through }),
+  });
+  if (!res.ok) throw new Error(`live committed failed (${res.status})`);
 }
 
 /** Account deletion: drop the buffer's token, points and counters. Missing binding: nothing to do. */

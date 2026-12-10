@@ -5,6 +5,8 @@ import { Button } from "../ui/button";
 import { Card, CardTitle } from "../ui/card";
 import { useLiveStatus } from "../../hooks/useApi";
 import { agoText, liveWarnings } from "../../lib/live/status";
+import { runLiveSync, syncText } from "../../lib/live/sync";
+import { useUnits } from "../../lib/units";
 
 type Props = {
   onMessage: (msg: string) => void;
@@ -69,6 +71,20 @@ export default function SettingsPhoneSync({ onMessage, onError }: Props) {
   const nowSec = Math.floor(dataUpdatedAt / 1000);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["live-status"] });
+  const { timezone } = useUnits();
+  const [syncing, setSyncing] = useState(false);
+
+  async function syncNow() {
+    setSyncing(true);
+    try {
+      onMessage(syncText(await runLiveSync({ timezone })));
+      await refresh();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Could not add your phone's days");
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   async function createToken() {
     if (status?.token && !window.confirm("Make a new token? The phone using the old one will stop syncing until you update it.")) return;
@@ -164,7 +180,7 @@ export default function SettingsPhoneSync({ onMessage, onError }: Props) {
               <dd className="text-text">{status.today.points.toLocaleString("en-GB")}</dd>
             </div>
             <div>
-              <dt className="text-xs text-text-muted">Waiting</dt>
+              <dt className="text-xs text-text-muted">Points kept</dt>
               <dd className="text-text">{status.pending.points.toLocaleString("en-GB")}</dd>
             </div>
             <div>
@@ -172,9 +188,18 @@ export default function SettingsPhoneSync({ onMessage, onError }: Props) {
               <dd className="truncate text-text">{status.token.device ?? "Not named"}</dd>
             </div>
           </dl>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" disabled={syncing} onClick={() => void syncNow()} title="Add finished days to your Timeline now">
+              <RefreshCw size={16} className={syncing ? "animate-spin" : undefined} /> {syncing ? "Adding days…" : "Sync now"}
+            </Button>
+            <span className="text-xs text-text-muted">
+              Finished days are added automatically while the app is open. A day is finished 3 hours after midnight
+              once you have left your last stop, or after 36 hours.
+            </span>
+          </div>
           <p className="text-xs text-text-muted">
             Daily limit: {status.caps.requests.toLocaleString("en-GB")} uploads or {status.caps.points.toLocaleString("en-GB")} points.
-            Waiting points are kept for up to 60 days.
+            Points are kept for 60 days, so a day can be worked out again when late points arrive.
           </p>
           {warnings.map((w) => (
             <p key={w} role="status" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-text">
