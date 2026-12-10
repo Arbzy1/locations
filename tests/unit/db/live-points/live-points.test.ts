@@ -48,7 +48,7 @@ describe("parseOwnTracks", () => {
   it("keeps only the fields needed, in SI units", () => {
     const r = parseOwnTracks(ownTracks(), NOW);
     expect(r.points).toEqual([
-      { t: NOW - 60, lat: 10.123457, lon: 20.5, acc: 12, alt: 31.3, vel: 10, batt: 80, motion: null },
+      { t: NOW - 60, lat: 10.123457, lon: 20.5, acc: 12, alt: 31.3, vel: 10, batt: 80, motion: null, app: "owntracks" },
     ]);
     expect(JSON.stringify(r.points)).not.toContain("HomeNetwork");
     expect(r).toMatchObject({ format: "owntracks", ignored: 0, rejected: 0, unsupported: 0 });
@@ -90,7 +90,7 @@ describe("parseOverland", () => {
   it("reads GeoJSON [lon, lat] points", () => {
     const r = parseOverland({ locations: [overlandFeature(NOW - 10)] }, NOW);
     expect(r.points).toEqual([
-      { t: NOW - 10, lat: 10.25, lon: 20.5, acc: 8, alt: 40, vel: 1.5, batt: 55, motion: "walking" },
+      { t: NOW - 10, lat: 10.25, lon: 20.5, acc: 8, alt: 40, vel: 1.5, batt: 55, motion: "walking", app: "overland" },
     ]);
   });
 

@@ -12,6 +12,9 @@ const MIN_MOVE_M = 300;
 export const MAX_FIX_ACCURACY_M = 200;
 
 const iso = (s: number) => new Date(s * 1000).toISOString();
+
+/** How record times are written: UTC by default; live sync writes local-offset times. */
+export type FormatTime = (unixSeconds: number) => string;
 const geo = (lat: number, lon: number) => `geo:${lat},${lon}`;
 
 type Stay = { startS: number; endS: number; lat: number; lon: number; first: number; last: number };
@@ -30,12 +33,12 @@ export function modeForSpeed(kmh: number): string {
 }
 
 /** A GPS path as a timelinePath record, so it attaches to journeys like any other path. */
-export function pathRecord(fixes: PathPoint[]): RawTimelineRecord | null {
+export function pathRecord(fixes: PathPoint[], formatTime: FormatTime = iso): RawTimelineRecord | null {
   if (!fixes.length) return null;
   return {
-    startTime: iso(fixes[0][2]),
-    endTime: iso(fixes[fixes.length - 1][2]),
-    timelinePath: fixes.map(([lat, lon, s]) => ({ point: geo(lat, lon), time: iso(s) })),
+    startTime: formatTime(fixes[0][2]),
+    endTime: formatTime(fixes[fixes.length - 1][2]),
+    timelinePath: fixes.map(([lat, lon, s]) => ({ point: geo(lat, lon), time: formatTime(s) })),
   };
 }
 
@@ -44,7 +47,7 @@ export function pathRecord(fixes: PathPoint[]): RawTimelineRecord | null {
  * journeys: 10+ minutes within ~200 m is a stay at the median position; the fixes
  * between two stays are a journey with that GPS path.
  */
-export function detectStaysAndMoves(input: PathPoint[]): RawTimelineRecord[] {
+export function detectStaysAndMoves(input: PathPoint[], formatTime: FormatTime = iso): RawTimelineRecord[] {
   const fixes = [...input].sort((a, b) => a[2] - b[2]);
   const stays: Stay[] = [];
 
@@ -88,8 +91,8 @@ export function detectStaysAndMoves(input: PathPoint[]): RawTimelineRecord[] {
   const records: RawTimelineRecord[] = [];
   stays.forEach((stay, k) => {
     records.push({
-      startTime: iso(stay.startS),
-      endTime: iso(stay.endS),
+      startTime: formatTime(stay.startS),
+      endTime: formatTime(stay.endS),
       visit: { topCandidate: { placeLocation: geo(stay.lat, stay.lon), semanticType: "Unknown" } },
     });
     const next = stays[k + 1];
@@ -102,8 +105,8 @@ export function detectStaysAndMoves(input: PathPoint[]): RawTimelineRecord[] {
     if (meters < MIN_MOVE_M || next.startS <= stay.endS) return;
     const hours = (next.startS - stay.endS) / 3600;
     records.push({
-      startTime: iso(stay.endS),
-      endTime: iso(next.startS),
+      startTime: formatTime(stay.endS),
+      endTime: formatTime(next.startS),
       activity: {
         start: geo(stay.lat, stay.lon),
         end: geo(next.lat, next.lon),
@@ -111,7 +114,7 @@ export function detectStaysAndMoves(input: PathPoint[]): RawTimelineRecord[] {
         topCandidate: { type: modeForSpeed(meters / 1000 / Math.max(hours, 1 / 60)) },
       },
     });
-    const pathRec = pathRecord(path);
+    const pathRec = pathRecord(path, formatTime);
     if (pathRec) records.push(pathRec);
   });
   return records;
