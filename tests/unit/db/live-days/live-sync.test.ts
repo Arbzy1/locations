@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyModeDetection,
   dirtyLiveDays,
+  parseTimelineRecords,
   isLiveSourceLabel,
   liveDayResults,
   liveThrough,
@@ -96,5 +98,43 @@ describe("isLiveSourceLabel", () => {
     expect(isLiveSourceLabel("Phone (live)")).toBe(true);
     expect(isLiveSourceLabel("  phone   (LIVE) ")).toBe(true);
     expect(isLiveSourceLabel("Phone")).toBe(false);
+  });
+});
+
+describe("journey modes from the phone's motion label", () => {
+  const withMotion = (pts: LivePoint[], motion: string | null) => pts.map((p) => ({ ...p, app: "overland" as const, motion }));
+  const day = (motion: string | null, speedFrom = WORK) => [
+    ...withMotion(still(at("2026-12-07T07:00:00Z"), at("2026-12-07T09:00:00Z"), HOME), "stationary"),
+    ...withMotion(walk(at("2026-12-07T09:00:30Z"), at("2026-12-07T09:30:00Z"), HOME, speedFrom), motion),
+    ...withMotion(still(at("2026-12-07T09:30:30Z"), at("2026-12-07T12:00:00Z"), speedFrom), "stationary"),
+  ];
+  const modeOf = (pts: LivePoint[]) =>
+    liveDayResults(pts, { days: ["2026-12-07"], timeZone: "Europe/London", nowSec: at("2026-12-09T12:00:00Z") })[0]
+      .records.find((r) => r.activity)?.activity?.topCandidate?.type;
+  // 5.5 km in 30 minutes: 11 km/h, a bike or a slow car by speed alone.
+  const FAR = { lat: 10.05, lon: 20 };
+
+  it("keeps a bike ride as cycling", () => {
+    expect(modeOf(day("cycling", FAR))).toBe("cycling");
+  });
+
+  it("uses driving for a car, and falls back to speed without labels", () => {
+    expect(modeOf(day("driving", FAR))).toBe("in passenger vehicle");
+    expect(modeOf(day(null, FAR))).toBe("in passenger vehicle");
+  });
+
+  it("stays cycling through the worker's rows and speed checks", () => {
+    const [result] = liveDayResults(day("cycling", FAR), {
+      days: ["2026-12-07"],
+      timeZone: "Europe/London",
+      nowSec: at("2026-12-09T12:00:00Z"),
+    });
+    const rows = parseTimelineRecords(result.records);
+    expect(applyModeDetection(rows.activities, null).map((a) => a.mode)).toEqual(["cycling"]);
+  });
+
+  it("ignores a label most fixes do not share", () => {
+    const pts = day("cycling", FAR).map((p, i) => (p.motion === "cycling" && i % 2 ? { ...p, motion: "driving" } : p));
+    expect(modeOf(pts)).toBe("in passenger vehicle");
   });
 });
