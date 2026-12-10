@@ -1,6 +1,7 @@
 # Features
 
-What the hosted app does today. Nothing here is a roadmap.
+What the app does once the open pull requests up to #79 are merged (production lags
+until then). Nothing here is a roadmap.
 
 ## Maps
 
@@ -27,6 +28,7 @@ What the hosted app does today. Nothing here is a roadmap.
 - Tap a journey (on the map or in the timeline) to bring it forward and fade the rest; a legend of the day's transport modes hides or shows each one
 - Trains detected from GPS: a journey Google called driving, a bus, unknown, or a "walk" at train speed becomes a train (or Underground) when most of its points sit on a railway (Great Britain and Ireland). Walks at cycling speed, "drives" at walking pace and flights are fixed too. Each change has a "Detected" badge with one tap back to Google's label; weaker matches say "Might be a train"
 - Notes on any stay or journey, and transport-mode fixes that also update stats and Routes; both survive re-imports
+- **Edit stays:** change arrival and leave times, move a stay to another of your places, split it at a time, merge it with the next one, or hide it. Journeys can be hidden too. Add a stay (time range and place) from Day View; "Hidden on this day" lists hidden items with Restore. Edits are kept and replayed after re-importing the same export; added stays live in an "Added by you" source that imports never replace
 - **Routes** (Map > Lines, `/routes`): every journey line for a day, month, year, or custom range, coloured by mode, with month and year chips and a mode legend
 - Basemaps: auto (follows theme), street, satellite; optional vector style from env
 - 3D buildings when a vector style is configured
@@ -61,6 +63,25 @@ What the hosted app does today. Nothing here is a roadmap.
 - Activity guesses from dwell, hour of day, and Google place type (not an LLM; place names stay off the list)
 - Coverage percent and visit badges (days tracked, places, walking miles)
 
+## Business mileage (Pro)
+
+- **Mileage** (`/mileage`): every car journey in a UK tax year (6 April to 5 April), opening on the latest year with car journeys
+- Mark journeys business or personal, with a purpose; mark all journeys to or from Work in one go (with HMRC's commuting note)
+- **Mark by place:** the places you drove to most that year, each with journeys and miles, marked business in one go with a purpose
+- HMRC approved mileage allowance: 45p a mile for the first 10,000 business miles, then 25p; motorcycles 24p
+- Export the business journeys as CSV, or **Print or PDF** a claim (name, vehicle, optional registration, rate bands, every journey with time and purpose, totals, a warning for journeys with no purpose, and a note that it supports your records and is not tax advice)
+- Journey ends are named by your label, Google's name, Home or Work, then a street from places already looked up
+
+## Phone sync (Pro)
+
+- Settings → Phone sync: an endpoint URL and a token for **Overland** (iPhone) or **OwnTracks** (Android or iPhone), with set-up steps for each
+- Points wait in a per-user buffer for up to 60 days (daily limits on uploads and points); "What has arrived" shows the last upload, points today and points kept
+- While the app is open, finished days become stays and journeys in a "Phone (live)" source (first after 15 seconds, then every 30 minutes); **Sync now** does it at once. A day is finished 3 hours after midnight, or 36 hours after, if a stay is still open
+- A late upload rewrites the affected days with the same rows each time; days that already have imported Google history are skipped
+- Journey modes use the phone's motion label (Overland) when most points agree, otherwise speed; trains still come from the railway check
+- Stop accepting points, or turn off and delete waiting points
+- Off on a server until `LIVE_INGEST_ENABLED` is `"true"`
+
 ## Search
 
 - Command palette from the header (`Ctrl/Cmd+K`). Desktop dialog, bottom sheet on phones
@@ -75,10 +96,11 @@ What the hosted app does today. Nothing here is a roadmap.
 - Export instructions and troubleshooting for Android, iPhone and iPad, and older Takeout archives at `/timeline-guide`, in onboarding, and in Timeline settings
 - Upload Google Timeline JSON or a Takeout ZIP. Your browser reads the file and computes statistics, then uploads checked batches with progress updates. File and record limits depend on your plan
 - Choose or drop a file in onboarding or Timeline settings. The preview shows the file used, date range and counts. When updating a source, it also shows date overlap and explains the update choices
-- One source per Google account; label, colour, rename, re-upload, merge (optional skip overlapping days), or delete a source
+- Also imports GPX, KML and KMZ files from other GPS apps
+- One source per Google account; label, colour, rename, re-upload, merge (optional skip overlapping days), or delete a source. The free plan keeps one Timeline source; Pro allows up to 20
 - Delete a date range (optionally per source) from Settings
 - Delete everything at a place (stays, journeys to or from it, GPS points within 200 m)
-- Export GPX or GeoJSON (up to a year, journeys included) or a stays CSV, with home blurred to about 1 km by default
+- Export GPX or GeoJSON (Pro; up to a year, journeys included) or a stays CSV, with home blurred to about 1 km by default
 - Reprocess a capped batch of predicted routes from Settings
 - Import progress shows records parsed, visits written, and the chosen file name
 - Timezone skew is a warning only (dates are not rewritten)
@@ -88,7 +110,7 @@ What the hosted app does today. Nothing here is a roadmap.
 ## Account
 
 - Sign up with Google (when configured) or email and password (unless signup is turned off; then `/signup` shows a closed-signup page)
-- Onboarding at `/onboarding` guides users through export, email verification, billing if required, and import. Empty accounts are sent there from Hotspots.
+- Onboarding at `/onboarding` guides users through export, email verification and import. Empty accounts are sent there from Hotspots.
 - Import history and data-health counts under Explore
 - Verify email with a link or a 6-digit code; resend from Settings
 - Sign in with Google (when `GET /api/config` `googleAuth` is true), password, a one-time email link, or a 6-digit code
@@ -99,22 +121,29 @@ What the hosted app does today. Nothing here is a roadmap.
 - Download a GDPR pack ZIP (account JSON, visits/activities JSONL, HTML summary with no map tiles)
 - Public demo with sample journeys (read-only) and a skippable scripted tour for the demo role
 - Public marketing pages outside the app shell: `/` landing, `/pricing`, `/status`, `/changelog` (Privacy, Terms, and Cookies links on those pages)
+- **Free Timeline viewer** at `/view`, no account: drop a Timeline export and see its date range, days, visits, journeys and miles, a heatmap, top places, transport modes and days per year. The file is read in the browser and never uploaded
+- **Guides** at `/guides`: viewing Timeline on a computer, exporting on Android and iPhone, deleted or missing Timeline, the file formats, and HMRC mileage from Timeline
+- `/robots.txt` and `/sitemap.xml` from the Worker: only the production host is indexed
 - In-app changelog under Explore (`/updates`)
 - Staff (`admin` / `developer`) can open the `/admin` Admin panel for accounts, flags, billing, imports, exports, email, maps, analytics, audit, and diagnostics. They cannot open another user’s maps. Own-tenant counts stay on `/admin/me`. Admin can invite (`user` / `developer`), send a password reset, unverify, unlock stuck jobs (fail only, user re-uploads), reset flags to env, and send a self-test email to their own inbox. Developer stays GET-only. Demo create/reset stays `npm run auth:create-demo`.
 - Env feature flags on `GET /api/config` (`globe`, `demoTour`, `landing`)
 - Miles or kilometres, and an IANA timezone
 - Opt-in monthly recap email (counts only; off by default)
+- **Plans:** Free imports and views everything, with one Timeline source. Pro adds the Journey Cost garage and fill-ups, the business mileage log, GPX and GeoJSON exports, phone sync and up to 20 sources. With billing not configured (no Stripe key), everything is open
 - Stripe subscribe (monthly or yearly) and customer portal when billing is configured
 - Customer portal for invoices, payment method, pause, and cancel (enable pause in the Stripe Dashboard)
 - Failed payment: read-only grace copy in Settings until `graceUntil`, with import paused
 - Status email when import finishes or fails, and when billing becomes active, past due, or canceled
 - Delete one Timeline source, or delete the account (wipes Timeline rows, uploads, export packs, sessions, and the Stripe customer)
 - Privacy, Terms, and Cookies pages
+- Cloudflare Turnstile on sign-up, password sign-in, magic links, emailed codes and password reset, when `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` and `TURNSTILE_HOSTNAMES` are set
+- Error reports to Sentry when `SENTRY_DSN` is set, from the API, queue, cron and browser, scrubbed of coordinates, emails, query strings and tokens
 
 Possible later work (not a roadmap): [Further features and pages](ideas.md).
 
 ## Not in the app
 
-- Live Google Location sharing or a phone tracker
-- Editing individual visits on the map
+- Live Google Location sharing, or a phone app of our own (phone sync uses Overland or OwnTracks)
 - Sharing a map with other people
+- Photos on the timeline
+- Two-factor sign-in or passkeys
