@@ -28,6 +28,7 @@ import { EMAIL_KINDS } from "./email/kinds";
 import { sendEmailSafe } from "./email";
 import { createAuth } from "./auth";
 import { deleteR2Prefix } from "./r2-prefix";
+import { wipeLiveBuffer } from "./live/service";
 import {
   closeDb,
   getDb,
@@ -508,6 +509,7 @@ export async function wipeOpsUser(
       await deleteR2Prefix(env.UPLOADS, `uploads/${target.id}/`);
       await deleteR2Prefix(env.UPLOADS, `exports/${target.id}/`);
     }
+    await wipeLiveBuffer(env, target.id);
     const stripe = await stripeClient(env);
     if (stripe && sub?.stripeCustomerId) {
       await stripe.customers.del(sub.stripeCustomerId).catch(() => undefined);
