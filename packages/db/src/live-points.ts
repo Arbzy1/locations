@@ -127,6 +127,12 @@ export function parseOverland(body: unknown, nowSec: number): LiveParse {
       out.ignored += 1;
       continue;
     }
+    // Trip summaries and tracking-stats actions ride in the same array but are not
+    // fixes (a visit is still a real fix, so it stays).
+    if (props.type === "trip" || (typeof props.action === "string" && props.action !== "visit")) {
+      out.ignored += 1;
+      continue;
+    }
     const ms = typeof props.timestamp === "string" ? Date.parse(props.timestamp) : NaN;
     const [lon, lat] = geometry.coordinates as unknown[];
     const p = point(Number.isFinite(ms) ? ms / 1000 : null, lat, lon, {

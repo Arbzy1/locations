@@ -104,6 +104,30 @@ describe("parseOverland", () => {
     expect(r.rejected).toBe(1);
   });
 
+  it("skips trip summaries and tracking-stats actions but keeps visits", () => {
+    const trip = overlandFeature(NOW - 60, { type: "trip", mode: "walk", distance: 1200 });
+    delete (trip.properties as Record<string, unknown>).timestamp;
+    const r = parseOverland(
+      {
+        locations: [
+          trip,
+          overlandFeature(NOW - 50, { action: "pause" }),
+          overlandFeature(NOW - 40, { action: "visit", arrival_date: "x" }),
+          overlandFeature(NOW - 30),
+        ],
+      },
+      NOW,
+    );
+    expect(r.points.map((p) => p.t)).toEqual([NOW - 40, NOW - 30]);
+    expect(r).toMatchObject({ ignored: 2, rejected: 0 });
+  });
+
+  it("reads timestamps with a numeric offset", () => {
+    const local = new Date((NOW - 60 - 7 * 3600) * 1000).toISOString().slice(0, 19);
+    const r = parseOverland({ locations: [overlandFeature(0, { timestamp: `${local}-0700` })] }, NOW);
+    expect(r.points[0]?.t).toBe(NOW - 60);
+  });
+
   it("treats negative speed as unknown", () => {
     expect(parseOverland({ locations: [overlandFeature(NOW, { speed: -1 })] }, NOW).points[0]?.vel).toBeNull();
   });

@@ -13,8 +13,13 @@ export type SqlRow = Record<string, SqlValue>;
 /** Runs one statement and returns its rows (Durable Object `sql.exec(...).toArray()`). */
 export type SqlExec = (query: string, ...params: SqlValue[]) => SqlRow[];
 
-/** Uploads accepted per UTC day; more are acknowledged but dropped, so phones stop resending. */
-export const DAILY_REQUEST_CAP = 2_000;
+/**
+ * Uploads accepted per UTC day; more are acknowledged but dropped, so phones stop
+ * resending. OwnTracks posts one point per request, so a phone that was offline for a
+ * day sends a day's backlog on top of today's: 5,000 leaves room for that (the
+ * live-sim rehearsal dropped points at 2,000 with a 60-second Move interval).
+ */
+export const DAILY_REQUEST_CAP = 5_000;
 export const DAILY_POINT_CAP = 20_000;
 /** Points kept while waiting to be processed: older or beyond this, the oldest go. */
 export const PENDING_MAX_AGE_S = 60 * 86_400;

@@ -27,7 +27,7 @@ export function liveWarnings(s: LiveStatus, nowSec: number): string[] {
   }
   if (s.today.dropped > 0) {
     out.push(
-      `Today's limit was reached, so ${s.today.dropped.toLocaleString("en-GB")} points were not kept. Use Significant mode in OwnTracks or a larger batch size in Overland.`,
+      `Today's limit was reached, so ${s.today.dropped.toLocaleString("en-GB")} points were not kept. Use Significant mode in OwnTracks (not Move), and in Overland keep Pause Updates Automatically on.`,
     );
   } else if (s.today.requests > s.caps.requests * 0.8 || s.today.points > s.caps.points * 0.8) {
     out.push("Your phone is close to today's limit. A lower tracking frequency will keep every point.");
