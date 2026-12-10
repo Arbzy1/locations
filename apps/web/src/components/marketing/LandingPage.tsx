@@ -103,6 +103,9 @@ export default function LandingPage() {
       </div>
 
       <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <Button asChild variant="ghost" title="See a Timeline file on a map, read in your browser, no account needed">
+          <Link to="/view">Free Timeline viewer</Link>
+        </Button>
         <Button asChild variant="ghost" title="Learn how to export your Google Maps Timeline">
           <Link to="/timeline-guide">Timeline export guide</Link>
         </Button>
