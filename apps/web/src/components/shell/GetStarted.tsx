@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Circle, CreditCard, Mail, Upload } from 'lucide-react';
+import { CheckCircle2, Circle, Mail, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { authClient, useSession } from '../../lib/auth';
-import { useOverview, usePublicConfig } from '../../hooks/useApi';
-import { useUnits } from '../../lib/units';
+import { useOverview } from '../../hooks/useApi';
 import ImportDropZone from '../explorer/ImportDropZone';
 import TimelineExportGuide from '../explorer/TimelineExportGuide';
 import { Button } from '../ui/button';
@@ -27,19 +26,13 @@ function Step({ done, children }: { done: boolean; children: React.ReactNode }) 
 /** The one first-run screen: what to export from Google, and where to drop it. */
 export default function GetStarted({ isDemo = false }: { isDemo?: boolean }) {
   const { data: session, refetch: refetchSession } = useSession();
-  const { data: publicConfig } = usePublicConfig();
-  const { entitlements } = useUnits();
   const user = session?.user as { email?: string; emailVerified?: boolean; role?: string } | undefined;
   const effectiveIsDemo = isDemo || user?.role === 'demo';
-  const isStaff = user?.role === 'admin' || user?.role === 'developer';
   const email = user?.email ?? '';
   const verified = Boolean(user?.emailVerified);
   const { data: overview } = useOverview();
   const hasData = (overview?.total_visits ?? 0) > 0 || (overview?.total_activities ?? 0) > 0;
 
-  const billingRequired = Boolean(publicConfig?.billingConfigured) && !effectiveIsDemo && !isStaff;
-  const readOnlyGrace = Boolean(entitlements?.readOnlyGrace);
-  const planReady = !billingRequired || (Boolean(entitlements?.entitled) && !readOnlyGrace);
 
   const [otp, setOtp] = useState('');
   const [otpError, setOtpError] = useState('');
@@ -121,9 +114,6 @@ export default function GetStarted({ isDemo = false }: { isDemo?: boolean }) {
         {!effectiveIsDemo && (
           <ul className="space-y-2 text-sm">
             <Step done={verified}>Confirm your Locations email address.</Step>
-            {billingRequired && (
-              <Step done={planReady}>{readOnlyGrace ? 'Update your payment method.' : 'Activate your plan.'}</Step>
-            )}
             <Step done={hasData}>Import your Timeline file.</Step>
           </ul>
         )}
@@ -175,34 +165,13 @@ export default function GetStarted({ isDemo = false }: { isDemo?: boolean }) {
           </div>
         )}
 
-        {billingRequired && !planReady && (
-          <div className="space-y-3 rounded-xl border border-border bg-surface p-4">
-            <div className="flex items-center gap-2 text-sm font-medium text-text">
-              <CreditCard size={16} className="text-accent" />
-              <span>{readOnlyGrace ? 'Import paused during payment grace' : 'Subscription required for import'}</span>
-            </div>
-            <p className="text-xs text-text-muted">
-              {readOnlyGrace
-                ? 'Your existing map stays readable during the grace period, while new Timeline imports pause until payment succeeds.'
-                : 'Choose a monthly or yearly plan in Billing Settings to import your Google Timeline.'}
-            </p>
-            <Button asChild title="Open Billing Settings">
-              <Link to="/settings?section=billing">
-                {readOnlyGrace ? 'Manage billing in Settings' : 'Subscribe in Billing Settings'}
-              </Link>
-            </Button>
-          </div>
-        )}
-
         <ImportDropZone
           disabledReason={
             effectiveIsDemo
               ? 'The demo account cannot import. Sign up to bring in your own Timeline.'
               : !verified
                 ? 'Verify your email above to choose a file.'
-                : !planReady
-                  ? 'Complete the billing step above to choose a file.'
-                  : undefined
+                : undefined
           }
         />
 

@@ -41,7 +41,8 @@ export default function MileagePage() {
   const [vehicle, setVehicle] = useState<MileageVehicle>('car');
   const [onlyBusiness, setOnlyBusiness] = useState(false);
   const [shown, setShown] = useState(PAGE);
-  const { data, isLoading, isError } = useMileage(pickedYear);
+  const { isPro } = useUnits();
+  const { data, isLoading, isError, error } = useMileage(isPro ? pickedYear : null, isPro);
   const taxYear = pickedYear ?? data?.taxYear ?? thisYear;
   const { data: hw } = useHomeWork();
   const { data: session } = useSession();
@@ -212,10 +213,15 @@ export default function MileagePage() {
         </p>
       )}
 
-      {isLoading ? (
+      {!isPro ? (
+        <EmptyState
+          title="The business mileage log is part of Locations Pro."
+          body="Upgrade in Settings → Billing to list your car journeys for each UK tax year, mark business trips and download the log."
+        />
+      ) : isLoading ? (
         <p className="text-sm text-text-muted">Loading your car journeys…</p>
       ) : isError ? (
-        <EmptyState title="Could not load your journeys." body="Try again in a moment." />
+        <EmptyState title="Could not load your journeys." body={error instanceof Error && /Pro/.test(error.message) ? error.message : "Try again in a moment."} />
       ) : journeys.length === 0 ? (
         <EmptyState
           title={`No car journeys in ${ukTaxYearLabel(taxYear)}.`}

@@ -19,6 +19,7 @@ import {
   revokeLiveToken,
   wipeLiveBuffer,
 } from "./live/service";
+import { proFeatureFor, proRequiredMessage } from "./plan";
 import { LIVE_COMMITS_PER_HOUR, LIVE_COMMIT_MAX_BYTES, checkLiveCommit, commitLiveDay } from "./live/commit";
 import { handleLiveIngest } from "./live/ingest";
 import { cors } from "hono/cors";
@@ -393,6 +394,18 @@ app.use("/api/*", async (c, next) => {
   return next();
 });
 
+/* Pro features (src/plan.ts): 402 for free accounts once billing is on. */
+app.use("/api/*", async (c, next) => {
+  const feature = proFeatureFor(c.req.method, c.req.path);
+  if (!feature || !c.env.STRIPE_SECRET_KEY) return next();
+  const user = c.get("user");
+  if (!user || user.role === "demo" || isStaffRole(user.role)) return next();
+  const tenant = c.get("tenant");
+  const sub = await withTenant(requestDb(c), tenant, (tx) => getSubscription(tx, tenant));
+  if (isEntitled(sub)) return next();
+  return c.json({ error: proRequiredMessage(feature), upgrade: feature }, 402);
+});
+
 async function rejectIfLimited(
   c: { header: (name: string, value: string) => void; json: (body: unknown, status: 429) => Response },
   key: string,
@@ -539,6 +552,8 @@ app.get("/api/me", async (c) => {
     },
     // Same plan quota the import routes enforce, so the UI can check size up front.
     uploadLimitBytes: quotaForEntitled(Boolean(c.env.STRIPE_SECRET_KEY) ? entitled : true).maxUploadBytes,
+    // "pro" whenever billing is off, so nothing is locked on sites that do not charge.
+    plan: !c.env.STRIPE_SECRET_KEY || entitled ? "pro" : "free",
     settings,
   });
 });
@@ -888,11 +903,9 @@ app.post("/api/import/start", async (c) => {
 
   const db = requestDb(c);
   const sub = await withTenant(db, tenant, (tx) => getSubscription(tx, tenant));
-  const canImport = subscriptionAllowsImport(sub?.status) || isStaffRole(user.role);
-  if (c.env.STRIPE_SECRET_KEY && !canImport) {
-    return c.json({ error: "An active subscription is required to import" }, 402);
-  }
-  const quota = quotaForEntitled(Boolean(c.env.STRIPE_SECRET_KEY) ? canImport : true);
+  // Everyone may import: free accounts within the free plan's limits (one source).
+  const pro = subscriptionAllowsImport(sub?.status) || isStaffRole(user.role);
+  const quota = quotaForEntitled(Boolean(c.env.STRIPE_SECRET_KEY) ? pro : true);
   if (visitCount + activityCount > quota.maxImportRows) {
     return c.json({ error: `This plan stores up to ${quota.maxImportRows.toLocaleString("en-GB")} stays and journeys per import` }, 413);
   }
@@ -910,7 +923,17 @@ app.post("/api/import/start", async (c) => {
   );
   if (started.status === 409) return c.json({ error: "An import is already running. If an earlier one stopped, wait three minutes and try again" }, 409);
   if (started.status === 404) return c.json({ error: "Source not found" }, 404);
-  if (started.status === 403) return c.json({ error: "Source limit reached for this plan" }, 403);
+  if (started.status === 403) {
+    return c.json(
+      {
+        error:
+          quota.maxSources === 1
+            ? "The free plan keeps one Timeline source. Add to it or replace it, or upgrade to Pro for up to 20."
+            : "Source limit reached for this plan",
+      },
+      403,
+    );
+  }
   if (started.status === 422) return c.json({ error: "That source is kept for phone sync. Choose another name." }, 400);
   if (started.status !== 200) return c.json({ error: "Could not start import" }, 500);
   return c.json({ jobId: started.jobId, sourceId: started.sourceId, label: started.label, batchRows: IMPORT_BATCH_ROWS });

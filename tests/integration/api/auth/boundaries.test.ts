@@ -192,16 +192,13 @@ describe("API auth boundaries", () => {
     );
   });
 
-  it("returns 402 for a paying-gated user import when Stripe is configured", async () => {
+  it("lets a free account import when Stripe is configured", async () => {
     getSession.mockResolvedValue(
       sessionUser({ id: "user-pay", emailVerified: true, role: "user" }),
     );
     const stripeEnv = { ...env, STRIPE_SECRET_KEY: "sk_test_x" };
     const res = await request("/api/import/start", importStart, stripeEnv);
-    expect(res.status).toBe(402);
-    expect(await res.json()).toEqual({
-      error: "An active subscription is required to import",
-    });
+    expect(res.status).not.toBe(402);
   });
 
   it("skips the Stripe import gate for admin", async () => {

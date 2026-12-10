@@ -207,7 +207,7 @@ describe("browser import routes", () => {
     });
   });
 
-  it("blocks new imports during past_due read-only grace when Stripe is configured, while allowing active and staff", async () => {
+  it("lets free and lapsed accounts import within the free plan, and gives Pro its limits", async () => {
     const billedEnv = testEnv({ STRIPE_SECRET_KEY: "sk_test" });
     const postBilled = (body: unknown) =>
       requestApp(
@@ -220,33 +220,49 @@ describe("browser import routes", () => {
         },
         billedEnv,
       );
+    vi.mocked(startImportJob).mockResolvedValue({
+      status: 200,
+      jobId: "job-1",
+      sourceId: "src-1",
+      label: "Google account 1",
+    });
+    const maxSources = () => vi.mocked(startImportJob).mock.calls.at(-1)?.[2].maxSources;
 
     getSession.mockResolvedValue(sessionUser({ id: "user-a", emailVerified: true }));
+    vi.mocked(getSubscription).mockResolvedValue(null);
+    expect((await postBilled(start)).status).toBe(200);
+    expect(maxSources()).toBe(1);
+
     vi.mocked(getSubscription).mockResolvedValue({
       tenant: "user-a",
       status: "past_due",
       graceUntil: new Date(Date.now() + 48 * 60 * 60_000),
     } as never);
-    const graceBlocked = await postBilled(start);
-    expect(graceBlocked.status).toBe(402);
-    expect(startImportJob).not.toHaveBeenCalled();
-
-    vi.mocked(getSubscription).mockResolvedValue({
-      tenant: "user-a",
-      status: "active",
-      graceUntil: null,
-    } as never);
-    vi.mocked(startImportJob).mockResolvedValue({
-      status: 200,
-      jobId: "job-active",
-      sourceId: "src-1",
-      label: "Google account 1",
-    });
     expect((await postBilled(start)).status).toBe(200);
+    expect(maxSources()).toBe(1);
+
+    vi.mocked(getSubscription).mockResolvedValue({ tenant: "user-a", status: "active", graceUntil: null } as never);
+    expect((await postBilled(start)).status).toBe(200);
+    expect(maxSources()).toBe(20);
 
     getSession.mockResolvedValue(sessionUser({ id: "staff-1", role: "admin", emailVerified: true }));
     vi.mocked(getSubscription).mockResolvedValue(null);
     expect((await postBilled(start)).status).toBe(200);
+    expect(maxSources()).toBe(20);
+  });
+
+  it("explains the free plan's one-source limit", async () => {
+    const billedEnv = testEnv({ STRIPE_SECRET_KEY: "sk_test" });
+    getSession.mockResolvedValue(sessionUser({ id: "user-a", emailVerified: true }));
+    vi.mocked(startImportJob).mockResolvedValue({ status: 403 });
+    const res = await requestApp(
+      app,
+      "/api/import/start",
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(start) },
+      billedEnv,
+    );
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { error: string }).error).toContain("free plan keeps one");
   });
 });
 
