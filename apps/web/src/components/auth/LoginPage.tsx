@@ -11,6 +11,12 @@ import AuthShell from './AuthShell';
 import GoogleButton from './GoogleButton';
 import { usePublicConfig } from '../../hooks/useApi';
 import TurnstileBox from './TurnstileBox';
+import TwoFactorStep from './TwoFactorStep';
+
+/** Better Auth's answer to a password sign-in when the account has two-step sign-in on. */
+function needsSecondStep(data: unknown): boolean {
+  return Boolean(data && typeof data === 'object' && (data as { twoFactorRedirect?: boolean }).twoFactorRedirect);
+}
 
 export default function LoginPage() {
   const { data: config } = usePublicConfig();
@@ -30,6 +36,7 @@ export default function LoginPage() {
   const [verifyNeeded, setVerifyNeeded] = useState(false);
   const [verifyCode, setVerifyCode] = useState('');
   const [verifyLoading, setVerifyLoading] = useState(false);
+  const [secondStep, setSecondStep] = useState(false);
 
   useEffect(() => {
     document.title = 'Sign in · Locations';
@@ -113,7 +120,9 @@ export default function LoginPage() {
           return;
         }
         setError(result.error.message || 'Sign in failed');
+        return;
       }
+      if (needsSecondStep(result.data)) setSecondStep(true);
     } catch {
       setError('Unable to sign in. Check your connection.');
     } finally {
@@ -141,6 +150,7 @@ export default function LoginPage() {
       }
       const result = await signIn.email({ email, password });
       if (result.error) setError(result.error.message || 'Email verified. Sign in again.');
+      else if (needsSecondStep(result.data)) setSecondStep(true);
     } catch {
       setError('Unable to verify code.');
     } finally {
@@ -174,6 +184,19 @@ export default function LoginPage() {
       setGoogleLoading(false);
     }
   };
+
+  if (secondStep) {
+    return (
+      <AuthShell title="Two-step sign-in" subtitle="One more step to keep your history private.">
+        <TwoFactorStep
+          onCancel={() => {
+            setSecondStep(false);
+            setPassword('');
+          }}
+        />
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell title="Sign in" subtitle="Your Google Timeline, private, as a map journal.">

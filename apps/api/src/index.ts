@@ -346,6 +346,8 @@ app.all("/api/auth/*", async (c) => {
   }
   const blocked = await turnstileGate(c.env, c.req.raw, ip);
   if (blocked) return blocked;
+  const needsPassword = await twoFactorBlocksEmailSignIn(c.req.raw, dbTwoFactorLookup(c.env));
+  if (needsPassword) return needsPassword;
   const flags = await resolveOpsFlags(c.env);
   const auth = createAuth(c.env, { disableSignUp: flags.signupDisabled });
   if (isDemoBlockedAuthPath(c.req.method, c.req.path)) {
@@ -2098,6 +2100,7 @@ export function isMonthlyTick(controller: Pick<ScheduledController, "cron" | "sc
 import { seoResponse } from "./seo";
 import { checkClientError, parseSentryDsn, reportError } from "./error-report";
 import { turnstileGate, turnstileSiteKey } from "./turnstile";
+import { dbTwoFactorLookup, twoFactorBlocksEmailSignIn } from "./two-factor-guard";
 export { LiveBuffer } from "./live/buffer";
 
 export default {

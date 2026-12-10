@@ -2,10 +2,12 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { emailOTP } from "better-auth/plugins/email-otp";
+import { twoFactor } from "better-auth/plugins/two-factor";
 import {
   account,
   createHttpDb,
   session,
+  twoFactor as twoFactorTable,
   user,
   verification,
 } from "@locations/db";
@@ -84,7 +86,7 @@ function buildAuth(env: Env, disableSignUp: boolean) {
   return betterAuth({
     database: drizzleAdapter(db, {
       provider: "pg",
-      schema: { user, session, account, verification },
+      schema: { user, session, account, verification, twoFactor: twoFactorTable },
     }),
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
@@ -171,6 +173,12 @@ function buildAuth(env: Env, disableSignUp: boolean) {
                 : "verify_email_otp";
           await sendAuthEmail(env, kind, email, { otp });
         },
+      }),
+      // Authenticator-app codes after a password sign-in, with backup codes. Emailed
+      // links and codes are refused for these accounts (twoFactorBlocksEmailSignIn).
+      twoFactor({
+        issuer: "Locations",
+        backupCodeOptions: { amount: 10, length: 10 },
       }),
     ],
     trustedOrigins: allowedOrigins(env),
