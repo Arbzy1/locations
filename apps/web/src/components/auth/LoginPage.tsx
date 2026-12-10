@@ -10,6 +10,7 @@ import { EjectField } from '../ui/eject-field';
 import AuthShell from './AuthShell';
 import GoogleButton from './GoogleButton';
 import { usePublicConfig } from '../../hooks/useApi';
+import TurnstileBox from './TurnstileBox';
 
 export default function LoginPage() {
   const { data: config } = usePublicConfig();
@@ -252,6 +253,7 @@ export default function LoginPage() {
             </div>
           </div>
         ) : null}
+        <TurnstileBox action="login" />
         <Button type="submit" className="w-full" title="Sign in" disabled={busy}>
           {loading ? 'Signing in…' : 'Sign in'}
         </Button>

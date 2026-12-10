@@ -18,7 +18,9 @@ export function buildCsp(extraCspSources?: string): string {
   const extra = extraCspSources?.trim() ? ` ${extraCspSources.trim()}` : "";
   return [
     "default-src 'self'",
-    "script-src 'self'",
+    // Turnstile's widget script and frame (sign-in pages, when configured).
+    "script-src 'self' https://challenges.cloudflare.com",
+    "frame-src https://challenges.cloudflare.com",
     "style-src 'self' 'unsafe-inline'",
     `${IMG_SRC}${extra}`,
     `${CONNECT_SRC}${extra}`,

@@ -48,6 +48,11 @@ export type Env = {
   /** Journey cost: GOV.UK Fuel Finder API credentials for the forecourt price sync. */
   FUEL_FINDER_CLIENT_ID?: string;
   FUEL_FINDER_CLIENT_SECRET?: string;
+  /** Turnstile on sign-up, sign-in and password reset: on only when all three are set. */
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET?: string;
+  /** Comma-separated frontend hostnames siteverify must report, e.g. "locations.example.com". */
+  TURNSTILE_HOSTNAMES?: string;
 };
 
 export function googleAuthEnabled(env: Pick<Env, "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET">): boolean {
