@@ -1062,3 +1062,14 @@ export function useMileage(taxYear: number | null) {
     enabled: tenantKey !== 'anon',
   });
 }
+
+/** Phone sync: whether it is on for this server, and what the phone has sent. */
+export function useLiveStatus() {
+  const tenantKey = useTenantKey();
+  return useQuery<import('../lib/live/status').LiveStatusResponse>({
+    queryKey: ['live-status', tenantKey],
+    queryFn: () => fetchJson('/api/live/status'),
+    enabled: tenantKey !== 'anon',
+    refetchInterval: 60_000,
+  });
+}
