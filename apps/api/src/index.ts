@@ -2057,6 +2057,7 @@ export function isMonthlyTick(controller: Pick<ScheduledController, "cron" | "sc
   return at.getUTCDate() === 1 && at.getUTCHours() === 8 && at.getUTCMinutes() === 0;
 }
 
+import { seoResponse } from "./seo";
 export { LiveBuffer } from "./live/buffer";
 
 export default {
@@ -2066,6 +2067,8 @@ export default {
       return app.fetch(request, env, ctx);
     }
     if (isProbePath(url.pathname)) return probeNotFound();
+    const seo = seoResponse(url);
+    if (seo) return seo;
     const asset = await env.ASSETS.fetch(request);
     return withAssetSecurityHeaders(asset, env, request.url);
   },

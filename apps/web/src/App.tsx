@@ -32,6 +32,7 @@ const StatusPage = lazy(() => import('./components/marketing/StatusPage'));
 const ChangelogPage = lazy(() => import('./components/marketing/ChangelogPage'));
 const TimelineGuidePage = lazy(() => import('./components/marketing/TimelineGuidePage'));
 const TimelineViewerPage = lazy(() => import('./components/marketing/TimelineViewerPage'));
+const GuidesPage = lazy(() => import('./components/marketing/GuidesPage'));
 const PrivacyRoute = lazy(() => import('./components/legal/LegalRoutes').then((m) => ({ default: m.PrivacyRoute })));
 const TermsRoute = lazy(() => import('./components/legal/LegalRoutes').then((m) => ({ default: m.TermsRoute })));
 const CookiesRoute = lazy(() => import('./components/legal/LegalRoutes').then((m) => ({ default: m.CookiesRoute })));
@@ -119,6 +120,8 @@ function AppRoutes() {
           <Route path="/changelog" element={<ChangelogPage />} />
           <Route path="/timeline-guide" element={<TimelineGuidePage />} />
           <Route path="/view" element={<TimelineViewerPage />} />
+          <Route path="/guides" element={<GuidesPage />} />
+          <Route path="/guides/:slug" element={<GuidesPage />} />
           <Route path="/*" element={<AuthGate />} />
         </Routes>
       </Suspense>
