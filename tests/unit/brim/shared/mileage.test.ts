@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   claimMiles,
   METRES_PER_MILE,
+  mileageClaimHtml,
   mileageCsv,
+  mileageDestinations,
   mileageReport,
   ukTaxYearDates,
   ukTaxYearLabel,
@@ -87,5 +89,77 @@ describe("mileageCsv", () => {
   it("stops spreadsheets running a cell as a formula", () => {
     const r = mileageReport([journey("2025-05-01T08:00:00Z", 1, true, { purpose: "=HYPERLINK(1)" })], "car");
     expect(mileageCsv(r)).toContain("'=HYPERLINK(1)");
+  });
+});
+
+describe("mileageDestinations", () => {
+  const trip = (start: string, from: string, to: string, miles = 10, business = false) => ({
+    start,
+    distanceMeters: miles * METRES_PER_MILE,
+    business,
+    fromKey: from,
+    fromName: from === "home" ? "Home" : `Place ${from}`,
+    toKey: to,
+    toName: to === "home" ? "Home" : `Place ${to}`,
+  });
+
+  it("groups journeys by the place that is not home, most visited first", () => {
+    const out = mileageDestinations(
+      [
+        trip("2025-05-01T08:00:00Z", "home", "a"),
+        trip("2025-05-01T17:00:00Z", "a", "home"),
+        trip("2025-05-02T08:00:00Z", "home", "b", 5, true),
+        trip("2025-05-03T08:00:00Z", "home", "a"),
+      ],
+      { homeKey: "home" },
+    );
+    expect(out.map((d) => [d.key, d.starts.length, d.miles, d.business])).toEqual([
+      ["a", 3, 30, 0],
+      ["b", 1, 5, 1],
+    ]);
+    expect(out[0].name).toBe("Place a");
+  });
+
+  it("skips journeys without a known place and respects the limit", () => {
+    const out = mileageDestinations(
+      [trip("2025-05-01T08:00:00Z", "home", ""), trip("2025-05-02T08:00:00Z", "x", "y"), trip("2025-05-03T08:00:00Z", "x", "z")],
+      { homeKey: "home", limit: 1 },
+    );
+    expect(out).toHaveLength(1);
+  });
+});
+
+describe("mileageClaimHtml", () => {
+  const report = mileageReport(
+    [
+      journey("2025-05-01T08:00:00Z", 12.3, true, { fromName: "Home", toName: "<Client> & Co", purpose: "Site visit" }),
+      journey("2025-05-02T08:00:00Z", 4, true, { fromName: "Home", toName: "Supplier" }),
+    ],
+    "car",
+  );
+  const doc = mileageClaimHtml(report, {
+    taxYearLabel: "2025/26",
+    vehicle: "car",
+    name: "A Person",
+    registration: "ab12 cde",
+    generatedOn: "10 Dec 2026",
+    timeOf: (s) => s.slice(11, 16),
+  });
+
+  it("lists every business journey with totals and the HMRC bands", () => {
+    expect(doc).toContain("Business mileage log");
+    expect(doc).toContain("2025/26");
+    expect(doc).toContain("AB12 CDE");
+    expect(doc).toContain("Site visit");
+    expect(doc).toContain("08:00");
+    expect(doc).toContain("Miles at 45p");
+    expect(doc).toContain("16.3");
+    expect(doc).toContain("£7.34");
+  });
+
+  it("escapes place names and flags journeys without a purpose", () => {
+    expect(doc).toContain("&#60;Client&#62; &#38; Co");
+    expect(doc).not.toContain("<Client>");
+    expect(doc).toContain("1 journey has no purpose yet");
   });
 });
