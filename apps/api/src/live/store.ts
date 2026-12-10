@@ -23,7 +23,7 @@ export const PENDING_MAX_POINTS = 300_000;
 export const MAX_BODY_BYTES = 1_500_000;
 
 export type IngestResult =
-  | { ok: false; status: 401 | 400 }
+  | { ok: false; status: 401 }
   | { ok: true; format: LiveFormat; stored: number; dropped: number; rejected: number; unsupported: number };
 
 export type LiveStatus = {
@@ -103,14 +103,17 @@ export class LiveStore {
   async ingest(input: { secret: string; device: string | null; body: string; nowSec: number }): Promise<IngestResult> {
     if (!(await this.tokenMatches(input.secret))) return { ok: false, status: 401 };
     let json: unknown = null;
+    let unreadable = false;
     if (input.body.trim()) {
       try {
         json = JSON.parse(input.body);
       } catch {
-        return { ok: false, status: 400 };
+        // Acknowledged and counted: refusing it would make the phone resend it forever.
+        unreadable = true;
       }
     }
     const parsed = parseLiveBody(json, input.nowSec);
+    if (unreadable) parsed.rejected += 1;
     const day = utcDay(input.nowSec);
     const today = this.sql(`select requests, points from daily where day = ?`, day)[0];
     if (!today) this.prune(input.nowSec);
