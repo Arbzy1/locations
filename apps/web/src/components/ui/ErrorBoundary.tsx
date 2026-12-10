@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from 'react';
 import { Button } from './button';
 import { ErrorState } from './states';
+import { reportClientError } from '../../lib/error-reports';
 
 type ErrorBoundaryProps = {
   children: ReactNode;
@@ -25,8 +26,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     }
   }
 
-  componentDidCatch() {
-    // Do not log PII, route params, or coordinates to console or third-party trackers.
+  componentDidCatch(error: Error) {
+    // Reported only when the server has error reporting on; the server scrubs
+    // coordinates, emails and tokens, and the page's query string is never sent.
+    reportClientError(error);
   }
 
   private handleRetry = () => {

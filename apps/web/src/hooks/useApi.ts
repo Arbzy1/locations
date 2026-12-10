@@ -835,6 +835,8 @@ export type PublicConfig = {
   turnstileSiteKey?: string | null;
   globe?: boolean;
   billingConfigured?: boolean;
+  /** Server forwards browser errors to its error tracker. */
+  errorReports?: boolean;
   customTiles?: boolean;
   customTileHosts?: string[];
   mapTileDark?: string;
