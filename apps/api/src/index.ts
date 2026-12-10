@@ -211,6 +211,16 @@ app.onError((err, c) => {
       error: err instanceof Error ? err.name : "unknown",
     }),
   );
+  c.executionCtx.waitUntil(
+    reportError(c.env, err, {
+      source: "api",
+      route: c.req.routePath,
+      method: c.req.method,
+      requestId,
+      host: new URL(c.req.url).host,
+      release: APP_VERSION,
+    }),
+  );
   return c.json({ error: "Something went wrong. Try again in a moment.", requestId }, 500);
 });
 
@@ -279,6 +289,29 @@ app.use(
 // Phone uploads (OwnTracks, Overland). Registered before the session middleware and
 // skipped by it: the token, not a cookie, is the credential, and Postgres is never touched.
 app.post("/api/live/ingest", (c) => handleLiveIngest(c.req.raw, c.env));
+
+// Browser errors, from any page (signed in or not). Small, rate-limited, scrubbed,
+// and only forwarded when SENTRY_DSN is set.
+app.post("/api/client-errors", async (c) => {
+  if (!parseSentryDsn(c.env.SENTRY_DSN)) return c.body(null, 204);
+  const ip = clientIp(c.req.raw.headers);
+  if (!rateLimit({ key: `client-errors:${ip}`, limit: 10, windowMs: 60_000 }).ok) return c.body(null, 204);
+  const raw = await c.req.text();
+  if (raw.length > 10_000) return c.body(null, 413);
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    /* ignored below */
+  }
+  const report = checkClientError(parsed);
+  if (!report) return c.body(null, 400);
+  const err = Object.assign(new Error(report.message), { name: report.name, stack: report.stack });
+  c.executionCtx.waitUntil(
+    reportError(c.env, err, { source: "web", route: report.path, host: new URL(c.req.url).host, release: APP_VERSION }),
+  );
+  return c.body(null, 204);
+});
 
 app.post("/api/auth/demo", async (c) => {
   const ip = clientIp(c.req.raw.headers);
@@ -374,7 +407,8 @@ app.use("/api/*", async (c, next) => {
     c.req.path === "/api/health" ||
     c.req.path === "/api/config" ||
     c.req.path === "/api/billing/webhook" ||
-    c.req.path === "/api/live/ingest"
+    c.req.path === "/api/live/ingest" ||
+    c.req.path === "/api/client-errors"
   ) {
     return next();
   }
@@ -519,6 +553,7 @@ app.get("/api/config", async (c) => {
     turnstileSiteKey: turnstileSiteKey(c.env),
     globe: flags.globeEnabled,
     billingConfigured: Boolean(c.env.STRIPE_SECRET_KEY),
+    errorReports: Boolean(parseSentryDsn(c.env.SENTRY_DSN)),
     pricing: {
       monthlyLabel: c.env.PUBLIC_PRICE_MONTHLY_LABEL || "£4 / month",
       yearlyLabel: c.env.PUBLIC_PRICE_YEARLY_LABEL || "£36 / year",
@@ -2061,6 +2096,7 @@ export function isMonthlyTick(controller: Pick<ScheduledController, "cron" | "sc
 }
 
 import { seoResponse } from "./seo";
+import { checkClientError, parseSentryDsn, reportError } from "./error-report";
 import { turnstileGate, turnstileSiteKey } from "./turnstile";
 export { LiveBuffer } from "./live/buffer";
 
@@ -2101,7 +2137,8 @@ export default {
             r2Key: body.r2Key,
           });
           msg.ack();
-        } catch {
+        } catch (err) {
+          await reportError(env, err, { source: "queue", route: "export_pack", host: new URL(env.BETTER_AUTH_URL).host, release: APP_VERSION });
           msg.retry();
         }
       } else {
@@ -2135,7 +2172,10 @@ export default {
     }
     const results = await Promise.allSettled(jobs.map(([, run]) => run()));
     for (const [i, r] of results.entries()) {
-      if (r.status === "rejected") console.error(JSON.stringify({ kind: jobs[i][0], ok: false }));
+      if (r.status === "rejected") {
+        console.error(JSON.stringify({ kind: jobs[i][0], ok: false }));
+        await reportError(env, r.reason, { source: "cron", route: jobs[i][0], host: new URL(env.BETTER_AUTH_URL).host, release: APP_VERSION });
+      }
     }
   },
 };

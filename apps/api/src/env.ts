@@ -53,6 +53,8 @@ export type Env = {
   TURNSTILE_SECRET?: string;
   /** Comma-separated frontend hostnames siteverify must report, e.g. "locations.example.com". */
   TURNSTILE_HOSTNAMES?: string;
+  /** Sentry DSN for error reports (scrubbed of places and people); off when unset. */
+  SENTRY_DSN?: string;
 };
 
 export function googleAuthEnabled(env: Pick<Env, "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET">): boolean {

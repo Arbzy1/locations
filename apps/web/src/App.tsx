@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { usePublicConfig } from './hooks/useApi';
+import { installErrorReporting, setErrorReportsEnabled } from './lib/error-reports';
 import { useSession } from './lib/auth';
 import LoginPage from './components/auth/LoginPage';
 import SignupPage from './components/auth/SignupPage';
@@ -104,6 +105,12 @@ function AuthGate() {
 
 function AppRoutes() {
   const location = useLocation();
+  const { data: config } = usePublicConfig();
+  const errorReports = config?.errorReports === true;
+  useEffect(() => {
+    setErrorReportsEnabled(errorReports);
+    if (errorReports) installErrorReporting();
+  }, [errorReports]);
   return (
     <ErrorBoundary resetKey={location.pathname} title="This page encountered an error.">
       <Suspense fallback={bootFallback()}>

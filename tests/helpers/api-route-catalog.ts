@@ -50,6 +50,7 @@ export const API_ROUTE_CATALOG: ApiRoute[] = [
   { method: "POST", path: "/api/auth/demo", samplePath: "/api/auth/demo", auth: "authHandler", demo: "allow", idScope: "none", rateLimited: true },
   { method: "ALL", path: "/api/auth/*", samplePath: "/api/auth/sign-in/email", auth: "authHandler", demo: "allow", idScope: "none", rateLimited: true },
   { method: "GET", path: "/api/config", samplePath: "/api/config", auth: "public", demo: "allow", idScope: "none", rateLimited: false },
+  { method: "POST", path: "/api/client-errors", samplePath: "/api/client-errors", auth: "public", demo: "allow", idScope: "none", rateLimited: true },
   { method: "GET", path: "/api/me", samplePath: "/api/me", auth: "session", demo: "allow", idScope: "none", rateLimited: false },
   { method: "GET", path: "/api/overview", samplePath: "/api/overview", auth: "session", demo: "allow", idScope: "none", rateLimited: false },
   { method: "GET", path: "/api/days", samplePath: "/api/days", auth: "session", demo: "allow", idScope: "none", rateLimited: false },
@@ -145,7 +146,7 @@ export const API_ROUTE_CATALOG: ApiRoute[] = [
   { method: "GET", path: "/api/health", samplePath: "/api/health", auth: "public", demo: "allow", idScope: "none", rateLimited: false },
 ];
 
-export const PUBLIC_API_PREFIXES = ["/api/health", "/api/config", "/api/auth/", "/api/billing/webhook", "/api/live/ingest"] as const;
+export const PUBLIC_API_PREFIXES = ["/api/health", "/api/config", "/api/auth/", "/api/billing/webhook", "/api/live/ingest", "/api/client-errors"] as const;
 
 export function parseHonoApiRoutes(source: string): { method: string; path: string }[] {
   const found: { method: string; path: string }[] = [];
