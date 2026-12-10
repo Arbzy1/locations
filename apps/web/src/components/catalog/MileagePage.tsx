@@ -1,14 +1,17 @@
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Briefcase, Download } from 'lucide-react';
+import { Briefcase, Download, MapPin, Printer } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   MILEAGE_PURPOSE_MAX,
+  mileageClaimHtml,
   mileageCsv,
+  mileageDestinations,
   mileageReport,
   poundsText,
   ukTaxYearLabel,
   ukTaxYearOf,
+  type MileageDestination,
   type MileageVehicle,
 } from '@locations/brim/shared';
 import { useHomeWork, useMileage, type MileageJourney, type MileageList } from '../../hooks/useApi';
@@ -41,6 +44,7 @@ export default function MileagePage() {
   const [vehicle, setVehicle] = useState<MileageVehicle>('car');
   const [onlyBusiness, setOnlyBusiness] = useState(false);
   const [shown, setShown] = useState(PAGE);
+  const [registration, setRegistration] = useState('');
   const { isPro } = useUnits();
   const { data, isLoading, isError, error } = useMileage(isPro ? pickedYear : null, isPro);
   const taxYear = pickedYear ?? data?.taxYear ?? thisYear;
@@ -69,6 +73,11 @@ export default function MileagePage() {
   );
   const lineByStart = useMemo(() => new Map(report.lines.map((l) => [l.start, l])), [report]);
   const visible = onlyBusiness ? journeys.filter((j) => j.business) : journeys;
+
+  const destinations = useMemo(
+    () => mileageDestinations(journeys, { homeKey: hw?.home?.cluster ?? null, limit: 12 }),
+    [journeys, hw?.home?.cluster],
+  );
 
   const work = hw?.work ?? null;
   const toOrFromWork = work
@@ -104,6 +113,28 @@ export default function MileagePage() {
 
   function exportCsv() {
     downloadTextFile(`business-mileage-${ukTaxYearLabel(taxYear).replace('/', '-')}.csv`, mileageCsv(report), 'text/csv');
+  }
+
+  function printClaim() {
+    const doc = mileageClaimHtml(report, {
+      taxYearLabel: ukTaxYearLabel(taxYear),
+      vehicle,
+      name: session?.user?.name || null,
+      registration: registration.trim() || null,
+      generatedOn: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+      timeOf: (start) => formatTime(start, timezone),
+    });
+    // A hidden frame prints without a pop-up; "Save as PDF" in the dialog makes the file.
+    const frame = document.createElement('iframe');
+    frame.title = 'Business mileage claim';
+    frame.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden';
+    frame.srcdoc = doc;
+    frame.onload = () => {
+      frame.contentWindow?.focus();
+      frame.contentWindow?.print();
+      setTimeout(() => frame.remove(), 60_000);
+    };
+    document.body.appendChild(frame);
   }
 
   const newest = Math.max(thisYear, data?.latestTaxYear ?? thisYear);
@@ -145,10 +176,30 @@ export default function MileagePage() {
             <option value="motorcycle">Motorcycle</option>
           </select>
         </label>
+        <label className="text-sm text-text-muted">
+          <span className="mb-1 block">Registration (optional)</span>
+          <input
+            className={`${selectClass} w-36 uppercase`}
+            value={registration}
+            maxLength={12}
+            placeholder="AB12 CDE"
+            title="Printed on the claim; not saved"
+            onChange={(e) => setRegistration(e.target.value)}
+          />
+        </label>
         <Button
           type="button"
           variant="outline"
           className="ml-auto"
+          title="Print the claim, or choose Save as PDF in the print dialog"
+          disabled={report.journeys === 0}
+          onClick={printClaim}
+        >
+          <Printer size={16} /> Print or PDF
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
           title="Download the business journeys as a spreadsheet (CSV)"
           disabled={report.journeys === 0}
           onClick={exportCsv}
@@ -211,6 +262,10 @@ export default function MileagePage() {
         <p className="-mt-2 text-xs text-text-muted">
           HMRC does not count ordinary commuting between home and a permanent workplace as business travel.
         </p>
+      )}
+
+      {isPro && editable && destinations.length > 0 && (
+        <Destinations destinations={destinations} onMark={mark} />
       )}
 
       {!isPro ? (
@@ -310,6 +365,86 @@ function JourneyRow({
           className="h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm text-text sm:w-56"
         />
       )}
+    </li>
+  );
+}
+
+/** Where you drove most, so a year of client or site visits is marked a place at a time. */
+function Destinations({
+  destinations,
+  onMark,
+}: {
+  destinations: MileageDestination[];
+  onMark: (starts: string[], business: boolean, purpose?: string | null) => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section aria-label="Places you drove to" className="rounded-xl border border-border bg-bg">
+      <button
+        type="button"
+        className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm font-medium text-text"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <MapPin size={16} aria-hidden /> Mark by place
+        <span className="font-normal text-text-muted">
+          · {destinations.length} places you drove to most this tax year
+        </span>
+        <span className="ml-auto text-text-muted" aria-hidden>
+          {open ? '−' : '+'}
+        </span>
+      </button>
+      {open && (
+        <ul className="divide-y divide-border border-t border-border">
+          {destinations.map((d) => (
+            <DestinationRow key={d.key} destination={d} onMark={onMark} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function DestinationRow({
+  destination: d,
+  onMark,
+}: {
+  destination: MileageDestination;
+  onMark: (starts: string[], business: boolean, purpose?: string | null) => Promise<void>;
+}) {
+  const [purpose, setPurpose] = useState('');
+  const all = d.business === d.starts.length;
+  return (
+    <li className="flex flex-wrap items-center gap-2 px-4 py-2">
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm text-text">{d.name}</div>
+        <div className="text-xs text-text-muted">
+          {d.starts.length} journey{d.starts.length === 1 ? '' : 's'} · {d.miles.toLocaleString('en-GB')} miles
+          {d.business > 0 ? ` · ${d.business} business` : ''}
+        </div>
+      </div>
+      {!all && (
+        <input
+          className="h-11 w-44 rounded-lg border border-border bg-bg px-3 text-sm text-text"
+          value={purpose}
+          maxLength={MILEAGE_PURPOSE_MAX}
+          placeholder="Purpose (optional)"
+          aria-label={`Purpose for journeys to ${d.name}`}
+          onChange={(e) => setPurpose(e.target.value)}
+        />
+      )}
+      <Button
+        type="button"
+        variant="outline"
+        title={all ? `Mark the journeys to ${d.name} as personal` : `Mark all ${d.starts.length} journeys to or from ${d.name} as business`}
+        onClick={() => {
+          const next = purpose.trim();
+          void onMark(d.starts, !all, all ? undefined : next || undefined);
+          setPurpose('');
+        }}
+      >
+        {all ? 'Unmark' : 'Mark business'}
+      </Button>
     </li>
   );
 }
