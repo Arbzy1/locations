@@ -7,6 +7,7 @@ import { LegalFooter } from '../legal/LegalFooter';
 import { useSession } from '../../lib/auth';
 
 const NAV = [
+  { to: '/view', label: 'Free viewer', title: 'See a Timeline file on a map, no account needed' },
   { to: '/pricing', label: 'Pricing', title: 'Plans and import access' },
   { to: '/status', label: 'Status', title: 'Worker and database health' },
   { to: '/changelog', label: 'Changelog', title: 'What changed recently' },
