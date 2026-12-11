@@ -16,3 +16,11 @@ CREATE TABLE IF NOT EXISTS "two_factor" (
 
 CREATE INDEX IF NOT EXISTS "two_factor_user_id_idx" ON "two_factor" ("user_id");
 CREATE INDEX IF NOT EXISTS "two_factor_secret_idx" ON "two_factor" ("secret");
+
+-- The Worker connects as the locations_app role (see 0012_rls_grants.sql).
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'locations_app') THEN
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE two_factor TO locations_app;
+  END IF;
+END $$;
