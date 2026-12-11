@@ -126,6 +126,10 @@ const NO_HOTSPOT_LABELS: HotspotLabel[] = [];
 const NO_AREA_MARKERS: { lat: number; lon: number; label: string; visits: number }[] = [];
 const NO_CORRIDORS: { from: [number, number]; to: [number, number]; count: number }[] = [];
 const NO_PINS: { kind: 'home' | 'work'; lat: number; lon: number; label: string }[] = [];
+type PhotoPin = { id: string; lat: number; lon: number; time: string; thumb: string | null; placed: 'gps' | 'timeline' };
+const NO_PHOTOS: PhotoPin[] = [];
+/** Only our own canvas previews (data:image/jpeg) go into marker HTML. */
+const safeThumb = (t: string | null) => (t && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(t) ? t : null);
 const NO_ROUTE_LINES: RouteLine[] = [];
 const NO_MODES: string[] = [];
 
@@ -192,6 +196,8 @@ interface MapProps {
   areaMarkers?: { lat: number; lon: number; label: string; visits: number }[];
   corridorLines?: { from: [number, number]; to: [number, number]; count: number }[];
   homeWorkPins?: { kind: 'home' | 'work'; lat: number; lon: number; label: string }[];
+  /** Day View: photos from the device, placed by their GPS or the timeline (never uploaded). */
+  photoPins?: PhotoPin[];
   compact?: boolean;
   /** Hide the overview minimap when the page puts its own control in the bottom-left corner. */
   hideMiniMap?: boolean;
@@ -241,6 +247,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
     areaMarkers = NO_AREA_MARKERS,
     corridorLines = NO_CORRIDORS,
     homeWorkPins = NO_PINS,
+    photoPins = NO_PHOTOS,
     compact = false,
     hideMiniMap = false,
     visitedLayer = false,
@@ -1001,6 +1008,29 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
         markersRef.current.push(marker);
       });
 
+      photoPins.forEach((p) => {
+        const thumb = safeThumb(p.thumb);
+        const label = `Photo at ${escapeHtml(p.time)}`;
+        const face = thumb
+          ? `<img src="${thumb}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"/>`
+          : `<span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;font-size:16px">📷</span>`;
+        const marker = htmlMarker(
+          `<button type="button" aria-label="${label}" style="all:unset;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center"><span style="width:34px;height:34px;border-radius:8px;overflow:hidden;background:${surface};border:2px solid ${onAccent};box-shadow:0 1px 4px rgba(0,0,0,.45)">${face}</span></button>`,
+        );
+        marker.setLngLat(toLngLat(p.lat, p.lon));
+        marker.getElement().style.pointerEvents = 'auto';
+        marker.getElement().addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const big = thumb ? `<img src="${thumb}" alt="" style="display:block;width:160px;max-width:100%;border-radius:6px;margin-bottom:6px"/>` : '';
+          showPopup(
+            toLngLat(p.lat, p.lon),
+            `${big}<strong>${label}</strong><br/>${p.placed === 'gps' ? 'Location from the photo' : 'Placed from your timeline'}`,
+          );
+        });
+        marker.addTo(map);
+        markersRef.current.push(marker);
+      });
+
       if (z >= 10) {
         hotspotLabels.forEach((h) => {
           const short = h.label.length > 28 ? `${h.label.slice(0, 26)}…` : h.label;
@@ -1106,7 +1136,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
       markerZoomBand.current = zoomBand(z);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [homeWorkPins, hotspotLabels, visits, pointsMode, lineVariant, compact, sortedActivities, sourceColors, totalJourneys, coloring, focusedStart, hiddenDayModes, unit, timezone, showPopup, focusJourneyRef, theme, mood],
+    [homeWorkPins, photoPins, hotspotLabels, visits, pointsMode, lineVariant, compact, sortedActivities, sourceColors, totalJourneys, coloring, focusedStart, hiddenDayModes, unit, timezone, showPopup, focusJourneyRef, theme, mood],
   );
 
   // Every group at once, in layer order: on load and after a style change, when the
