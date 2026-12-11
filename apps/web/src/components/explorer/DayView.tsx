@@ -5,6 +5,8 @@ import { useBreakpoint } from '../../hooks/useBreakpoint';
 import MapView from './Map';
 import Timeline from './Timeline';
 import DayEditTools from './DayEditTools';
+import DayPhotos from './DayPhotos';
+import { loadPhotos, photosForDay, type LoadedPhoto } from '../../lib/photos/day-photos';
 import DayCalendar from './DayCalendar';
 import DayPlaybackBar from './DayPlaybackBar';
 import MobilePanel, { MobilePanelOpenButton, type MobilePanelHeight } from '../shell/MobilePanel';
@@ -168,6 +170,26 @@ export default function DayView({ initialDate }: Props) {
   }, [dayData, selectedDate, shownActivities]);
 
   const range = useMemo(() => playbackRange(segments), [segments]);
+
+  /** Photos picked from the device this visit to the page (never uploaded). */
+  const [photos, setPhotos] = useState<LoadedPhoto[]>([]);
+  const dayPhotos = useMemo(() => {
+    if (!photos.length || !selectedDate) return { placed: [], unplaced: 0 };
+    const firstIso =
+      dayData && !('error' in dayData) ? (dayData.visits[0]?.start ?? dayData.activities[0]?.start ?? null) : null;
+    // Within the recorded day (give or take 30 minutes), place by the timeline; otherwise leave it.
+    const slack = 30 * 60_000;
+    const locate = (ms: number) =>
+      range && ms >= range.startMs - slack && ms <= range.endMs + slack ? positionAt(segments, ms) : null;
+    return photosForDay(photos, selectedDate, firstIso, locate);
+  }, [photos, selectedDate, dayData, range, segments]);
+  const addPhotos = useCallback(async (files: File[], onProgress: (done: number) => void) => {
+    const loaded = await loadPhotos(files, onProgress);
+    setPhotos((prev) => {
+      const seen = new Set(prev.map((p) => p.id));
+      return [...prev, ...loaded.filter((p) => !seen.has(p.id))];
+    });
+  }, []);
   const rangeKey = range ? `${selectedDate}:${range.startMs}:${range.endMs}` : '';
   const [prevRangeKey, setPrevRangeKey] = useState(rangeKey);
   if (rangeKey !== prevRangeKey) {
@@ -399,6 +421,7 @@ export default function DayView({ initialDate }: Props) {
     sourceColors,
     focusedJourney,
     onFocusJourney: focusJourney,
+    photoPins: dayPhotos.placed,
   };
 
   const sourceChips =
@@ -638,6 +661,18 @@ export default function DayView({ initialDate }: Props) {
             onUnknownClick={handleUnknownOnMap}
             sourceColors={sourceColors}
           />
+          {selectedDate && (
+            <DayPhotos
+              date={selectedDate}
+              all={photos}
+              placed={dayPhotos.placed}
+              unplaced={dayPhotos.unplaced}
+              onLoad={addPhotos}
+              onClear={() => setPhotos([])}
+              onShow={(p) => setMapFocus({ lat: p.lat, lon: p.lon, zoom: 16 })}
+              onGoToDay={setDateAndClearFocus}
+            />
+          )}
           {selectedDate && (
             <DayEditTools
               date={selectedDate}
