@@ -8,12 +8,15 @@ import {
   type CityRow,
   type Region,
 } from '../lib/explorer/area-stats';
+import { exploredSquares, type Explored } from '../lib/explorer/explored';
 
 export type AreaStatsResult = {
   stats: AreaStats | null;
   /** Indexed shapes, for drawing visited areas on the map. */
   regions: { countries: Region[]; councils: Region[] } | null;
   pointCount: number;
+  /** About-1 km squares you have stayed in, started or ended a journey in, or passed through. */
+  explored: Explored | null;
   isError: boolean;
   retry: () => void;
 };
@@ -50,8 +53,14 @@ export function useAreaStats(enabled = true): AreaStatsResult {
     );
   }, [points.data, indexed, cities.data]);
 
+  const explored = useMemo(
+    () => (points.data ? exploredSquares(points.data.points, points.data.ends, points.data.passes) : null),
+    [points.data],
+  );
+
   return {
     stats,
+    explored,
     regions: indexed ? { countries: indexed.countries, councils: indexed.councils } : null,
     pointCount: points.data?.points.length ?? 0,
     isError: queries.some((q) => q.isError),
