@@ -6,6 +6,7 @@ import { Input } from "../ui/input";
 import { EjectField } from "../ui/eject-field";
 import PasswordInput from "../auth/PasswordInput";
 import SettingsSessions from "./SettingsSessions";
+import SettingsTwoFactor from "./SettingsTwoFactor";
 
 type Props = {
   currentToken?: string;
@@ -15,7 +16,8 @@ type Props = {
 
 export default function SettingsAccount({ currentToken, onMessage, onError }: Props) {
   const { data: session, refetch: refetchSession } = useSession();
-  const user = session?.user as { email?: string; name?: string; emailVerified?: boolean } | undefined;
+  const user = session?.user as { email?: string; name?: string; emailVerified?: boolean; role?: string } | undefined;
+  const isDemo = user?.role === "demo";
   const [displayName, setDisplayName] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -223,6 +225,8 @@ export default function SettingsAccount({ currentToken, onMessage, onError }: Pr
             Change password
           </Button>
         </Card>
+
+        {!isDemo && <SettingsTwoFactor onMessage={onMessage} onError={onError} />}
       </div>
 
       <SettingsSessions currentToken={currentToken} onMessage={onMessage} onError={onError} />

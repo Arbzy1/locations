@@ -1,11 +1,11 @@
 import { createAuthClient } from 'better-auth/react';
-import { magicLinkClient, emailOTPClient } from 'better-auth/client/plugins';
+import { magicLinkClient, emailOTPClient, twoFactorClient } from 'better-auth/client/plugins';
 import { TURNSTILE_HEADER, turnstileActionsFor } from '@locations/db/pure';
 import { turnstileTokenProvider } from './turnstile';
 
 export const authClient = createAuthClient({
   baseURL: typeof window !== 'undefined' ? window.location.origin : '',
-  plugins: [magicLinkClient(), emailOTPClient()],
+  plugins: [magicLinkClient(), emailOTPClient(), twoFactorClient()],
   fetchOptions: {
     // Gated requests (sign-up, sign-in, reset) carry a fresh Turnstile token when the
     // page shows the check; otherwise nothing is added.
