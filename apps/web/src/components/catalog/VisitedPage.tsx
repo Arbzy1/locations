@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import CatalogPage from './CatalogPage';
 import { Card } from '../ui/card';
@@ -9,6 +9,9 @@ import { areaDaysSummary, type AreaCells, type AreaTally } from '../../lib/explo
 import { useAreaDays, type AreaDay } from '../../hooks/useApi';
 import { formatDate, formatDuration } from '../../utils/format';
 import { cn } from '../../lib/utils';
+import { continentProgress } from '../../lib/explorer/explored';
+
+const VisitedWorldMap = lazy(() => import('./VisitedWorldMap'));
 
 type Tab = 'countries' | 'cities' | 'counties' | 'councils' | 'boroughs';
 const TABS: { id: Tab; label: string }[] = [
@@ -211,7 +214,16 @@ function Checklist({
 /** Countries, UK areas and cities visited, worked out in the browser from boundary files. */
 export function VisitedPage() {
   const [tab, setTab] = useState<Tab>('countries');
-  const { stats, pointCount, isError: failed, retry } = useAreaStats();
+  const { stats, regions, explored, pointCount, isError: failed, retry } = useAreaStats();
+  const beenCountries = useMemo(() => new Set(stats?.countries.map((c) => c.code)), [stats]);
+  const passedCountries = useMemo(
+    () => new Set(stats?.passed.countries.map((c) => c.code).filter((c) => !beenCountries.has(c))),
+    [stats, beenCountries],
+  );
+  const continents = useMemo(
+    () => (regions ? continentProgress(regions.countries, beenCountries, passedCountries) : []),
+    [regions, beenCountries, passedCountries],
+  );
 
   const visitedBoroughs = useMemo(() => new Set(stats?.boroughs.map((b) => b.code)), [stats]);
   const visitedCities = useMemo(() => new Set(stats?.cities.map((c) => c.code)), [stats]);
@@ -248,6 +260,54 @@ export function VisitedPage() {
             />
             <Tile label="Places counted" value={pointCount} hint="Stays grouped to about 100 m" />
           </section>
+
+          <Card>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-sm font-semibold text-text">World map</h3>
+              {explored ? (
+                <p className="text-sm text-text-muted">
+                  Explored <span className="font-semibold text-text">{explored.km2.toLocaleString()} km²</span> in{' '}
+                  {explored.squares.length.toLocaleString()} squares of about 1 km
+                </p>
+              ) : null}
+            </div>
+            <p className="mt-1 mb-3 text-xs text-text-muted">
+              Countries you stayed in are filled, ones you only passed through are faint. Zoom in to see each square of about
+              1 km you have stayed in or travelled through.
+            </p>
+            {regions && explored ? (
+              <Suspense fallback={<Skeleton className="h-[360px] md:h-[440px]" />}>
+                <VisitedWorldMap
+                  countries={regions.countries}
+                  been={beenCountries}
+                  passed={passedCountries}
+                  squares={explored.squares}
+                />
+              </Suspense>
+            ) : (
+              <Skeleton className="h-[360px] md:h-[440px]" />
+            )}
+            {continents.length ? (
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Countries by continent">
+                {continents.map((c) => (
+                  <li key={c.continent} className="text-sm">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-text">{c.continent}</span>
+                      <span className="text-xs text-text-muted">
+                        {c.been} of {c.total}
+                        {c.passed ? ` · ${c.passed} passed through` : ''}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-border" aria-hidden="true">
+                      <div className="h-full bg-accent" style={{ width: `${(c.been / c.total) * 100}%` }} />
+                      <div className="h-full bg-accent/40" style={{ width: `${(c.passed / c.total) * 100}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <p className="mt-3 text-xs text-text-muted">Counts include territories, as on the Natural Earth map.</p>
+          </Card>
 
           <div id="checklists" className="grid gap-4 lg:grid-cols-2">
             <Checklist
