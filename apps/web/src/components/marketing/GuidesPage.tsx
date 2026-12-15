@@ -1,30 +1,19 @@
-import { useEffect } from 'react';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { Link, useParams } from 'react-router-dom';
 import { GUIDES } from '../../content/guide-list';
 import { GUIDE_BODIES } from '../../content/guides';
 import { Button } from '../ui/button';
 import MarketingLayout from './MarketingLayout';
 
-function setMeta(title: string, description: string) {
-  document.title = `${title} · Locations`;
-  let tag = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-  if (!tag) {
-    tag = document.createElement('meta');
-    tag.name = 'description';
-    document.head.appendChild(tag);
-  }
-  tag.content = description;
-}
-
 /** /guides and /guides/:slug: plain how-to pages people find from search. */
 export default function GuidesPage() {
   const { slug } = useParams();
   const guide = GUIDES.find((g) => g.slug === slug);
 
-  useEffect(() => {
-    if (guide) setMeta(guide.title, guide.description);
-    else setMeta('Google Timeline guides', 'How to export, view, keep and use your Google Maps Timeline history.');
-  }, [guide]);
+  useDocumentTitle(
+    guide ? guide.title : 'Google Timeline guides',
+    guide ? guide.description : 'How to export, view, keep and use your Google Maps Timeline history.',
+  );
 
   if (slug && !guide) {
     return (

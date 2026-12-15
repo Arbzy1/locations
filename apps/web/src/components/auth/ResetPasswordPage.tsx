@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { Link, useSearchParams } from 'react-router-dom';
 import { authClient } from '../../lib/auth';
 import PasswordInput from './PasswordInput';
@@ -15,9 +16,7 @@ export default function ResetPasswordPage() {
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    document.title = 'Choose a new password · Locations';
-  }, []);
+  useDocumentTitle('Choose a new password');
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();

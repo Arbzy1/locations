@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { Badge } from '../ui/badge';
@@ -64,9 +64,7 @@ export default function StatusPage() {
     refetchInterval: 30_000,
   });
 
-  useEffect(() => {
-    document.title = 'Status · Locations';
-  }, []);
+  useDocumentTitle('Status');
 
   const workerState = toServiceState(
     data?.worker ?? (data?.ok ? 'ok' : undefined),

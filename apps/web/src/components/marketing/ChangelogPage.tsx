@@ -1,11 +1,9 @@
-import { useEffect } from 'react';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import MarketingLayout from './MarketingLayout';
 import ChangelogList from './ChangelogList';
 
 export default function ChangelogPage() {
-  useEffect(() => {
-    document.title = 'Changelog · Locations';
-  }, []);
+  useDocumentTitle('Changelog');
 
   return (
     <MarketingLayout title="Changelog">

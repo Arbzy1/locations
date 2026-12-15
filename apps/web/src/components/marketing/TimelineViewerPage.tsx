@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { Link } from 'react-router-dom';
 import { FileUp, Lock } from 'lucide-react';
 import { runInWorker } from '../../lib/import/browser-import';
@@ -22,9 +23,7 @@ export default function TimelineViewerPage() {
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    document.title = 'View your Google Timeline on a computer · Locations';
-  }, []);
+  useDocumentTitle('View your Google Timeline on a computer');
 
   async function open(file: File | undefined) {
     if (!file) return;

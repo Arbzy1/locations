@@ -1,4 +1,5 @@
-import { useState, type FormEvent, useEffect } from 'react';
+import { useState, type FormEvent } from 'react';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { Link } from 'react-router-dom';
 import { authClient, signIn, continueWithGoogle } from '../../lib/auth';
 import { startDemoSession } from '../../lib/demo';
@@ -39,9 +40,7 @@ export default function LoginPage() {
   const [verifyLoading, setVerifyLoading] = useState(false);
   const [secondStep, setSecondStep] = useState(false);
 
-  useEffect(() => {
-    document.title = 'Sign in · Locations';
-  }, []);
+  useDocumentTitle('Sign in');
 
   const busy = loading || demoLoading || googleLoading;
 

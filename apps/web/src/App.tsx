@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { usePublicConfig } from './hooks/useApi';
+import { useDocumentTitle } from './hooks/useDocumentTitle';
 import { installErrorReporting, setErrorReportsEnabled } from './lib/error-reports';
 import { useSession } from './lib/auth';
 import LoginPage from './components/auth/LoginPage';
@@ -67,13 +68,10 @@ function AuthGate() {
   if (!isPending && !sessionLoadedOnce) setSessionLoadedOnce(true);
   const firstLoad = !sessionLoadedOnce;
 
-  useEffect(() => {
-    if (isPending || configPending) {
-      document.title = 'Locations';
-    } else if (!session?.user) {
-      document.title = landing ? 'Locations' : 'Sign in · Locations';
-    }
-  }, [isPending, configPending, session?.user, landing]);
+  // Signed in, the authed shell owns the tab title (undefined leaves it).
+  useDocumentTitle(
+    session?.user && !isPending && !configPending ? undefined : landing || isPending || configPending ? null : 'Sign in',
+  );
 
   useEffect(() => {
     if (firstLoad || session?.user) void import('./AuthedApp');

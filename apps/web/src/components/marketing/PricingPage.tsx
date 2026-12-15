@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import { Button } from '../ui/button';
@@ -33,9 +33,7 @@ export default function PricingPage() {
   const monthlyLabel = pricing?.monthlyLabel ?? '£4 / month';
   const yearlyLabel = pricing?.yearlyLabel ?? '£36 / year';
 
-  useEffect(() => {
-    document.title = 'Pricing · Locations';
-  }, []);
+  useDocumentTitle('Pricing');
 
   return (
     <MarketingLayout title="Pricing">

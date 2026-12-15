@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { Link } from 'react-router-dom';
 import { useSession } from '../../lib/auth';
 import TimelineExportGuide from '../explorer/TimelineExportGuide';
@@ -9,9 +9,7 @@ export default function TimelineGuidePage() {
   const { data: session } = useSession();
   const user = session?.user as { role?: string } | undefined;
 
-  useEffect(() => {
-    document.title = 'Google Timeline export guide · Locations';
-  }, []);
+  useDocumentTitle('Google Timeline export guide');
 
   return (
     <MarketingLayout title="Google Timeline export guide">
