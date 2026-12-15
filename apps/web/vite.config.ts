@@ -1,9 +1,26 @@
-import { defineConfig } from 'vite'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+/** Stamps sw.js with this build's main file, so browsers see a new worker on every version. */
+function stampServiceWorker(): Plugin {
+  return {
+    name: 'stamp-service-worker',
+    apply: 'build',
+    writeBundle(options, bundle) {
+      const entry = Object.values(bundle).find((f) => f.type === 'chunk' && f.isEntry)
+      const path = join(options.dir!, 'sw.js')
+      const source = readFileSync(path, 'utf8')
+      if (!entry || !source.includes('__BUILD__')) throw new Error('Could not stamp sw.js with the build name')
+      writeFileSync(path, source.replace('__BUILD__', entry.fileName.split('/').pop()!))
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), stampServiceWorker()],
   optimizeDeps: {
     exclude: ['maplibre-gl'],
     include: [
