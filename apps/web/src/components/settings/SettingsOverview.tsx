@@ -9,6 +9,7 @@ import { useUnits } from "../../lib/units";
 import { AppVersionLink } from "../shell/AppVersion";
 import type { SettingsSection } from "../../lib/settings/settings-section";
 import { planLabel } from "../../lib/settings/plan-label";
+import { formatNumber } from "../../utils/format";
 
 type Props = {
   name?: string;
@@ -58,8 +59,8 @@ export default function SettingsOverview({ name, email, emailVerified, onSelect 
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard label="Plan" value={plan} />
-        <StatCard label="Sources" value={(sources?.length ?? 0).toLocaleString()} />
-        <StatCard label="Visits" value={visitCount.toLocaleString()} />
+        <StatCard label="Sources" value={formatNumber(sources?.length ?? 0)} />
+        <StatCard label="Visits" value={formatNumber(visitCount)} />
         <StatCard label="Last import" value={lastImport} />
       </div>
 

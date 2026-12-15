@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Camera, ImageOff } from 'lucide-react';
 import { Button } from '../ui/button';
 import { MAX_PHOTOS, photoDays, type DayPhoto, type LoadedPhoto } from '../../lib/photos/day-photos';
-import { formatDate } from '../../utils/format';
+import { formatDate, formatNumber } from '../../utils/format';
 
 type Props = {
   date: string;
@@ -96,7 +96,7 @@ export default function DayPhotos({ date, all, placed, unplaced, onLoad, onClear
             <p className="mt-2 text-xs text-text-muted">None of your photos are from this day.</p>
           )}
           <p className="mt-2 text-xs text-text-muted">
-            {all.length.toLocaleString()} photo{all.length === 1 ? '' : 's'} read
+            {formatNumber(all.length)} photo{all.length === 1 ? '' : 's'} read
             {unplaced ? ` · ${unplaced} from this day could not be placed` : ''}
             {undated ? ` · ${undated} had no date` : ''}. Nothing is uploaded.
           </p>

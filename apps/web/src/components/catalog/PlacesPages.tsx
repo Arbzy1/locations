@@ -20,7 +20,7 @@ import {
 } from '../../hooks/useApi';
 import { corridorPath, placePath } from '../../lib/nav/paths';
 import { rememberRecentPlace } from '../../lib/nav/nav-memory';
-import { formatDate, formatDuration, formatMonthYear, formatTime } from '../../utils/format';
+import { browserTimeZone, formatDate, formatDuration, formatMonthYear, formatNumber, formatTime } from '../../utils/format';
 import { MODE_LABELS } from '../../types';
 import { Skeleton } from '../ui/skeleton';
 import { EmptyState, ErrorState } from '../ui/states';
@@ -193,7 +193,7 @@ export function PlacesDirectory() {
                   <Link to={placePath(c.cluster)}>
                     <span className="truncate">{c.label}</span>
                     <span className="shrink-0 font-mono text-xs text-text-muted">
-                      {c.visits.toLocaleString()} visits · {formatMonthYear(c.first)} to {formatMonthYear(c.last)}
+                      {formatNumber(c.visits)} visits · {formatMonthYear(c.first)} to {formatMonthYear(c.last)}
                     </span>
                   </Link>
                 </Button>
@@ -224,7 +224,7 @@ export function PlacePage() {
   const decoded = decodeURIComponent(key);
   const { timezone } = useUnits();
   // No zone in Settings: use this device's, not UTC, so "time of day" matches the clock.
-  const zone = timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  const zone = timezone || browserTimeZone() || undefined;
   const { data, isError } = useCluster(decoded, zone);
   const { data: labels } = usePlaceLabels();
   const [from, setFrom] = useState('');
@@ -316,7 +316,7 @@ export function PlacePage() {
   return (
     <CatalogPage
       title={data.label}
-      description={`${data.visits.toLocaleString()} visits · first ${formatDate(data.first)} · last ${formatDate(data.last)}`}
+      description={`${formatNumber(data.visits)} visits · first ${formatDate(data.first)} · last ${formatDate(data.last)}`}
     >
       <div className="h-56 overflow-hidden rounded-lg border border-border">
         <MapView
@@ -563,7 +563,7 @@ export function AreasIndex() {
               onClick={() => void navigate(`/areas/${encodeURIComponent(name)}`)}
             >
               <span>{name}</span>
-              <span className="text-xs text-text-muted">{count.toLocaleString()} visits</span>
+              <span className="text-xs text-text-muted">{formatNumber(count)} visits</span>
             </Button>
           </li>
         ))}

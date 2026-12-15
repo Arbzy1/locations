@@ -7,7 +7,7 @@ import { Skeleton } from '../ui/skeleton';
 import { useAreaStats } from '../../hooks/useAreaStats';
 import { areaDaysSummary, type AreaCells, type AreaTally } from '../../lib/explorer/area-stats';
 import { useAreaDays, type AreaDay } from '../../hooks/useApi';
-import { formatDate, formatDuration } from '../../utils/format';
+import { formatDate, formatDuration, formatNumber } from '../../utils/format';
 import { cn } from '../../lib/utils';
 import { continentProgress } from '../../lib/explorer/explored';
 
@@ -28,7 +28,7 @@ function Tile({ label, value, of, hint }: { label: string; value: number; of?: n
     <div className="rounded-lg border border-border bg-bg p-3" title={hint}>
       <div className="text-xs text-text-muted">{label}</div>
       <div className="mt-1 text-2xl font-semibold text-text">
-        {value.toLocaleString()}
+        {formatNumber(value)}
         {of ? <span className="text-sm font-normal text-text-muted"> of {of}</span> : null}
       </div>
       {of ? (
@@ -55,8 +55,8 @@ function TallyList({ rows }: { rows: AreaTally[] }) {
             </span>
             <span className="shrink-0 text-xs text-text-muted">
               {r.visits
-                ? `${r.visits.toLocaleString()} ${r.visits === 1 ? 'visit' : 'visits'}`
-                : `${r.journeys.toLocaleString()} ${r.journeys === 1 ? 'journey' : 'journeys'}`}
+                ? `${formatNumber(r.visits)} ${r.visits === 1 ? 'visit' : 'visits'}`
+                : `${formatNumber(r.journeys)} ${r.journeys === 1 ? 'journey' : 'journeys'}`}
               {r.minutes ? ` · ${formatDuration(r.minutes)}` : ''}
             </span>
           </div>
@@ -266,8 +266,8 @@ export function VisitedPage() {
               <h3 className="text-sm font-semibold text-text">World map</h3>
               {explored ? (
                 <p className="text-sm text-text-muted">
-                  Explored <span className="font-semibold text-text">{explored.km2.toLocaleString()} km²</span> in{' '}
-                  {explored.squares.length.toLocaleString()} squares of about 1 km
+                  Explored <span className="font-semibold text-text">{formatNumber(explored.km2)} km²</span> in{' '}
+                  {formatNumber(explored.squares.length)} squares of about 1 km
                 </p>
               ) : null}
             </div>

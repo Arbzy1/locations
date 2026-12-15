@@ -9,9 +9,8 @@ import { ErrorState } from '../ui/states';
 import { useInvalidateLocationQueries, useOverview, useRangeInsights, type RangeInsights } from '../../hooks/useApi';
 import { useUnits } from '../../lib/units';
 import { useSession } from '../../lib/auth';
-import { formatDuration, formatMilesOrKm } from '../../utils/format';
+import { formatDuration, formatMilesOrKm, formatNumber, localTodayIso } from '../../utils/format';
 import { placePath } from '../../lib/nav/paths';
-import { localTodayIso } from '../../lib/explorer/year-review';
 import { MODE_LABELS } from '../../types';
 import { formatDayRange } from '../../lib/time/gap-ranges';
 
@@ -239,21 +238,21 @@ export default function RangeInsightsCard() {
             />
             <Stat
               label="Days recorded"
-              value={data.current.days_with_data.toLocaleString()}
+              value={formatNumber(data.current.days_with_data)}
               now={data.current.days_with_data}
               before={data.last_year.days_with_data}
               vs={vsLabel}
             />
             <Stat
               label="Journeys"
-              value={data.current.journeys.toLocaleString()}
+              value={formatNumber(data.current.journeys)}
               now={data.current.journeys}
               before={data.last_year.journeys}
               vs={vsLabel}
             />
             <Stat
               label="Places"
-              value={data.current.places.toLocaleString()}
+              value={formatNumber(data.current.places)}
               now={data.current.places}
               before={data.last_year.places}
               vs={vsLabel}
@@ -380,7 +379,7 @@ export default function RangeInsightsCard() {
             </div>
             <div>
               <h3 className="mb-2 text-sm font-semibold text-text">
-                New places ({data.new_places.count.toLocaleString()})
+                New places ({formatNumber(data.new_places.count)})
               </h3>
               {newPlaces.length ? (
                 <ul className="space-y-1 text-sm">

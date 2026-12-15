@@ -8,6 +8,7 @@ import { AlertDialog, AlertDialogContent } from "../ui/alert-dialog";
 import { AdminCard, AdminError, AdminSection } from "./AdminSection";
 import { AdminSkeletonList, AdminStatus, AdminTable, sourceStatus } from "./AdminUi";
 import { InlineNote } from "../ui/states";
+import { formatDateTime } from "../../utils/format";
 
 type FlagKey = "signup_disabled" | "landing_enabled" | "globe_enabled" | "demo_tour";
 
@@ -137,7 +138,7 @@ export function AdminFlagsPage() {
                       <AdminStatus tone={source.tone}>{source.label}</AdminStatus>
                       {meta?.updatedAt && (
                         <span className="font-mono text-xs text-text-muted">
-                          {meta.updatedBy ?? "unknown"} · {new Date(meta.updatedAt).toLocaleString()}
+                          {meta.updatedBy ?? "unknown"} · {formatDateTime(meta.updatedAt)}
                         </span>
                       )}
                     </div>
@@ -175,7 +176,7 @@ export function AdminFlagsPage() {
         <AdminTable headers={["When", "Action", "Actor"]} empty={auditRows.length === 0} emptyLabel="No flag audits yet.">
           {auditRows.map((row) => (
             <tr key={row.id} className="border-b border-border last:border-0">
-              <td className="px-3 py-2 text-xs text-text-muted">{new Date(row.createdAt).toLocaleString()}</td>
+              <td className="px-3 py-2 text-xs text-text-muted">{formatDateTime(row.createdAt)}</td>
               <td className="px-3 py-2">{row.action}</td>
               <td className="px-3 py-2 font-mono text-xs">{row.actorUserId}</td>
             </tr>

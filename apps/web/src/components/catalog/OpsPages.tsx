@@ -1,4 +1,4 @@
-import { formatDate } from '../../utils/format';
+import { formatDate, formatNumber } from '../../utils/format';
 import { Link } from 'react-router-dom';
 import CatalogPage from './CatalogPage';
 import { Button } from '../ui/button';
@@ -40,7 +40,7 @@ export function ImportsPage() {
             </div>
             {j.status === 'ready' && (
               <div className="text-text-muted">
-                {(j.visitCount ?? 0).toLocaleString()} visits · {(j.activityCount ?? 0).toLocaleString()} journeys
+                {formatNumber(j.visitCount ?? 0)} visits · {formatNumber(j.activityCount ?? 0)} journeys
                 {j.chosenFile ? ` · ${j.chosenFile}` : ''}
               </div>
             )}
@@ -73,10 +73,10 @@ export function HealthPage() {
     <CatalogPage title="Data health" description="Things in your import that may make a day look odd.">
       {stats ? (
         <ul className="space-y-2 text-sm">
-          <li>Duplicate visits: {stats.duplicateVisits.toLocaleString()}</li>
-          <li>Journeys that overlap another: {stats.overlappingActivities.toLocaleString()}</li>
-          <li>Journeys with no travel type: {stats.unknownModes.toLocaleString()}</li>
-          <li>Stays that ran past midnight: {stats.midnightCrossings.toLocaleString()}</li>
+          <li>Duplicate visits: {formatNumber(stats.duplicateVisits)}</li>
+          <li>Journeys that overlap another: {formatNumber(stats.overlappingActivities)}</li>
+          <li>Journeys with no travel type: {formatNumber(stats.unknownModes)}</li>
+          <li>Stays that ran past midnight: {formatNumber(stats.midnightCrossings)}</li>
         </ul>
       ) : (
         <p className="text-sm text-text-muted">Health stats appear after the next Timeline import.</p>

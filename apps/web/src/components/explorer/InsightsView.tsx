@@ -15,7 +15,7 @@ import {
 import StatCard from '../shell/StatCard';
 import { Button } from '../ui/button';
 import { MODE_COLORS, MODE_LABELS } from '../../types';
-import { formatMilesOrKm } from '../../utils/format';
+import { formatDate, formatMilesOrKm, formatMonth, formatNumber, localTodayIso } from '../../utils/format';
 import { useUnits } from '../../lib/units';
 import { formatFunFact, isGridCluster } from '../../lib/explorer/trips';
 import { corridorPath, placePath } from '../../lib/nav/paths';
@@ -24,7 +24,7 @@ import { InsightsStory } from './InsightsStory';
 import InsightsHighlights from './InsightsHighlights';
 import RangeInsightsCard from './RangeInsightsCard';
 import OnThisDayCard from './OnThisDayCard';
-import { isStreaks, localTodayIso } from '../../lib/explorer/year-review';
+import { isStreaks } from '../../lib/explorer/year-review';
 import { Link } from 'react-router-dom';
 import type { ActivityGuessCount, BadgeSummary, FlightSummary } from '../../types';
 import { useTheme } from '../../lib/theme';
@@ -241,22 +241,22 @@ export default function InsightsView() {
             />
             <StatCard
               label="Days Tracked"
-              value={overview.days_with_data.toLocaleString()}
+              value={formatNumber(overview.days_with_data)}
               icon={<Calendar size={16} />}
             />
             <StatCard
               label="Total Visits"
-              value={overview.total_visits.toLocaleString()}
+              value={formatNumber(overview.total_visits)}
               icon={<MapPin size={16} />}
             />
             <StatCard
               label="Total Journeys"
-              value={overview.total_activities.toLocaleString()}
+              value={formatNumber(overview.total_activities)}
               icon={<Activity size={16} />}
             />
             <StatCard
               label="Unique Places"
-              value={overview.unique_places.toLocaleString()}
+              value={formatNumber(overview.unique_places)}
               icon={<MapPin size={16} />}
             />
           </div>
@@ -317,7 +317,7 @@ export default function InsightsView() {
                   if (places.length === 0) return null;
                   return (
                     <div key={m.month} className="rounded-md border border-border/60 bg-surface/40 p-2">
-                      <div className="mb-1 text-xs font-semibold text-text-muted">{m.month}</div>
+                      <div className="mb-1 text-xs font-semibold text-text-muted">{formatMonth(m.month)}</div>
                       <ul className="space-y-0.5 text-xs">
                         {places.map((place) => {
                           const [name, count] = place;
@@ -447,9 +447,9 @@ export default function InsightsView() {
                       <td className="p-2 text-right text-text-muted">
                         {y.transit_miles != null ? formatMilesOrKm(y.transit_miles, unit) : '-'}
                       </td>
-                      <td className="p-2 text-right">{y.visits.toLocaleString()}</td>
+                      <td className="p-2 text-right">{formatNumber(y.visits)}</td>
                       <td className="p-2 text-right">
-                        {y.activities.toLocaleString()}
+                        {formatNumber(y.activities)}
                       </td>
                       <td className="p-2 text-right">{y.days_tracked}</td>
                     </tr>
@@ -553,7 +553,7 @@ export default function InsightsView() {
                     className="h-auto min-h-11 w-full justify-start whitespace-normal px-2 py-2 text-left font-normal"
                     onClick={() => void navigate(`/day/${d.date}`)}
                   >
-                    {d.date} · {formatMilesOrKm(d.miles, unit)} · {d.clusters.join(', ')}
+                    {formatDate(d.date)} · {formatMilesOrKm(d.miles, unit)} · {d.clusters.join(', ')}
                   </Button>
                 </li>
               ))}

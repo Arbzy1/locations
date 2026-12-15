@@ -7,7 +7,7 @@ import { Button } from '../ui/button';
 import { Skeleton } from '../ui/skeleton';
 import { EmptyState, ErrorState } from '../ui/states';
 import { useNamedTrips, usePlaceLabels, useYearReview, useYearlyStats } from '../../hooks/useApi';
-import { formatMilesOrKm } from '../../utils/format';
+import { formatMilesOrKm, formatNumber, formatShortDate } from '../../utils/format';
 import { useUnits } from '../../lib/units';
 import { MODE_COLORS, MODE_LABELS } from '../../types';
 import type { MultiDayTrip } from '../../types';
@@ -138,8 +138,8 @@ export default function YearReviewView() {
                 <h3 className="mb-3 text-sm font-semibold text-text-muted">Totals</h3>
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                   <StatCard label="Distance" value={formatMilesOrKm(chapter.distance_miles, unit)} />
-                  <StatCard label="Visits" value={chapter.visits.toLocaleString()} />
-                  <StatCard label="Journeys" value={chapter.activities.toLocaleString()} />
+                  <StatCard label="Visits" value={formatNumber(chapter.visits)} />
+                  <StatCard label="Journeys" value={formatNumber(chapter.activities)} />
                   <StatCard label="Days" value={String(chapter.days_tracked)} />
                 </div>
               </motion.section>
@@ -236,7 +236,7 @@ export default function YearReviewView() {
                     {firsts.slice(0, 16).map((f) => (
                       <li key={`${f.cluster}-${f.date}`} className="flex justify-between gap-2">
                         <span className="truncate">{f.label || f.cluster}</span>
-                        <span className="shrink-0 font-mono text-text-muted">{f.date}</span>
+                        <span className="shrink-0 font-mono text-text-muted">{formatShortDate(f.date)}</span>
                       </li>
                     ))}
                   </ul>

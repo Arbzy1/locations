@@ -34,6 +34,12 @@ export default defineConfig([
           selector: `${node}/text-\\[([0-9]|1[01])px\\]/]`,
           message: 'Use text-xs (12px) or larger.',
         })),
+        // One place decides how dates and numbers look, so they follow the reader's settings.
+        ...[
+          'MemberExpression[property.name=/^toLocale(Date|Time)?String$/]',
+          "MemberExpression[object.name='Intl'][property.name=/^(DateTime|Number)Format$/]",
+          "CallExpression[callee.name='format'] > Literal[value=/[dE].*MMM|MMM.*y/]",
+        ].map((selector) => ({ selector, message: 'Use the formatters in utils/format.ts.' })),
       ],
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'error',
@@ -81,5 +87,9 @@ export default defineConfig([
       'jsx-a11y/label-has-associated-control': 'off',
       'jsx-a11y/heading-has-content': 'off',
     },
+  },
+  {
+    files: ['src/utils/format.ts'],
+    rules: { 'no-restricted-syntax': 'off' },
   },
 ])

@@ -10,8 +10,7 @@ import { useDays, useRouteLines, useSources } from '../../hooks/useApi';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { useUnits } from '../../lib/units';
 import { isTypingTarget } from '../../lib/nav/command-query';
-import { formatMilesOrKm } from '../../utils/format';
-import { localTodayIso } from '../../lib/explorer/year-review';
+import { formatDate, formatMilesOrKm, formatMonth, formatMonthYear, formatShortDate, localTodayIso } from '../../utils/format';
 import { MODE_COLORS, MODE_LABELS, type DaySummary, type MapFocusTarget } from '../../types';
 import { cn } from '../../lib/utils';
 import { InlineNote } from '../ui/states';
@@ -138,12 +137,12 @@ export default function RoutesView() {
 
   const title =
     period === 'day'
-      ? format(parseISO(from), 'EEE d MMM yyyy')
+      ? formatDate(from)
       : period === 'month'
-        ? format(parseISO(from), 'MMMM yyyy')
+        ? formatMonth(from.slice(0, 7))
         : period === 'year'
           ? from.slice(0, 4)
-          : `${from} to ${to}`;
+          : `${formatShortDate(from)} to ${formatShortDate(to)}`;
 
   const panel = (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface">
@@ -195,10 +194,10 @@ export default function RoutesView() {
                 variant={m.ym === ym ? 'default' : 'outline'}
                 size="sm"
                 className="shrink-0 flex-col gap-0 py-1 leading-tight"
-                title={`Show every journey in ${format(parseISO(`${m.ym}-01`), 'MMMM yyyy')}`}
+                title={`Show every journey in ${formatMonth(m.ym)}`}
                 onClick={() => update({ ym: m.ym })}
               >
-                <span className="text-xs font-semibold">{format(parseISO(`${m.ym}-01`), 'MMM yy')}</span>
+                <span className="text-xs font-semibold">{formatMonthYear(`${m.ym}-01`)}</span>
                 <span className="text-xs opacity-75">{formatMilesOrKm(m.miles, unit)}</span>
               </Button>
             ))}
@@ -270,7 +269,7 @@ export default function RoutesView() {
               </div>
             </div>
             {data.truncated && (
-              <p className="text-xs text-text-muted">Ranges are capped at a year; showing up to {data.to}.</p>
+              <p className="text-xs text-text-muted">Ranges are capped at a year; showing up to {formatShortDate(data.to)}.</p>
             )}
 
             <div>

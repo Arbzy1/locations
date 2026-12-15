@@ -18,6 +18,7 @@ import { useLiveStatus } from "../../hooks/useApi";
 import { agoText, liveWarnings } from "../../lib/live/status";
 import { runLiveSync, syncText } from "../../lib/live/sync";
 import { useUnits } from "../../lib/units";
+import { formatNumber } from "../../utils/format";
 
 type Props = {
   onMessage: (msg: string) => void;
@@ -225,11 +226,11 @@ export default function SettingsPhoneSync({ onMessage, onError }: Props) {
             </div>
             <div>
               <dt className="text-xs text-text-muted">Points today</dt>
-              <dd className="text-text">{status.today.points.toLocaleString("en-GB")}</dd>
+              <dd className="text-text">{formatNumber(status.today.points)}</dd>
             </div>
             <div>
               <dt className="text-xs text-text-muted">Points kept</dt>
-              <dd className="text-text">{status.pending.points.toLocaleString("en-GB")}</dd>
+              <dd className="text-text">{formatNumber(status.pending.points)}</dd>
             </div>
             <div>
               <dt className="text-xs text-text-muted">Device</dt>
@@ -246,7 +247,7 @@ export default function SettingsPhoneSync({ onMessage, onError }: Props) {
             </span>
           </div>
           <p className="text-xs text-text-muted">
-            Daily limit: {status.caps.requests.toLocaleString("en-GB")} uploads or {status.caps.points.toLocaleString("en-GB")} points.
+            Daily limit: {formatNumber(status.caps.requests)} uploads or {formatNumber(status.caps.points)} points.
             Points are kept for 60 days, so a day can be worked out again when late points arrive.
           </p>
           {warnings.map((w) => (

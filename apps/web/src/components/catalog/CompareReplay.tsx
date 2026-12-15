@@ -8,7 +8,7 @@ import { EjectField } from '../ui/eject-field';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { useDayData, useDays, type DayMissing } from '../../hooks/useApi';
 import { MODE_LABELS, type Activity, type DayData, type Visit } from '../../types';
-import { formatDistance, formatTime } from '../../utils/format';
+import { formatDistance, formatNumber, formatTime } from '../../utils/format';
 import { useUnits } from '../../lib/units';
 
 /** The loaded day, or undefined while loading or when the date has no data. */
@@ -49,7 +49,7 @@ export function ComparePage() {
         </EjectField>
         {data && (
           <p className="text-sm text-text-muted">
-            {data.visits.length.toLocaleString()} visits · {data.activities.length.toLocaleString()} journeys
+            {formatNumber(data.visits.length)} visits · {formatNumber(data.activities.length)} journeys
           </p>
         )}
         {/* A fixed height: flex-1 here collapsed the map to nothing on desktop. */}
