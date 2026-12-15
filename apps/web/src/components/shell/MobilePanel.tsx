@@ -47,17 +47,29 @@ export default function MobilePanel({
     onLayoutChange?.();
   }, [open, height, isPhone, isTablet, isMobileShell, onLayoutChange]);
 
+  useEffect(() => {
+    if (!open || !isMobileShell) return;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') onOpenChange(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, isMobileShell, onOpenChange]);
+
   if (!isMobileShell) return null;
 
   if (isTablet) {
     return (
       <>
-        <div
+        <button
+          type="button"
+          title="Dismiss panel"
+          aria-label="Dismiss panel"
+          tabIndex={open ? 0 : -1}
           className={`absolute inset-0 z-[1100] bg-bg/50 transition-opacity duration-ui-enter ease-ui ${
             open ? 'opacity-100' : 'pointer-events-none opacity-0'
           }`}
           onClick={() => onOpenChange(false)}
-          aria-hidden={!open}
         />
         <aside
           className={`absolute inset-y-0 left-0 z-[1101] flex w-[min(22rem,85vw)] flex-col border-r border-border bg-surface shadow-xl transition-transform duration-ui-enter ease-ui ${
