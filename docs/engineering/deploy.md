@@ -100,7 +100,7 @@ The working tree must be clean (untracked files are ignored). Use `--force` only
 
 ## GitHub Actions
 
-CI (`.github/workflows/ci.yml`) stays on pull requests and pushes: unit, integration, typecheck, and RLS when `DATABASE_URL` is set for that job only.
+CI (`.github/workflows/ci.yml`) stays on pull requests and pushes: unit, integration, typecheck, and RLS when `DATABASE_URL` is set for that job only. Workflows use least-privilege `permissions: contents: read`, pin third-party Actions to commit SHAs, and CI cancels older in-progress runs for the same branch. Node is pinned via `.nvmrc` (22).
 
 | Workflow | Trigger | Wrangler |
 |----------|---------|----------|
