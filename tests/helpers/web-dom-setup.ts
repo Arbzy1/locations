@@ -3,7 +3,11 @@
  * Loads Testing Library matchers and stubs browser APIs components expect.
  */
 import "@testing-library/jest-dom/vitest";
-import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { afterEach, vi } from "vitest";
+
+// Without Vitest globals, Testing Library does not unmount between tests by itself.
+afterEach(cleanup);
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,

@@ -4,6 +4,8 @@ import { useMemo } from 'react';
 import { ArrowLeft, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import StatCard from '../shell/StatCard';
 import { Button } from '../ui/button';
+import { Skeleton } from '../ui/skeleton';
+import { EmptyState, ErrorState } from '../ui/states';
 import { useNamedTrips, usePlaceLabels, useYearReview, useYearlyStats } from '../../hooks/useApi';
 import { formatMilesOrKm } from '../../utils/format';
 import { useUnits } from '../../lib/units';
@@ -15,9 +17,12 @@ import { enrichMultiDayTripsWithSaved, isGridCluster, multiDayTripLabel } from '
 import { tripPath } from '../../lib/nav/paths';
 import { useAreaStats } from '../../hooks/useAreaStats';
 
+const NO_YEARS: NonNullable<ReturnType<typeof useYearlyStats>['data']> = [];
+
 export default function YearReviewView() {
   const { year: yearParam } = useParams();
-  const { data: yearly = [] } = useYearlyStats();
+  const yearlyQuery = useYearlyStats();
+  const yearly = yearlyQuery.data ?? NO_YEARS;
   const { data: labels } = usePlaceLabels();
   const { data: savedNamedTrips } = useNamedTrips();
   const { unit } = useUnits();
@@ -38,9 +43,13 @@ export default function YearReviewView() {
     [labels],
   );
 
-  const { data, isLoading } = useYearReview(year);
+  const review = useYearReview(year);
+  const { data } = review;
   const { stats: areaStats } = useAreaStats();
   const chapter = data && data.year === year ? data : null;
+  // Which years exist comes first; without it there is no year to ask for.
+  const failed = [yearlyQuery, review].find((q) => q.isError && q.data === undefined);
+  const loading = !failed && (yearlyQuery.isLoading || review.isLoading);
 
   if (!yearParam || !Number.isFinite(parsed) || (years.length > 0 && year != null && !years.includes(year))) {
     if (latest) return <Navigate to={`/review/${latest}`} replace />;
@@ -87,7 +96,7 @@ export default function YearReviewView() {
           >
             <ChevronLeft size={16} />
           </Button>
-          <h2 className="flex-1 text-center text-xl font-semibold text-text">{year} review</h2>
+          <h2 className="flex-1 text-center text-xl font-semibold text-text">{year ? `${year} review` : 'Year review'}</h2>
           <Button
             type="button"
             variant="outline"
@@ -109,9 +118,17 @@ export default function YearReviewView() {
           </Button>
         </div>
 
-        {isLoading && <p className="text-sm text-text-muted">Loading this year…</p>}
-        {!isLoading && !chapter && (
-          <p className="text-sm text-text-muted">No review for this year yet. Import Timeline data, then open Insights.</p>
+        {loading && (
+          <div className="space-y-3" aria-busy="true">
+            <Skeleton className="h-28 w-full" />
+            <Skeleton className="h-28 w-full" />
+          </div>
+        )}
+        {!chapter && failed && (
+          <ErrorState title="This year's review did not load." onRetry={() => void failed.refetch()} />
+        )}
+        {!chapter && !failed && !loading && (
+          <EmptyState title="No review for this year yet." body="Import Timeline data, then open Insights." />
         )}
 
         {chapter && (

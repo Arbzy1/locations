@@ -7,7 +7,7 @@ import DayCalendar from '../explorer/DayCalendar';
 import MapView from '../explorer/Map';
 import { Button } from '../ui/button';
 import { EjectField } from '../ui/eject-field';
-import { EmptyState } from '../ui/states';
+import { EmptyState, ErrorState } from '../ui/states';
 import { Skeleton } from '../ui/skeleton';
 import { useDays, useHeatmap, useOnThisDay } from '../../hooks/useApi';
 import { formatDate, formatMilesOrKm } from '../../utils/format';
@@ -15,6 +15,20 @@ import { useUnits } from '../../lib/units';
 import { localTodayIso } from '../../lib/explorer/year-review';
 import { placePath } from '../../lib/nav/paths';
 import { MODE_COLORS, MODE_LABELS } from '../../types';
+
+const NO_DAYS: NonNullable<ReturnType<typeof useDays>['data']> = [];
+
+/** Why the days are missing: still loading, or failed. Null once they are here. */
+function daysPending({ data, isError, refetch }: ReturnType<typeof useDays>) {
+  if (data) return null;
+  if (isError) return <ErrorState title="Your days did not load." onRetry={() => void refetch()} />;
+  return (
+    <div className="space-y-2" aria-busy="true">
+      <Skeleton className="h-16 w-full" />
+      <Skeleton className="h-16 w-full" />
+    </div>
+  );
+}
 
 const MONTHS = [
   { value: '01', label: 'January', maxDay: 31 },
@@ -34,13 +48,14 @@ const MONTHS = [
 export function MonthPage() {
   const { ym = '' } = useParams();
   const navigate = useNavigate();
-  const { data: days = [] } = useDays();
+  const daysQuery = useDays();
+  const days = daysQuery.data ?? NO_DAYS;
   const { timezone } = useUnits();
   const fallbackYm = localTodayIso(timezone).slice(0, 7);
   const month = /^\d{4}-\d{2}$/.test(ym) ? ym : fallbackYm;
   const from = `${month}-01`;
   const to = format(endOfMonth(parseISO(from)), 'yyyy-MM-dd');
-  const { data: heatmap } = useHeatmap({ from, to });
+  const heatmapQuery = useHeatmap({ from, to });
   const selected = days.find((d) => d.date.startsWith(month))?.date || from;
   return (
     <CatalogPage title={format(parseISO(from), 'MMMM yyyy')} description="Calendar and heatmap for this month.">
@@ -68,9 +83,15 @@ export function MonthPage() {
       </div>
       {/* Side by side on wide screens, so the calendar keeps day-sized cells. */}
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-        <DayCalendar days={days} selectedDate={selected} onSelectDate={(d) => void navigate(`/day/${d}`)} />
+        {daysPending(daysQuery) ?? (
+          <DayCalendar days={days} selectedDate={selected} onSelectDate={(d) => void navigate(`/day/${d}`)} />
+        )}
         <div className="h-64 overflow-hidden rounded-lg border border-border lg:h-[28rem]">
-          <MapView compact heatmapPoints={heatmap || []} />
+          {heatmapQuery.isError && !heatmapQuery.data ? (
+            <ErrorState title="This month's heatmap did not load." onRetry={() => void heatmapQuery.refetch()} />
+          ) : (
+            <MapView compact heatmapPoints={heatmapQuery.data || []} />
+          )}
         </div>
       </div>
     </CatalogPage>
@@ -80,7 +101,8 @@ export function MonthPage() {
 export function WeekPage() {
   const { date = '' } = useParams();
   const navigate = useNavigate();
-  const { data: days = [] } = useDays();
+  const daysQuery = useDays();
+  const days = daysQuery.data ?? NO_DAYS;
   const { unit, timezone } = useUnits();
   const todayIso = localTodayIso(timezone);
   const seed = /^\d{4}-\d{2}-\d{2}$/.test(date) ? parseISO(date) : parseISO(todayIso);
@@ -101,6 +123,7 @@ export function WeekPage() {
           Next
         </Button>
       </div>
+      {daysPending(daysQuery) ?? (
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {strip.map((d, i) => {
           const row = weekDays[i];
@@ -120,6 +143,7 @@ export function WeekPage() {
           );
         })}
       </div>
+      )}
     </CatalogPage>
   );
 }
@@ -143,7 +167,7 @@ export function OnThisDayPage() {
     normalizedMd === '02-29'
       ? `2028-02-29`
       : `${anchorYear}-${normalizedMd}`;
-  const { data, isLoading } = useOnThisDay(queryDate);
+  const { data, isLoading, isError, refetch } = useOnThisDay(queryDate);
   const years = data?.years ?? [];
 
   const setMonthDay = (nextMonth: string, nextDay: string) => {
@@ -208,6 +232,8 @@ export function OnThisDayPage() {
           <Skeleton className="h-16 w-full" />
           <Skeleton className="h-16 w-full" />
         </div>
+      ) : isError && !data ? (
+        <ErrorState title="This date did not load." onRetry={() => void refetch()} />
       ) : years.length === 0 ? (
         <EmptyState
           title="No imported days for this date."
@@ -279,7 +305,8 @@ export function OnThisDayPage() {
 }
 
 export function GapsPage() {
-  const { data: days = [] } = useDays();
+  const daysQuery = useDays();
+  const days = daysQuery.data ?? NO_DAYS;
   const ranges = useMemo(() => {
     return gapRanges(days.map((d) => d.date));
   }, [days]);
@@ -288,6 +315,7 @@ export function GapsPage() {
       title="Gaps"
       description="Days with no Timeline in your import, newest first. A gap does not mean your phone was off."
     >
+      {daysPending(daysQuery) ?? (
       <ul className="space-y-2 text-sm">
         {ranges.map((r) => (
           <li key={`${r.start}-${r.end}`} className="rounded-lg border border-border bg-bg px-3 py-2">
@@ -296,6 +324,7 @@ export function GapsPage() {
         ))}
         {ranges.length === 0 && <p className="text-text-muted">No gaps between the first and last imported day.</p>}
       </ul>
+      )}
     </CatalogPage>
   );
 }

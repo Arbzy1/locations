@@ -10,6 +10,8 @@ import { enrichMultiDayTripsWithSaved, multiDayTripLabel } from '../../lib/explo
 import { tripPath } from '../../lib/nav/paths';
 import { Button } from '../ui/button';
 import { EjectField } from '../ui/eject-field';
+import { Skeleton } from '../ui/skeleton';
+import { EmptyState, ErrorState } from '../ui/states';
 import FilterPresets from './FilterPresets';
 import { parseDayTripsQuery, serializeDayTripsQuery } from '../../lib/nav/view-search-params';
 import {
@@ -70,7 +72,7 @@ function SortBtn({
 }
 
 export default function DayTripsView({ onSelectDate }: Props) {
-  const { data: trips, isLoading } = useDayTrips();
+  const { data: trips, isLoading, isError, refetch } = useDayTrips();
   const { data: multiDay } = useMultiDayTrips();
   const { data: savedNamedTrips } = useNamedTrips();
   const { data: labels } = usePlaceLabels();
@@ -347,7 +349,12 @@ export default function DayTripsView({ onSelectDate }: Props) {
       {/* Trip list */}
       <div className="flex-1 overflow-y-auto" ref={listRef}>
         {isLoading ? (
-          <div className="p-4 text-text-muted text-sm">Loading day trips...</div>
+          <div className="space-y-2 p-2" aria-busy="true">
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-16 w-full" />
+          </div>
+        ) : isError && !trips ? (
+          <ErrorState title="Your trips did not load." onRetry={() => void refetch()} />
         ) : (
           <div className="p-2 space-y-1.5">
             {namedMultiDay.length > 0 && (
@@ -415,11 +422,12 @@ export default function DayTripsView({ onSelectDate }: Props) {
               />
             ))}
 
-            {sorted.length === 0 && (
-              <div className="text-text-muted text-sm p-4 text-center">
-                No trips match the current filters.
-              </div>
-            )}
+            {sorted.length === 0 &&
+              (trips?.length ? (
+                <EmptyState title="No trips match the current filters." />
+              ) : (
+                <EmptyState title="No day trips yet." body="Trips appear here once your Timeline has a day out in it." />
+              ))}
           </div>
         )}
       </div>
