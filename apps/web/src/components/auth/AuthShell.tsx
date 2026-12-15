@@ -35,12 +35,14 @@ export default function AuthShell({ title, subtitle, children }: Props) {
             {...panelMotion}
             className="rounded-2xl border border-border bg-surface/90 p-6 shadow-2xl backdrop-blur-md lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none"
           >
-            <h1 className="font-display text-3xl font-semibold tracking-tight text-text">{title}</h1>
-            {subtitle ? <div className="mt-2 text-sm leading-relaxed text-text-muted">{subtitle}</div> : null}
-            <p className="mt-3 text-xs leading-relaxed text-text-muted">
-              Private Takeout import. No live tracking. No marketing mail.
-            </p>
-            <div className="mt-6">{children}</div>
+            <main>
+              <h1 className="font-display text-3xl font-semibold tracking-tight text-text">{title}</h1>
+              {subtitle ? <div className="mt-2 text-sm leading-relaxed text-text-muted">{subtitle}</div> : null}
+              <p className="mt-3 text-xs leading-relaxed text-text-muted">
+                Private Takeout import. No live tracking. No marketing mail.
+              </p>
+              <div className="mt-6">{children}</div>
+            </main>
             <LegalFooter />
           </motion.div>
         </div>

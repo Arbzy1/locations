@@ -176,7 +176,7 @@ export default function SettingsTimeline({ onError }: Props) {
         )}
 
         {(latest?.status === "pending" || latest?.status === "processing") && (
-          <div className="mb-4 flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-sm text-accent">
+          <div className="mb-4 flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-sm text-accent-strong">
             <Loader2 size={16} className="animate-spin" />
             Importing…{" "}
             {latest?.parsedCount
@@ -188,7 +188,7 @@ export default function SettingsTimeline({ onError }: Props) {
         )}
 
         {latest?.status === "ready" && (
-          <div className="mb-4 rounded-lg border border-walk/40 bg-walk/10 px-3 py-2 text-sm text-walk">
+          <div className="mb-4 rounded-lg border border-walk/40 bg-walk/10 px-3 py-2 text-sm text-walk-strong">
             Imported {latest.visitCount ?? 0} visits, {latest.activityCount ?? 0} activities
             {latest.chosenFile ? ` from ${latest.chosenFile}` : ""}. Map views will refresh
             automatically.

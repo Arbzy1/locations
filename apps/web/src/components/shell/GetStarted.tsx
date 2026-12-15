@@ -100,7 +100,7 @@ export default function GetStarted({ isDemo = false }: { isDemo?: boolean }) {
     <div className="flex h-full min-h-0 flex-col items-center overflow-y-auto bg-bg px-4 py-8">
       <div className="w-full max-w-2xl space-y-5">
         <div className="flex items-center gap-3">
-          <div className="rounded-full bg-accent/15 p-3 text-accent">
+          <div className="rounded-full bg-accent/15 p-3 text-accent-strong">
             <Upload size={22} />
           </div>
           <div>

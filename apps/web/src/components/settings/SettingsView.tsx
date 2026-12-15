@@ -142,7 +142,7 @@ export default function SettingsView() {
     <div className="flex h-full min-h-0 flex-col bg-bg">
       <header className="shrink-0 border-b border-border bg-bg px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/15 font-display text-sm font-semibold text-accent">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/15 font-display text-sm font-semibold text-accent-strong">
             {initials(user?.name, user?.email)}
           </div>
           <div className="min-w-0 flex-1">

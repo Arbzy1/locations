@@ -1522,7 +1522,7 @@ export function EstimateView() {
             </div>
           ) : null}
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Badge className="border-walk/40 bg-walk/10 text-walk">
+            <Badge className="border-walk/40 bg-walk/10 text-walk-strong">
               {estimate.consumption.label}
             </Badge>
             <span className="tabular-nums font-mono text-sm">
@@ -1691,7 +1691,7 @@ export function EstimateView() {
   ) : null;
 
   return (
-    <main className="relative mx-3 mb-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border">
+    <div className="relative mx-3 mb-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border">
       <div className="relative min-h-0 flex-1">
         <div className="absolute inset-0">
           <Suspense
@@ -2047,6 +2047,6 @@ export function EstimateView() {
           </Form>
         </DialogContent>
       </Dialog>
-    </main>
+    </div>
   );
 }

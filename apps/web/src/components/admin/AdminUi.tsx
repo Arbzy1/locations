@@ -17,7 +17,7 @@ const TONE_TEXT: Record<AdminTone, string> = {
 
 const TONE_BADGE: Record<AdminTone, string> = {
   neutral: "",
-  ok: "border-accent/40 bg-accent/10 text-accent",
+  ok: "border-accent/40 bg-accent/10 text-accent-strong",
   warn: "border-admin/40 bg-admin/10 text-admin",
   danger: "border-destructive/40 bg-destructive/10 text-destructive",
 };

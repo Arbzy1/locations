@@ -416,7 +416,9 @@ export default function InsightsView() {
             <h3 className="text-sm font-semibold text-text-muted mb-4">
               Yearly Summary
             </h3>
-            <div className="overflow-x-auto">
+            {/* Focusable so the arrow keys can scroll it. */}
+            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+            <div className="overflow-x-auto" role="region" aria-label="Yearly summary table" tabIndex={0}>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-text-muted text-xs border-b border-border">

@@ -88,19 +88,19 @@ function ActivitySteps({ activity, unit }: { activity: Activity; unit: DistanceU
       >
         {expanded ? <ChevronDown size={10} /> : <ChevronRight size={10} />}
         <Navigation size={9} />
-        <span>{steps.length} roads</span>
+        <span>{steps.length} {steps.length === 1 ? 'road' : 'roads'}</span>
       </button>
       {expanded && (
         <div className="mt-1 ml-0.5 border-l-2 border-border pl-2 space-y-0.5">
           {steps.map((step, i) => (
             <div key={i} className="text-xs flex items-start gap-1.5">
-              <span className="text-text-muted/50 mt-0.5 shrink-0">
+              <span className="text-text-muted mt-0.5 shrink-0">
                 <DirectionIcon direction={step.direction} />
               </span>
               <div className="flex-1 min-w-0">
-                <span className="text-accent/80 font-medium">{step.direction}</span>
-                {step.name && <span className="text-text/80 ml-1">onto {step.name}</span>}
-                <span className="text-text-muted/60 ml-1">
+                <span className="text-accent font-medium">{step.direction}</span>
+                {step.name && <span className="text-text ml-1">onto {step.name}</span>}
+                <span className="text-text-muted ml-1">
                   {formatDistance(step.distance_meters, unit)}
                 </span>
               </div>
@@ -319,7 +319,7 @@ export default function Timeline({
       {/* Day story summary */}
       {summary && (
         <div className="px-4 py-3 bg-accent/5 border-b border-border">
-          <div className="text-xs font-semibold text-accent/70 mb-1 uppercase tracking-wide">Your day</div>
+          <div className="text-xs font-semibold text-accent mb-1 uppercase tracking-wide">Your day</div>
           <div className="text-sm text-text/90 leading-relaxed">{summary}</div>
         </div>
       )}
@@ -378,7 +378,7 @@ export default function Timeline({
                       <div className="text-xs text-text-muted">{v.place_short_address}</div>
                     )}
                     {v.semantic_type !== 'Unknown' && (
-                      <div className="text-xs text-accent">{v.semantic_type}</div>
+                      <div className="text-xs text-accent-strong">{v.semantic_type}</div>
                     )}
 
                     <div className="flex items-center gap-2 mt-1.5">
@@ -389,7 +389,7 @@ export default function Timeline({
                           minWidth: Math.min(Math.max(v.duration_minutes / 2, 40), 200),
                         }}>
                         <Clock size={10} className="text-visit shrink-0" />
-                        <span className="text-xs font-semibold text-visit whitespace-nowrap">
+                        <span className="text-xs font-semibold text-visit-strong whitespace-nowrap">
                           {formatDuration(v.duration_minutes)}
                         </span>
                       </div>
@@ -398,7 +398,7 @@ export default function Timeline({
                       </span>
                     </div>
                     {(fromYesterday || overnight) && (
-                      <div className="mt-1 text-xs text-accent">
+                      <div className="mt-1 text-xs text-accent-strong">
                         {fromYesterday && <span>Started yesterday</span>}
                         {fromYesterday && overnight ? ' · ' : null}
                         {overnight && (
@@ -468,7 +468,7 @@ export default function Timeline({
                         {formatDuration(event.gapMinutes)}
                         {c && c.distance_meters > 0 ? ` · ${formatDistance(c.distance_meters, unit)}` : ''}
                       </div>
-                      <div className="mt-1 text-xs leading-snug text-text-muted/70">
+                      <div className="mt-1 text-xs leading-snug text-text-muted">
                         {UNKNOWN_MOVEMENT_HINT}
                       </div>
                     </div>
@@ -485,25 +485,18 @@ export default function Timeline({
 
           return (
             <div key={`a-${i}`} className="relative">
-              {/* Not a <button>: it contains the road-steps toggle button. */}
+              {/* The row takes mouse clicks anywhere; the journey name inside is the real button
+                  for keyboards and screen readers, because the row holds other buttons too. */}
+              {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
               <div
-                role="button"
-                tabIndex={onActivityClick ? 0 : -1}
-                aria-disabled={!onActivityClick}
                 onClick={() => onActivityClick?.(a)}
-                onKeyDown={(e) => {
-                  if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
-                  e.preventDefault();
-                  onActivityClick?.(a);
-                }}
-                title={onActivityClick ? 'Show this journey on the map' : 'Journey details'}
                 className={cn(
                   onActivityClick ? rowBtnClass : 'flex w-full text-left',
                   active && 'bg-accent/10 ring-1 ring-accent/30',
                 )}
               >
                 <div className="w-16 shrink-0 flex flex-col items-center">
-                  <div className="text-xs font-mono w-full text-center" style={{ color: tint(color, 60) }}>
+                  <div className="text-xs font-mono w-full text-center" style={{ color }}>
                     {formatTime(a.start, timezone)}
                   </div>
                   <div className="flex-1 flex flex-col items-center py-0.5">
@@ -526,11 +519,18 @@ export default function Timeline({
                       >
                         {event.journeyIndex + 1}
                       </span>
-                      <span className="text-sm font-semibold" style={{ color }}>
+                      <button
+                        type="button"
+                        // The click reaches the row, which shows the journey.
+                        disabled={!onActivityClick}
+                        title={onActivityClick ? 'Show this journey on the map' : 'Journey details'}
+                        className="rounded text-left text-sm font-semibold outline-none ring-accent focus-visible:ring-2"
+                        style={{ color }}
+                      >
                         {a.from_place && a.to_place
                           ? `${a.from_place} → ${a.to_place}`
                           : MODE_LABELS[a.mode] || a.mode}
-                      </span>
+                      </button>
                     </div>
                     <div className="flex items-center gap-1 mt-0.5">
                       <span className="text-xs px-1 rounded font-mono"
@@ -544,7 +544,7 @@ export default function Timeline({
                       </span>
                       {a.route_source && (
                         <span
-                          className="text-xs text-text-muted/70"
+                          className="text-xs text-text-muted"
                           title={
                             a.route_source.startsWith('gps')
                               ? `Route drawn from ${a.gps_points ?? 0} recorded GPS points`
@@ -558,8 +558,8 @@ export default function Timeline({
                         <span
                           className={cn(
                             'ml-auto rounded px-1 text-xs font-medium capitalize',
-                            a.accuracy.score === 'high' && 'bg-walk/15 text-walk',
-                            a.accuracy.score === 'medium' && 'bg-bus/15 text-bus',
+                            a.accuracy.score === 'high' && 'bg-walk/15 text-walk-strong',
+                            a.accuracy.score === 'medium' && 'bg-bus/15 text-bus-strong',
                             a.accuracy.score === 'low' && 'bg-text-muted/15 text-text-muted',
                           )}
                           title={accuracyTitle(a.accuracy, unit)}
@@ -574,7 +574,7 @@ export default function Timeline({
                       </div>
                     )}
                     {mainRoads && mainRoads.length > 0 && (
-                      <div className="text-xs text-text-muted/50 mt-0.5 truncate">
+                      <div className="text-xs text-text-muted mt-0.5 truncate">
                         via {mainRoads.join(' → ')}
                       </div>
                     )}
@@ -603,7 +603,7 @@ export default function Timeline({
           <div className="w-16 flex justify-center">
             <div className="w-3 h-3 rounded-full bg-text-muted/30 border-2 border-text-muted/20" />
           </div>
-          <div className="text-xs text-text-muted/40 pt-0.5">End of day</div>
+          <div className="text-xs text-text-muted pt-0.5">End of day</div>
         </div>
       </div>
     </div>

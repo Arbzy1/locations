@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openDemo, settled, stubMapTiles } from "../helpers/e2e-demo";
 
 /** A map that has collapsed to nothing still exists in the page, so check its size. */
 const MIN_MAP_HEIGHT = 300;
@@ -11,17 +12,6 @@ const TABS: { tab: string; path: string; heading: string; shows?: RegExp; map?: 
   { tab: "Journey Cost", path: "/journey-cost", heading: "Journey cost" },
   { tab: "Map", path: "/hotspots", heading: "Hotspots", map: true },
 ];
-
-/** Keeps the run off the free public map servers, which also makes it repeatable. */
-async function stubMapTiles(page: Page, baseURL: string) {
-  await page.route(
-    (url) => url.origin !== new URL(baseURL).origin && url.protocol.startsWith("http"),
-    (route) =>
-      route.request().url().includes("/styles/")
-        ? route.fulfill({ json: { version: 8, sources: {}, layers: [] } })
-        : route.fulfill({ status: 204, body: "" }),
-  );
-}
 
 async function expectMapFillsItsPane(page: Page) {
   const map = page.locator(".maplibregl-map:visible").first();
@@ -39,11 +29,7 @@ test("the demo shows every main tab without errors", async ({ page, baseURL }) =
     if (msg.type() === "error") problems.push(`console: ${msg.text()} (${msg.location().url})`);
   });
   await stubMapTiles(page, baseURL!);
-  await page.addInitScript(() => localStorage.setItem("locations-storage-consent", "deny"));
-
-  await page.goto("/");
-  await page.getByRole("button", { name: /try the demo/i }).click();
-  await page.getByRole("button", { name: "Skip" }).click({ timeout: 20_000 });
+  await openDemo(page);
 
   for (const { tab, path, heading, shows, map } of TABS) {
     await test.step(tab, async () => {
@@ -52,7 +38,7 @@ test("the demo shows every main tab without errors", async ({ page, baseURL }) =
       await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible({ timeout: 15_000 });
       if (shows) await expect(page.getByRole("heading", { name: shows }).first()).toBeVisible({ timeout: 15_000 });
       if (map) await expectMapFillsItsPane(page);
-      await expect(page.locator(".animate-pulse:visible, .animate-spin:visible")).toHaveCount(0, { timeout: 15_000 });
+      await expect(settled(page)).toHaveCount(0, { timeout: 15_000 });
       await expect(page.getByRole("alert").filter({ visible: true })).toHaveCount(0);
     });
   }

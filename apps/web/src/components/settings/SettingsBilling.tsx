@@ -135,7 +135,7 @@ export default function SettingsBilling({ onError }: Props) {
           role="status"
           className={
             returnNotice.kind === "success"
-              ? "rounded-xl border border-walk/40 bg-walk/10 px-4 py-3 text-sm text-walk"
+              ? "rounded-xl border border-walk/40 bg-walk/10 px-4 py-3 text-sm text-walk-strong"
               : "rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-muted"
           }
         >

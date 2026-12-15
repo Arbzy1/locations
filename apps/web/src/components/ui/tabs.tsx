@@ -59,7 +59,7 @@ export const TabsTrigger = React.forwardRef<
       title={title ?? (typeof children === "string" ? children : value)}
       className={cn(
         "relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 text-sm outline-none transition-colors duration-200 ease-ui focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-50",
-        active ? "text-accent" : "text-text-muted hover:text-text",
+        active ? "text-accent-strong" : "text-text-muted hover:text-text",
         className,
       )}
       {...props}

@@ -353,7 +353,9 @@ function HourHeatmap({ grid, accent }: { grid: number[][]; accent: string }) {
           </span>
         )}
       </div>
-      <div className="overflow-x-auto">
+      {/* Focusable so the arrow keys can scroll it. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+      <div className="overflow-x-auto" role="region" aria-label="Visits by weekday and hour" tabIndex={0}>
         <div className="grid min-w-[36rem] grid-cols-[2.5rem_repeat(24,minmax(0,1fr))] gap-0.5">
           <div />
           {Array.from({ length: 24 }, (_, h) => (

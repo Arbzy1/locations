@@ -879,7 +879,7 @@ export function GarageView() {
   ).length;
 
   return (
-    <main className="mx-auto w-[min(720px,calc(100%-1.5rem))] py-6">
+    <div className="mx-auto w-[min(720px,calc(100%-1.5rem))] py-6">
       <h1 className="font-display mb-2 text-3xl md:text-4xl">Garage</h1>
       <p className="mb-6 text-text-muted">
         Your saved vehicles, tariffs, clean-air compliance, and the fill-ups that calibrate brochure
@@ -1352,7 +1352,7 @@ export function GarageView() {
                                   ) : null}
                                 </div>
                                 {z.verdict === "not_charged" ? (
-                                  <Badge className="border-walk/40 bg-walk/10 text-walk">
+                                  <Badge className="border-walk/40 bg-walk/10 text-walk-strong">
                                     No charge
                                   </Badge>
                                 ) : z.verdict === "restricted" ? (
@@ -1659,6 +1659,6 @@ export function GarageView() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </main>
+    </div>
   );
 }

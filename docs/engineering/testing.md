@@ -35,6 +35,10 @@ Every new route: 401, owner 200, other-tenant 404, demo 403 on writes, under `te
 
 Vendor HTTP (mocked Stripe, Resend, Better Auth glue, R2, queues, `/api/health` Neon ping) lives under `tests/integration/api/{billing,auth,email,import,health,places}/`. OSRM/Nominatim `fetch` helpers are unit tests in `tests/unit/api/geo/`. Live Neon isolation stays in `tests/rls/`.
 
+## Accessibility scan
+
+`tests/e2e/46-a11y.spec.ts` runs axe on the landing and sign-in pages and the main demo tabs, in light and dark, at 1280 and 390 px. Serious and critical findings fail the `e2e` job; moderate ones are printed in its log. If something can't be fixed yet, add it to `tests/helpers/a11y-known.ts` with a ticket number. Use `text-accent-strong` (also `visit`, `walk`, `bus`) for words on a tint of the same colour.
+
 ## Coverage floor
 
 `npm run test:coverage` measures `apps/api/src`, `packages/db/src`, `packages/brim/src` and `apps/web/src/lib`, and prints a table per package. CI runs it and adds the table to the run summary.

@@ -62,7 +62,7 @@ export default function PricingPage() {
           <div>
             <div className="flex items-center justify-between gap-2">
               <CardTitle>Yearly</CardTitle>
-              <Badge className="border-accent/40 bg-accent/10 text-accent" title="Best value annual billing">
+              <Badge className="border-accent/40 bg-accent/10 text-accent-strong" title="Best value annual billing">
                 Save 25%
               </Badge>
             </div>

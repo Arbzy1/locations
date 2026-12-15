@@ -70,7 +70,7 @@ export default function LandingPage() {
         <Button
           type="button"
           variant="outline"
-          className="w-full border-accent/40 bg-accent/10 text-accent"
+          className="w-full border-accent/40 bg-accent/10 text-accent-strong"
           title="Try the public demo with sample journeys"
           onClick={() => void tryDemo()}
           disabled={demoLoading}

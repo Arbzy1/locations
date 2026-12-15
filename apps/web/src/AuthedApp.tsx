@@ -171,7 +171,7 @@ function NavTabButton({
           : expanded
             ? 'h-11 w-full justify-start gap-2 px-3'
             : 'h-11 w-11 justify-center',
-        active ? 'bg-accent/20 text-accent' : 'text-text-muted hover:bg-bg/50 hover:text-text',
+        active ? 'bg-accent/20 text-accent-strong' : 'text-text-muted hover:bg-bg/50 hover:text-text',
       )}
       title={tab.label}
       aria-label={tab.label}
@@ -428,7 +428,7 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
         </Suspense>
       ) : null}
       {isDemo && (
-        <div className="flex shrink-0 flex-col gap-2 border-b border-accent/30 bg-accent/10 px-4 py-2 text-xs text-accent sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <section aria-label="Demo notice" className="flex shrink-0 flex-col gap-2 border-b border-accent/30 bg-accent/10 px-4 py-2 text-xs text-accent-strong sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <span>
             You&apos;re viewing the <strong className="font-semibold">public demo</strong> with
             sample places - not real personal history.
@@ -456,7 +456,7 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
               Exit demo
             </Button>
           </div>
-        </div>
+        </section>
       )}
       <div
         className={cn(
@@ -465,6 +465,7 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
         )}
       >
         <motion.aside
+          aria-label="Sidebar"
           className={cn(
             'import-cut-in-host__upper hidden shrink-0 flex-col gap-1 overflow-hidden border-r border-border bg-surface py-4 lg:flex',
             navExpanded ? 'items-stretch px-2' : 'items-center',
@@ -503,7 +504,7 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
             size={navExpanded ? 'default' : 'icon'}
             className={cn(
               navExpanded ? 'h-11 w-full justify-start gap-2 px-3' : 'h-11 w-11',
-              location.pathname === '/discover' && 'bg-accent/20 text-accent',
+              location.pathname === '/discover' && 'bg-accent/20 text-accent-strong',
             )}
             title="All pages"
             aria-label="All pages"
@@ -575,7 +576,7 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
                 onClick={() => selectTab('settings')}
                 className={cn(
                   navExpanded && 'h-11 w-full justify-start gap-2 px-3',
-                  settingsActive ? 'bg-accent/20 text-accent' : '',
+                  settingsActive ? 'bg-accent/20 text-accent-strong' : '',
                 )}
                 title="Settings"
                 aria-label="Settings"
@@ -599,7 +600,7 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
             <CommandPalette />
           </div>
           {showSectionTabs && <SectionTabs />}
-          <div className="min-h-0 flex-1 overflow-hidden mobile-nav-pad lg:pb-0">
+          <main className="min-h-0 flex-1 overflow-hidden mobile-nav-pad lg:pb-0">
             <ErrorBoundary resetKey={location.pathname} title="This view encountered an error.">
               <Suspense fallback={<ViewFallback />}>
                 {exploring ? (
@@ -652,7 +653,7 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
                 )}
               </Suspense>
             </ErrorBoundary>
-          </div>
+          </main>
 
           <nav
             className="absolute inset-x-0 bottom-0 z-[1200] flex items-stretch gap-0.5 border-t border-border bg-surface/95 px-1 pt-1 backdrop-blur-sm safe-pb lg:hidden"
@@ -676,7 +677,7 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
                 onClick={() => setMoreOpen((v) => !v)}
                 className={`flex h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] transition-colors duration-300 ease-ui ${
                   moreOpen || settingsActive || location.pathname === '/discover'
-                    ? 'bg-accent/20 text-accent'
+                    ? 'bg-accent/20 text-accent-strong'
                     : 'text-text-muted hover:bg-bg/50 hover:text-text'
                 }`}
               >

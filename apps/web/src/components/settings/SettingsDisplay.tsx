@@ -152,7 +152,7 @@ export default function SettingsDisplay({ onError, onMessage }: Props) {
         <CardTitle className="text-base">Units and timezone</CardTitle>
         <p className="mt-1 mb-4 text-sm text-text-muted">Used on maps, Insights, and day views.</p>
         {isDemo && (
-          <p className="mb-4 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-xs text-accent">
+          <p className="mb-4 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2 text-xs text-accent-strong">
             Demo mode: theme and all 30 colour moods apply immediately in this browser. Sign up for
             your own account to save distance units, timezone, and email preferences.
           </p>
