@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+New home page with pictures of the app, how it works in three steps, and what happens to your data. The public pages no longer scroll sideways on phones.
+
 Day View can show a day as a table, with the same stays and journeys as the timeline. Your choice is remembered.
 
 Dates, times and numbers follow your browser's region, with a choice of format and first day of the week under Settings > Display. HMRC mileage pages stay in the UK format.

@@ -20,6 +20,7 @@ const DEMO_PAGES = [
 type Finding = { page: string; rule: string; impact: string; help: string; where: string[] };
 
 async function scan(page: Page, name: string): Promise<Finding[]> {
+  await page.waitForTimeout(250); // With motion off, pages still fade in over 80ms.
   const { violations } = await new AxeBuilder({ page }).analyze();
   return violations.map((v) => ({
     page: name,
