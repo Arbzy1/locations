@@ -70,6 +70,11 @@ for (const colorScheme of ["dark", "light"] as const) {
         await expect(settled(page)).toHaveCount(0, { timeout: 20_000 });
         await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
         findings.push(...(await scan(page, name)));
+        if (name === "Day") {
+          await page.getByRole("button", { name: "Table", exact: true }).click();
+          await expect(page.getByRole("table")).toBeVisible();
+          findings.push(...(await scan(page, "Day, table")));
+        }
       }
       check(findings);
     });

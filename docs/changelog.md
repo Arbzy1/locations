@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Day View can show a day as a table, with the same stays and journeys as the timeline. Your choice is remembered.
+
 Dates, times and numbers follow your browser's region, with a choice of format and first day of the week under Settings > Display. HMRC mileage pages stay in the UK format.
 
 Without a connection, Locations shows an offline page with Try again. After an update, an open page offers Refresh.
