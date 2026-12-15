@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useDocumentTitle } from './hooks/useDocumentTitle';
 import { useLiveSync } from './hooks/useLiveSync';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -115,12 +116,6 @@ function tabFromPath(pathname: string): TabId {
 function pathForTab(id: TabId, date?: string) {
   if (id === 'day') return date ? `/day/${date}` : '/day';
   return `/${id}`;
-}
-
-function useDocumentTitle(title: string) {
-  useEffect(() => {
-    document.title = title;
-  }, [title]);
 }
 
 const RAIL_COLLAPSED = 56;

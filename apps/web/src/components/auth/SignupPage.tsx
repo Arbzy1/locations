@@ -1,4 +1,5 @@
 import { legalConfig } from '../../config/legal';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { authClient, signUp, continueWithGoogle } from '../../lib/auth';
@@ -29,9 +30,7 @@ export default function SignupPage() {
   const [resendMessage, setResendMessage] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
 
-  useEffect(() => {
-    document.title = 'Create account · Locations';
-  }, []);
+  useDocumentTitle('Create account');
 
   useEffect(() => {
     if (resendCooldown <= 0) return;

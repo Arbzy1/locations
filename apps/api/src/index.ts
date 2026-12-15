@@ -2124,7 +2124,7 @@ export function isMonthlyTick(controller: Pick<ScheduledController, "cron" | "sc
   return at.getUTCDate() === 1 && at.getUTCHours() === 8 && at.getUTCMinutes() === 0;
 }
 
-import { seoResponse } from "./seo";
+import { rewritePageHead, seoResponse } from "./seo";
 import { checkClientError, parseSentryDsn, reportError } from "./error-report";
 import { turnstileGate, turnstileSiteKey } from "./turnstile";
 import { dbTwoFactorLookup, twoFactorBlocksEmailSignIn } from "./two-factor-guard";
@@ -2141,7 +2141,7 @@ export default {
     const seo = seoResponse(url);
     if (seo) return seo;
     const asset = await env.ASSETS.fetch(request);
-    return withAssetSecurityHeaders(asset, env, request.url);
+    return withAssetSecurityHeaders(rewritePageHead(asset, url), env, request.url);
   },
   async queue(batch: MessageBatch<unknown>, env: Env): Promise<void> {
     for (const msg of batch.messages) {

@@ -1,4 +1,5 @@
-import { Fragment, useEffect } from 'react';
+import { Fragment } from 'react';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { motion, useReducedMotion } from 'motion/react';
 import LegalPage from './LegalPage';
 import { parsePolicyDocument } from './policyParser';
@@ -59,9 +60,7 @@ export function Policy({
   inventory?: 'storage' | 'vendors' | 'data';
 }) {
   const { title, blocks } = parsePolicyDocument(source);
-  useEffect(() => {
-    document.title = `${title} · Locations`;
-  }, [title]);
+  useDocumentTitle(title);
 
   return (
     <LegalPage title={title}>

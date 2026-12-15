@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { Link } from 'react-router-dom';
 import { authClient } from '../../lib/auth';
 import { Button } from '../ui/button';
@@ -14,9 +15,7 @@ export default function ForgotPage() {
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    document.title = 'Reset password · Locations';
-  }, []);
+  useDocumentTitle('Reset password');
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();

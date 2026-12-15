@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { Link } from 'react-router-dom';
 import { Camera, Download, FileUp, Fuel, Map as MapIcon, Play, Receipt, ShieldCheck, TrainFront } from 'lucide-react';
 import dayDark from '../../assets/landing/day-dark.webp';
@@ -76,9 +77,7 @@ export default function LandingPage() {
   const [demoLoading, setDemoLoading] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    document.title = 'Locations';
-  }, []);
+  useDocumentTitle();
 
   const tryDemo = async () => {
     setError('');
