@@ -14,7 +14,7 @@ const zip = (files: Record<string, string>) =>
 describe("readTimelineExport: every Google shape", () => {
   it.each([
     { file: "android-timeline.json", format: "semantic", visits: 1, journeys: 1, trips: 1, mode: "car" },
-    { file: "iphone-location-history.json", format: "classic", visits: 1, journeys: 1, trips: 1, mode: "car" },
+    { file: "iphone-timeline.json", format: "classic", visits: 1, journeys: 1, trips: 1, mode: "car" },
     { file: "timeline-edits.json", format: "edits", visits: 1, journeys: 1, trips: 0, mode: "walking" },
     { file: "raw-locations.json", format: "records", visits: 2, journeys: 1, trips: 0, mode: "car" },
     { file: "semantic-month.json", format: "legacy", visits: 1, journeys: 1, trips: 0, mode: "bus" },
@@ -60,7 +60,7 @@ describe("readTimelineExport: damaged and wrong files", () => {
   });
 
   it("skips entries that cannot be real and keeps the rest", async () => {
-    const good = loadTimelineFixture("iphone-location-history.json") as Record<string, unknown>[];
+    const good = loadTimelineFixture("iphone-timeline.json") as Record<string, unknown>[];
     const visit = good[0];
     const at = (placeLocation: string) => ({ ...visit, visit: { topCandidate: { placeLocation } } });
     const bad = [null, 7, at("geo:1e300,20"), at("geo:10,999"), { ...visit, startTime: "soon" }, { ...visit, endTime: "2001-01-01T00:00:00Z" }];

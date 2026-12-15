@@ -1,8 +1,8 @@
 # timeline
 
-Tiny made-up Google Timeline and Takeout files for `tests/unit/db/timeline-import`. Never real exports. Do not name a file `Records.json` (root gitignore).
+Tiny made-up Google Timeline and Takeout files for `tests/unit/db/timeline-import`. Never real exports. Do not name a file `Records.json` or `*location-history.json`: the root gitignore blocks those names so a real export is never committed, and the test would then fail only in CI.
 
-One file per shape Google has used: `android-timeline`, `iphone-location-history`, `timeline-edits`, `raw-locations` (Records.json) and `semantic-month` (old Takeout). `read-export.test.ts` lists what each must produce.
+One file per shape Google has used: `android-timeline`, `iphone-timeline`, `timeline-edits`, `raw-locations` (Records.json) and `semantic-month` (old Takeout). `read-export.test.ts` lists what each must produce.
 
 ## When Google changes the format
 
