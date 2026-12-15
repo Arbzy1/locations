@@ -45,6 +45,17 @@ export default defineConfig({
       {
         resolve: { alias },
         test: {
+          name: "web-dom",
+          environment: "jsdom",
+          include: ["tests/unit/web/**/*.test.tsx"],
+          exclude: ["**/node_modules/**", "**/dist/**", "tests/unit/web/admin/**"],
+          setupFiles: ["tests/helpers/web-dom-setup.ts"],
+          css: false,
+        },
+      },
+      {
+        resolve: { alias },
+        test: {
           name: "integration",
           environment: "node",
           include: ["tests/integration/**/*.test.ts"],

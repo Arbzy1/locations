@@ -132,9 +132,9 @@ export function VehicleSheet({
       <h2 className="font-display mb-4 pr-10 text-xl">The car on this trip</h2>
       {garage.length > 0 ? (
         <FormItem>
-          <Label>Saved vehicle</Label>
+          <Label htmlFor="vs-saved-vehicle">Saved vehicle</Label>
           <Select value={vehicleId} onValueChange={setVehicleId}>
-            <SelectTrigger title="Saved vehicle">
+            <SelectTrigger id="vs-saved-vehicle" title="Saved vehicle">
               <SelectValue placeholder="Type details this time" />
             </SelectTrigger>
             <SelectContent>
@@ -155,12 +155,12 @@ export function VehicleSheet({
             or the public network table, and you can adjust them for this trip.
           </p>
           <FormItem>
-            <Label>Charge where</Label>
+            <Label htmlFor="vs-charge-where">Charge where</Label>
             <Select
               value={chargingLocation}
               onValueChange={(v) => setChargingLocation(v as "home" | "public")}
             >
-              <SelectTrigger title="Where you charge">
+              <SelectTrigger id="vs-charge-where" title="Where you charge">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -171,7 +171,7 @@ export function VehicleSheet({
           </FormItem>
           {chargingLocation === "public" ? (
             <FormItem>
-              <Label>Network</Label>
+              <Label htmlFor="vs-network">Network</Label>
               <Select
                 value={networkId || "custom"}
                 onValueChange={(id) => {
@@ -184,7 +184,7 @@ export function VehicleSheet({
                   if (row) setPublicPence(String(row.pencePerKwh));
                 }}
               >
-                <SelectTrigger title="Public charging network">
+                <SelectTrigger id="vs-network" title="Public charging network">
                   <SelectValue placeholder="Pick a network or custom rate" />
                 </SelectTrigger>
                 <SelectContent>
@@ -281,9 +281,9 @@ export function VehicleSheet({
               onOpenChange={setCatalogueOpen}
             />
           </FormItem>
-          <FormItem>
-            <Label>Propulsion</Label>
-            {catalogue ? (
+          {catalogue ? (
+            <FormItem>
+              <span className="mb-1 block text-xs text-text-muted">Propulsion</span>
               <Badge>
                 {catalogue.propulsion === "bev"
                   ? "Electric"
@@ -295,9 +295,12 @@ export function VehicleSheet({
                         ? "Diesel"
                         : "Petrol"}
               </Badge>
-            ) : (
+            </FormItem>
+          ) : (
+            <FormItem>
+              <Label htmlFor="vs-propulsion">Propulsion</Label>
               <Select value={propulsion} onValueChange={(v) => setPropulsion(v as Propulsion)}>
-                <SelectTrigger title="Fuel or propulsion">
+                <SelectTrigger id="vs-propulsion" title="Fuel or propulsion">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -308,12 +311,12 @@ export function VehicleSheet({
                   <SelectItem value="bev">Electric</SelectItem>
                 </SelectContent>
               </Select>
-            )}
-          </FormItem>
+            </FormItem>
+          )}
           <FormItem>
-            <Label>Vehicle class</Label>
+            <Label htmlFor="vs-vehicle-class">Vehicle class</Label>
             <Select value={vehicleKind} onValueChange={(v) => setVehicleKind(v as VehicleKind)}>
-              <SelectTrigger title="Vehicle class">
+              <SelectTrigger id="vs-vehicle-class" title="Vehicle class">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -337,7 +340,7 @@ export function VehicleSheet({
             />
           </FormItem>
           <FormItem>
-            <Label>Euro standard</Label>
+            <Label htmlFor="vs-euro">Euro standard</Label>
             <Select
               value={euroStatus || "unknown"}
               onValueChange={(v) => {
@@ -345,7 +348,7 @@ export function VehicleSheet({
                 setEuroFromDvla(false);
               }}
             >
-              <SelectTrigger title="Euro emissions standard">
+              <SelectTrigger id="vs-euro" title="Euro emissions standard">
                 <SelectValue placeholder="Unknown" />
               </SelectTrigger>
               <SelectContent>
