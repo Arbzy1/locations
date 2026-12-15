@@ -13,6 +13,7 @@ All tests live under [`tests/`](../../tests/README.md). Placement map and decisi
 | `npm run test:rls` | `tests/rls/**/*.test.ts` (real Postgres FORCE RLS; throwaway database in `CI_DB_OWNER_URL` only, never `.env`) |
 | `npm run test:security` | Placement + policy scanners + API threat matrix + RLS + `deps:audit`. Not a live pentest. |
 | `npm run test:e2e` | Playwright (`tests/e2e/00`–`70`) |
+| `npm run test:coverage` | Every project except rls, with coverage; report in `reports/coverage/`, fails below the floor |
 | `npm run test:all` | All Vitest projects (rls skipped if no DB) |
 | `npm run test:report` | unit + integration + security; charted markdown at `reports/test-report.md` |
 | `npm run loc` / `loc:report` | Lines of code; report writes `reports/loc.md` |
@@ -33,6 +34,12 @@ Fixtures: `tests/fixtures/timeline/`. Never commit real Takeout. Do not name a f
 Every new route: 401, owner 200, other-tenant 404, demo 403 on writes, under `tests/integration/api/{domain}/`. Also add a row to `tests/helpers/api-route-catalog.ts` so `npm run test:security` stays complete.
 
 Vendor HTTP (mocked Stripe, Resend, Better Auth glue, R2, queues, `/api/health` Neon ping) lives under `tests/integration/api/{billing,auth,email,import,health,places}/`. OSRM/Nominatim `fetch` helpers are unit tests in `tests/unit/api/geo/`. Live Neon isolation stays in `tests/rls/`.
+
+## Coverage floor
+
+`npm run test:coverage` measures `apps/api/src`, `packages/db/src`, `packages/brim/src` and `apps/web/src/lib`, and prints a table per package. CI runs it and adds the table to the run summary.
+
+The run fails if the total drops below `coverage.thresholds` in `vitest.config.ts`. Those numbers are what the tests really covered when the floor was added, not a target. Raise them when coverage goes up; don't lower them to make a PR pass. React components outside `lib` are not measured.
 
 ## Database tests in CI
 
