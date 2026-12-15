@@ -5,14 +5,21 @@ on:
     branches: [main, master]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   unit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22"
+          node-version-file: ".nvmrc"
           cache: npm
       - run: npm ci
       - run: npm run rules:check
@@ -21,6 +28,7 @@ jobs:
       - run: npm run lint:web
       - run: npm run typecheck:all
       - run: npm run test:unit
+      - run: npm run test:dom
       - run: npm run test:integration
       - run: npm run test:admin
       - run: npm run test:security
@@ -34,12 +42,12 @@ jobs:
       - name: Skip without a Neon test database
         if: ${{ env.DATABASE_URL == '' }}
         run: echo "DATABASE_URL secret is not set; skipping Neon HTTP RLS suite."
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: ${{ env.DATABASE_URL != '' }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         if: ${{ env.DATABASE_URL != '' }}
         with:
-          node-version: "22"
+          node-version-file: ".nvmrc"
           cache: npm
       - run: npm ci
         if: ${{ env.DATABASE_URL != '' }}
@@ -56,12 +64,12 @@ jobs:
       - name: Skip e2e without a test database
         if: ${{ env.DATABASE_URL == '' }}
         run: echo "DATABASE_URL secret is not set; skipping live Wrangler e2e suite."
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: ${{ env.DATABASE_URL != '' }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         if: ${{ env.DATABASE_URL != '' }}
         with:
-          node-version: "22"
+          node-version-file: ".nvmrc"
           cache: npm
       - run: npm ci
         if: ${{ env.DATABASE_URL != '' }}

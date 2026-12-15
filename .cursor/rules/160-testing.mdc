@@ -7,19 +7,21 @@ alwaysApply: true
 
 # testing
 
-All tests live under [`tests/`](tests/README.md). Do not colocate `*.test.ts` / `*.spec.ts` next to source.
+All tests live under [`tests/`](tests/README.md). Do not colocate `*.test.ts` / `*.test.tsx` / `*.spec.ts` next to source.
 
 Placement (directory is the classifier):
 
 1. Playwright against a running app -> `tests/e2e/*.spec.ts`
 2. Live Postgres FORCE RLS -> `tests/rls/{isolation,with-check,empty-guc}/`
 3. `app.request()` or webhook HTTP (mocked Stripe/R2/auth) -> `tests/integration/{layer}/{domain}/`
-4. Pure helpers / mocked Drizzle, no HTTP app -> `tests/unit/{api,db,web,scripts}/{domain}/`
+4. Pure helpers / mocked Drizzle, no HTTP app -> `tests/unit/{api,db,web,scripts}/{domain}/` (`*.test.ts`)
+5. React components (jsdom + Testing Library) -> `tests/unit/web/{domain}/*.test.tsx` (`npm run test:dom`)
 
 Invent a new leaf under the matching kind/layer. Never next to source. Shared harness: `tests/helpers/` (no test files). Synthetic Timeline JSON: `tests/fixtures/timeline/` (never real Takeout; never name a file `Records.json`).
 
 - `npm run test:placement` fails if a test file is outside this tree or in the wrong kind folder. Run it before adding tests.
-- `npm run test:unit` is the default (no network, no DB).
+- `npm run test:unit` is the default for helpers (no network, no DB).
+- `npm run test:dom` runs the Vitest `web-dom` project (`tests/unit/web/**/*.test.tsx` with `renderWithProviders`).
 - `test:integration` covers `app.request()` routes (401, owner 200, cross-tenant 404, demo 403).
 - `test:admin` is the dense `/api/admin` matrix (401, user/demo 404, developer GET vs mutate, last-admin, wipe email, PII scanner).
 - `test:rls` needs `DATABASE_URL` and asserts FORCE RLS even without Drizzle filters. Skip locally if unset; CI must run it.
