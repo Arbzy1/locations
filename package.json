@@ -80,7 +80,8 @@
     "deps:audit": "npm audit --audit-level=high",
     "git:merge-master": "node scripts/merge-master-into-branches.mjs --push",
     "git:merge-master:preview": "node scripts/merge-master-into-branches.mjs --preview --push",
-    "git:merge-master:fetch": "node scripts/merge-master-into-branches.mjs --fetch --push"
+    "git:merge-master:fetch": "node scripts/merge-master-into-branches.mjs --fetch --push",
+    "geo:quantise": "node scripts/geo/quantise-boundaries.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

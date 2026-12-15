@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useAreaPoints, useGeoFile } from './useApi';
 import {
   computeAreaStats,
+  hasUkPoints,
   indexBoundaries,
   type AreaStats,
   type BoundaryFile,
@@ -28,21 +29,27 @@ export type AreaStatsResult = {
 export function useAreaStats(enabled = true): AreaStatsResult {
   const points = useAreaPoints(enabled);
   const countries = useGeoFile<BoundaryFile>('countries.json', enabled);
-  const nations = useGeoFile<BoundaryFile>('uk-nations.json', enabled);
-  const counties = useGeoFile<BoundaryFile>('uk-counties.json', enabled);
-  const councils = useGeoFile<BoundaryFile>('uk-councils.json', enabled);
+  // UK boundary files only download for histories that touch the UK box.
+  const ukNeeded = points.data
+    ? hasUkPoints(points.data.points, { ends: points.data.ends, passes: points.data.passes })
+    : null;
+  const ukEnabled = enabled && ukNeeded === true;
+  const nations = useGeoFile<BoundaryFile>('uk-nations.json', ukEnabled);
+  const counties = useGeoFile<BoundaryFile>('uk-counties.json', ukEnabled);
+  const councils = useGeoFile<BoundaryFile>('uk-councils.json', ukEnabled);
   const cities = useGeoFile<CityRow[]>('cities.json', enabled);
   const queries = [points, countries, nations, counties, councils, cities];
 
   const indexed = useMemo(() => {
-    if (!countries.data || !nations.data || !counties.data || !councils.data) return null;
+    if (!countries.data || ukNeeded === null) return null;
+    if (ukNeeded && (!nations.data || !counties.data || !councils.data)) return null;
     return {
       countries: indexBoundaries(countries.data, 'continent'),
-      nations: indexBoundaries(nations.data),
-      counties: indexBoundaries(counties.data),
-      councils: indexBoundaries(councils.data),
+      nations: nations.data ? indexBoundaries(nations.data) : [],
+      counties: counties.data ? indexBoundaries(counties.data) : [],
+      councils: councils.data ? indexBoundaries(councils.data) : [],
     };
-  }, [countries.data, nations.data, counties.data, councils.data]);
+  }, [countries.data, nations.data, counties.data, councils.data, ukNeeded]);
 
   const stats = useMemo(() => {
     if (!points.data || !indexed || !cities.data) return null;

@@ -20,6 +20,26 @@ export type CityRow = [string, string, number, number, number];
 
 export type Region = { code: string; name: string; extra?: string; bbox: [number, number, number, number]; polygons: Ring[][] };
 
+/** Rough UK bounding box: UK shapes are only tried (and only downloaded) inside it. */
+export function inUkBox(lat: number, lon: number): boolean {
+  return lat > 49.8 && lat < 61 && lon > -8.7 && lon < 2;
+}
+
+/**
+ * Whether a history touches the UK box at all. When it does not, the UK
+ * boundary files (nations, counties, councils) are never fetched.
+ */
+export function hasUkPoints(
+  points: readonly AreaPoint[],
+  extra: { ends?: readonly BriefPoint[]; passes?: readonly BriefPoint[] } = {},
+): boolean {
+  return (
+    points.some((p) => inUkBox(p[0], p[1])) ||
+    (extra.ends ?? []).some((p) => inUkBox(p[0], p[1])) ||
+    (extra.passes ?? []).some((p) => inUkBox(p[0], p[1]))
+  );
+}
+
 export function indexBoundaries(file: BoundaryFile, extraKey?: string): Region[] {
   const out: Region[] = [];
   for (const f of file.features) {
@@ -224,8 +244,6 @@ export function computeAreaStats(
   const councils = new Map<string, AreaTally>();
   const continents = new Set<string>();
   const label = new Map<AreaPoint, string>();
-  // UK shapes are only tried for points inside the UK's box, which keeps big histories fast.
-  const inUkBox = (lat: number, lon: number) => lat > 49.8 && lat < 61 && lon > -8.7 && lon < 2;
 
   const cells = new Map<string, AreaCells>();
   const cell = (code: string, kind: keyof AreaCells, lat: number, lon: number) => {
