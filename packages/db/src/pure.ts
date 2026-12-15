@@ -11,6 +11,7 @@ export * from "./raw-signals.js";
 export type { ActivityRow, DayStatsRow, PathPoint, TenantId, VisitRow } from "./schema.js";
 export * from "./takeout-zip.js";
 export * from "./read-export.js";
+export * from "./stream-parse.js";
 export * from "./gps-files.js";
 export * from "./live-points.js";
 export * from "./live-days.js";

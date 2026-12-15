@@ -97,7 +97,7 @@ export async function extractTimelineJsonFromZip(
     throw new Error("Could not read zip. Export Timeline JSON or a simple Takeout zip.");
   }
   if (tooMany) throw new Error("Zip has too many JSON files.");
-  if (tooBig) throw new Error("Uncompressed zip is too large.");
+  if (tooBig) throw new Error("This zip is too large to read in one go. Split the export by year (or export a shorter date range) and import the pieces one at a time.");
 
   const names = Object.keys(files);
   if (names.length === 0) {
@@ -110,7 +110,7 @@ export async function extractTimelineJsonFromZip(
   let uncompressed = 0;
   for (const n of names) uncompressed += files[n].length;
   if (uncompressed > MAX_UNCOMPRESSED) {
-    throw new Error("Uncompressed zip is too large.");
+    throw new Error("This zip is too large to read in one go. Split the export by year (or export a shorter date range) and import the pieces one at a time.");
   }
 
   const hasTimeline = names.some((n) => /timeline\.json$/i.test(n) || isLocationHistoryExport(n));
