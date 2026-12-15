@@ -39,6 +39,7 @@ jobs:
       - run: node scripts/brim/verify-zones.mjs
       - run: npm run lint:web
       - run: npm run test:unit
+      - run: npm run test:dom
       - run: npm run test:integration
       - run: npm run test:admin
       - run: npm run test:security
