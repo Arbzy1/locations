@@ -10,7 +10,9 @@ import {
   moodStyleSheet,
   resolveMoodId,
   shuffleMoodId,
+  type MoodTokens,
 } from "@locations/web/lib/theme/moods";
+import { contrast, mix, rgb } from "@tests/helpers/contrast";
 
 describe("colour moods", () => {
   it("ships 30 unique ids with light and dark tokens", () => {
@@ -36,7 +38,7 @@ describe("colour moods", () => {
     expect(mood.dark.accent).toBe("#58a6ff");
     expect(mood.dark.visit).toBe("#bc8cff");
     expect(mood.light.bg).toBe("#f6f8fa");
-    expect(mood.light.accent).toBe("#0969da");
+    expect(mood.light.accent).toBe("#0968d8");
     expect(mood.light.visit).toBe("#8250df");
   });
 
@@ -62,27 +64,54 @@ describe("colour moods", () => {
   });
 });
 
-describe("error and warning colours", () => {
-  const css = readFileSync(new URL("../../../../apps/web/src/index.css", import.meta.url), "utf8");
-  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const luminance = (c: number[]) => {
-    const [r, g, b] = c.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const contrast = (a: number[], b: number[]) => {
-    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-    return (hi + 0.05) / (lo + 0.05);
-  };
+describe("mood contrast", () => {
+  /** Every token is used for words somewhere, the travel modes included, so all of them need 4.5:1. */
+  const PAIRS: [keyof MoodTokens, (keyof MoodTokens)[]][] = [
+    ["text", ["bg", "surface", "surfaceHover"]],
+    ["textMuted", ["bg", "surface", "surfaceHover"]],
+    ["accent", ["bg", "surface", "surfaceHover"]],
+    ["onAccent", ["accent"]],
+    ...(["walk", "car", "bus", "train", "cycle", "fly", "visit"] as const).map(
+      (mode): [keyof MoodTokens, (keyof MoodTokens)[]] => [mode, ["bg", "surface"]],
+    ),
+  ];
 
+  it.each(["dark", "light"] as const)("reads at 4.5:1 in every mood in %s", (mode) => {
+    const faint: string[] = [];
+    const lowest: Record<string, string> = {};
+    for (const [token, backgrounds] of PAIRS) {
+      let min = Infinity;
+      for (const mood of COLOUR_MOODS) {
+        for (const behind of backgrounds) {
+          const ratio = contrast(rgb(mood[mode][token]), rgb(mood[mode][behind]));
+          if (ratio < 4.5) faint.push(`${mood.id}: ${token} on ${behind} is ${ratio.toFixed(2)}`);
+          if (ratio < min) [min, lowest[token]] = [ratio, `${ratio.toFixed(2)} (${mood.id})`];
+        }
+      }
+    }
+    console.info(`Lowest contrast per token, ${mode}:`, lowest);
+    expect(faint).toEqual([]);
+  });
+
+  it("moods.css matches moods.ts (npm run test:unit -- moods -u rewrites it)", async () => {
+    const css = `/* Generated from moods.ts. Do not edit by hand. */\n${moodStyleSheet()}\n`;
+    await expect(css).toMatchFileSnapshot("../../../../apps/web/src/lib/theme/moods.css");
+  });
+});
+
+describe("colours that stay the same in every mood", () => {
+  const css = readFileSync(new URL("../../../../apps/web/src/index.css", import.meta.url), "utf8");
   it.each(["dark", "light"] as const)("read at 4.5:1 on every mood in %s", (mode) => {
     const block = css.slice(css.indexOf(`[data-theme="${mode}"] {`));
     const faint: string[] = [];
-    for (const token of ["destructive", "warning"]) {
+    const modes = [...block.slice(0, block.indexOf("}")).matchAll(/--(mode-[a-z]+):/g)].map((m) => m[1]);
+    expect(modes).toHaveLength(8);
+    for (const token of ["destructive", "warning", ...modes]) {
       const colour = rgb(new RegExp(`--${token}: (#[0-9a-f]{6});`).exec(block)![1]);
       for (const mood of COLOUR_MOODS) {
         for (const behind of [rgb(mood[mode].bg), rgb(mood[mode].surface)]) {
-          // Boxed notes sit on a 10% tint of their own colour.
-          const tint = colour.map((v, i) => v * 0.1 + behind[i] * 0.9);
+          // Boxed notes and mode chips sit on a tint of their own colour, 13% at most.
+          const tint = mix(colour, behind, 0.13);
           const worst = Math.min(contrast(colour, behind), contrast(colour, tint));
           if (worst < 4.5) faint.push(`${token} on ${mood.id}: ${worst.toFixed(2)}`);
         }
