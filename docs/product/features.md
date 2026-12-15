@@ -1,7 +1,7 @@
 # Features
 
-What the app does once the open pull requests up to #79 are merged (production lags
-until then). Nothing here is a roadmap.
+What the app does today. Nothing here is a roadmap. Some features wait for a setting on the
+server, and say so.
 
 ## Maps
 
@@ -14,6 +14,7 @@ until then). Nothing here is a roadmap.
 - Hide a place from Hotspots, search, Insights lists, and the place directory (discovery only). Day View, place-history rows, cluster detail, and corridors still list those visits. Hide is not a delete.
 - Home and work guess pins on the Hotspots map when those clusters have coordinates
 - **Day View:** one day on a map plus a chronological timeline; optional source chips colour the timeline and journeys
+- **Photos of a day:** choose photos from your device and see them on the day they were taken, as pins on the map at your position then. They are read in the browser, never uploaded or saved, and gone when you reload
 - Calendar of days that have data; previous/next day
 - Visits and journeys on the map; tap a timeline row to zoom
 - Time scrubber and playback with speed control; the map follows an estimated playhead along stays and predicted routes (not raw GPS breadcrumbs)
@@ -82,6 +83,11 @@ until then). Nothing here is a roadmap.
 - Stop accepting points, or turn off and delete waiting points
 - Off on a server until `LIVE_INGEST_ENABLED` is `"true"`
 
+## Where you've been
+
+- `/visited` (Places): countries, UK council areas and cities from your own history, with a map, worked out in the browser
+- Merge places Google split into one, and split them again
+
 ## Search
 
 - Command palette from the header (`Ctrl/Cmd+K`). Desktop dialog, bottom sheet on phones
@@ -99,6 +105,7 @@ until then). Nothing here is a roadmap.
 - Also imports GPX, KML and KMZ files from other GPS apps
 - One source per Google account; label, colour, rename, re-upload, merge (optional skip overlapping days), or delete a source. The free plan keeps one Timeline source; Pro allows up to 20
 - Delete a date range (optionally per source) from Settings
+- Keep only recent years: history older than the limit you choose is deleted automatically
 - Delete everything at a place (stays, journeys to or from it, GPS points within 200 m)
 - Export GPX or GeoJSON (Pro; up to a year, journeys included) or a stays CSV, with home blurred to about 1 km by default
 - Reprocess a capped batch of predicted routes from Settings
@@ -115,6 +122,7 @@ until then). Nothing here is a roadmap.
 - Verify email with a link or a 6-digit code; resend from Settings
 - Sign in with Google (when `GET /api/config` `googleAuth` is true), password, a one-time email link, or a 6-digit code
 - Forgot password; choose a new password at `/reset-password`
+- **Two-step sign-in:** a code from an authenticator app after your password, with one-time backup codes; turn it on or off and make new codes in Settings
 - Change display name, email (re-verify), and password from Settings
 - List signed-in sessions and revoke one or all other devices from Settings
 - Download a JSON summary of overview, sources, settings, and place labels
@@ -127,6 +135,7 @@ until then). Nothing here is a roadmap.
 - In-app changelog under Explore (`/updates`)
 - Staff (`admin` / `developer`) can open the `/admin` Admin panel for accounts, flags, billing, imports, exports, email, maps, analytics, audit, and diagnostics. They cannot open another user’s maps. Own-tenant counts stay on `/admin/me`. Admin can invite (`user` / `developer`), send a password reset, unverify, unlock stuck jobs (fail only, user re-uploads), reset flags to env, and send a self-test email to their own inbox. Developer stays GET-only. Demo create/reset stays `npm run auth:create-demo`.
 - Env feature flags on `GET /api/config` (`globe`, `demoTour`, `landing`)
+- Installable to the home screen (PWA). History is never stored for offline use
 - Miles or kilometres, and an IANA timezone
 - Opt-in monthly recap email (counts only; off by default)
 - **Plans:** Free imports and views everything, with one Timeline source. Pro adds the Journey Cost garage and fill-ups, the business mileage log, GPX and GeoJSON exports, phone sync and up to 20 sources. With billing not configured (no Stripe key), everything is open
@@ -145,5 +154,5 @@ Possible later work (not a roadmap): [Further features and pages](ideas.md).
 
 - Live Google Location sharing, or a phone app of our own (phone sync uses Overland or OwnTracks)
 - Sharing a map with other people
-- Photos on the timeline
-- Two-factor sign-in or passkeys
+- Photo uploads or storage (day photos stay on your device)
+- Passkeys

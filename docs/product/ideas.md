@@ -2,11 +2,11 @@
 
 Ideas for pages and features this Timeline explorer could add. **Nothing here is a commitment to build.** Shipped behaviour stays in [Features](features.md).
 
-Privacy default stays: no live tracking, and no sharing maps with strangers unless the product later chooses a private-share model. Those ideas sit under [Social and sharing](#11-social-and-sharing-flagged) and [Later / research](#13-later--research) so they are not mistaken for current scope.
+Privacy default stays: no live sharing, and no sharing maps with strangers unless the product later chooses a private-share model. Those ideas sit under [Social and sharing](#11-social-and-sharing-flagged) and [Later / research](#13-later--research) so they are not mistaken for current scope.
 
 Items marked **(API ready)** already have endpoints or schema fields. They need UI, not a new backend.
 
-Highest leverage remaining: merge/split clusters, seasonal heatmaps, sharing (if ever).
+Highest leverage remaining: seasonal heatmaps, passkeys, sharing (if ever).
 
 Do not start with live sharing, family tenancy, or an LLM that sees coordinates.
 
@@ -30,23 +30,20 @@ Shipped. See [Features](features.md).
 
 The screens listed here in earlier drafts now live under Explore. Remaining whole-screen ideas:
 
-- Trip cover photos (opt-in; not in the product)
+- Trip cover photos (opt-in; day photos stay on the device today)
 - Family tenancy / shared maps (see Social)
 - Public year-in-review URLs (rejected: PNG download only)
 
 
 ## 2. Hotspots and places
 
-- Merge two clusters that Google split
 - Split a blob that mixed two venues
 - Time-of-day heat: mornings vs nights at a place
 - Seasonal heatmaps (summer vs winter)
-- Source overlay: which Google account contributed the point
 - "How I got here" from a hotspot: inbound corridors
 - Radius slider for cluster size
 - Draw a polygon and get stats inside it
 - Hex / H3 grid instead of raw points
-- Country / region choropleth
 - Elevation / terrain overlay
 - Indoor vs outdoor guess (weak signal; show as guess)
 
@@ -54,13 +51,9 @@ The screens listed here in earlier drafts now live under Explore. Remaining whol
 
 ## 3. Day View and timeline
 
-Shipped in the app (see [features.md](features.md)): time scrubber and playback, sunrise/sunset on the scrubber, overnight stay labels, unknown-movement gaps.
+Shipped in the app (see [features.md](features.md)): time scrubber and playback, sunrise/sunset on the scrubber, overnight stay labels, unknown-movement gaps, photo pins, notes, mode fixes, and splitting or merging stays.
 
 - Weather at the time (historical API; optional, privacy-safe: date + grid only)
-- Photo pins if you later allow local EXIF import (opt-in, never email coords)
-- Notes on a visit (tenant-only journal)
-- Correct a mode (walk that was tagged car)
-- Split / merge visits (editing individual visits is [not in the app](features.md) today; list as optional)
 - "Same time last year" ghost overlay
 - Print / PDF a day
 - Accessibility: timeline as a table, keyboard day hopping
@@ -111,16 +104,14 @@ Remaining:
 
 ## 8. Import, sources, and data quality
 
-- Import GPX / GeoJSON / Strava / Apple (new parsers; large)
-- Continuous sync: out of character (live tracker). If ever: opt-in companion, not default
+- Import GeoJSON, Strava or Apple exports (GPX, KML and KMZ already work)
+- A companion app of our own (phone sync uses Overland or OwnTracks)
 
 ---
 
 ## 9. Account, billing, privacy
 
-- 2FA
 - Passkeys
-- Retention: auto-delete after N years
 - Family plan: conflicts with tenant-per-user; only if you redesign tenancy
 - Referral / gift subscription
 
@@ -128,14 +119,10 @@ Remaining:
 
 ## 10. Mobile and PWA
 
-- Installable PWA
-- Add to Home Screen
-- Bottom-sheet search (ships with the command palette)
 - Swipe between days
 - Haptics on day change
 - Large-map / cinema mode
 - Home-screen widget: none without a native app
-- Companion app: still not a live tracker
 
 ---
 
@@ -159,7 +146,6 @@ Shipped: skippable scripted demo tour, public landing at `/` (kill switch `LANDI
 Remaining:
 
 - Richer demo script (more steps, highlight chrome)
-- Dollar amounts on pricing (keep price ids server-only)
 - Status history / incidents (not just a live ping)
 - Cross-tenant **Timeline** (rejected under FORCE RLS; staff stay on their own tenant for maps). Operator **accounts** shipped.
 
@@ -187,9 +173,9 @@ Do not build:
 1. Place page + directory
 2. Multi-day trip page
 3. Year / month / on-this-day
-4. Later: GPX import, PWA, sharing, LLM (only with redaction)
+4. Later: sharing, LLM (only with redaction)
 
 ```text
 place page --> trip page --> year/month/on-this-day
-year/month --> later (GPX, PWA, sharing, LLM)
+year/month --> later (sharing, LLM)
 ```
