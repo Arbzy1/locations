@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { format, parseISO } from 'date-fns';
 import { ArrowLeft, ExternalLink, Loader2 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { useHotspotDays } from '../../hooks/useApi';
-import { formatDuration, formatTime, type DistanceUnit } from '../../utils/format';
+import { type DistanceUnit, formatDate, formatDuration, formatNumber, formatTime } from '../../utils/format';
 import { useUnits } from '../../lib/units';
 import { InlineNote } from '../ui/states';
 
@@ -15,7 +14,7 @@ function formatRadiusOption(radiusM: number, unit: DistanceUnit): string {
     return radiusM >= 1000 ? `${radiusM / 1000} km` : `${radiusM} m`;
   }
   if (radiusM >= 500) {
-    return `${(radiusM * 0.000621371).toFixed(1)} mi`;
+    return `${formatNumber(radiusM * 0.000621371, 1)} mi`;
   }
   return `${Math.round((radiusM * 1.09361) / 5) * 5} yd`;
 }
@@ -91,7 +90,7 @@ export default function HotspotDays({ point, label, onBack }: Props) {
             className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors duration-ui-emphasis ease-ui hover:bg-bg/60"
           >
             <div className="min-w-0 flex-1">
-              <div className="text-sm text-text">{format(parseISO(d.date), 'EEE d MMM yyyy')}</div>
+              <div className="text-sm text-text">{formatDate(d.date)}</div>
               <div className="text-xs text-text-muted">
                 {formatDuration(d.minutes)}
                 {d.visits > 1 ? ` · ${d.visits} stays` : ''} · {formatTime(d.first, timezone)} to{' '}

@@ -19,22 +19,13 @@ import { useSession } from '../../lib/auth';
 import { downloadTextFile } from '../../lib/explorer/insights-export';
 import { postEdit } from '../../lib/explorer/visit-edit';
 import { useUnits } from '../../lib/units';
-import { formatTime } from '../../utils/format';
+import { formatDayMonth, formatNumber, formatShortDate, formatTime, UK_LOCALE } from '../../utils/format';
 import CatalogPage from './CatalogPage';
 import { Button } from '../ui/button';
 import { EmptyState } from '../ui/states';
 
 const PAGE = 150;
 const selectClass = 'h-11 rounded-lg border border-border bg-bg px-3 text-sm text-text';
-
-function dayText(date: string): string {
-  return new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  });
-}
 
 /** UK business mileage from your real car journeys, for an HMRC claim. */
 export default function MileagePage() {
@@ -121,8 +112,8 @@ export default function MileagePage() {
       vehicle,
       name: session?.user?.name || null,
       registration: registration.trim() || null,
-      generatedOn: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
-      timeOf: (start) => formatTime(start, timezone),
+      generatedOn: formatShortDate(new Date(), UK_LOCALE),
+      timeOf: (start) => formatTime(start, timezone, UK_LOCALE),
     });
     // A hidden frame prints without a pop-up; "Save as PDF" in the dialog makes the file.
     const frame = document.createElement('iframe');
@@ -211,7 +202,7 @@ export default function MileagePage() {
       <section aria-label="Totals" className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-bg p-4 sm:grid-cols-4">
         <div>
           <div className="text-xs text-text-muted">Business miles</div>
-          <div className="text-2xl font-semibold text-text">{report.businessMiles.toLocaleString('en-GB')}</div>
+          <div className="text-2xl font-semibold text-text">{formatNumber(report.businessMiles, undefined, UK_LOCALE)}</div>
         </div>
         <div>
           <div className="text-xs text-text-muted">HMRC allowance</div>
@@ -229,8 +220,8 @@ export default function MileagePage() {
           {vehicle === 'motorcycle'
             ? 'Motorcycles: 24p a mile all year.'
             : report.milesLeftAtHigherRate > 0
-              ? `45p a mile for the first 10,000 business miles, then 25p. ${report.milesLeftAtHigherRate.toLocaleString('en-GB')} miles left at 45p this tax year.`
-              : `Over 10,000 business miles: ${report.milesAt25.toLocaleString('en-GB')} miles at 25p.`}{' '}
+              ? `45p a mile for the first 10,000 business miles, then 25p. ${formatNumber(report.milesLeftAtHigherRate, undefined, UK_LOCALE)} miles left at 45p this tax year.`
+              : `Over 10,000 business miles: ${formatNumber(report.milesAt25, undefined, UK_LOCALE)} miles at 25p.`}{' '}
           Miles come from your Timeline and may differ from the road distance.
         </p>
       </section>
@@ -344,7 +335,7 @@ function JourneyRow({
           {route}
         </div>
         <div className="text-xs text-text-muted">
-          {dayText(j.date)} · {formatTime(j.start, timezone)} · {miles.toLocaleString('en-GB')} mi
+          {formatDayMonth(j.date, UK_LOCALE)} · {formatTime(j.start, timezone, UK_LOCALE)} · {formatNumber(miles, undefined, UK_LOCALE)} mi
           {line ? ` · ${line.rate} · ${poundsText(line.pence)}` : ''}
         </div>
       </div>
@@ -355,7 +346,7 @@ function JourneyRow({
           maxLength={MILEAGE_PURPOSE_MAX}
           placeholder="Purpose"
           title="What the journey was for (HMRC asks for this)"
-          aria-label={`Purpose of the journey on ${dayText(j.date)}`}
+          aria-label={`Purpose of the journey on ${formatDayMonth(j.date, UK_LOCALE)}`}
           onChange={(e) => setPurpose(e.target.value)}
           onBlur={() => {
             const next = purpose.trim();
@@ -421,7 +412,7 @@ function DestinationRow({
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm text-text">{d.name}</div>
         <div className="text-xs text-text-muted">
-          {d.starts.length} journey{d.starts.length === 1 ? '' : 's'} · {d.miles.toLocaleString('en-GB')} miles
+          {d.starts.length} journey{d.starts.length === 1 ? '' : 's'} · {formatNumber(d.miles, undefined, UK_LOCALE)} miles
           {d.business > 0 ? ` · ${d.business} business` : ''}
         </div>
       </div>

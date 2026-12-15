@@ -16,6 +16,7 @@ import {
   type LiveSyncState,
 } from '@locations/db/pure';
 import type { LiveDayRows, WorkerResponse } from '../import/import-types';
+import { browserTimeZone } from '../../utils/format';
 
 /** Days written per run: a long backlog catches up over a few runs (the server allows 60 an hour). */
 export const LIVE_DAYS_PER_RUN = 20;
@@ -70,7 +71,7 @@ export async function syncLiveDays(opts: {
   if (!res.enabled || !state) return { active: false, ...empty };
   if (!state.batches.length) return { active: state.committed.length > 0, ...empty };
 
-  const zone = safeTimeZone(opts.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const zone = safeTimeZone(opts.timezone ?? browserTimeZone());
   const nowSec = opts.nowSec ?? Math.floor(Date.now() / 1000);
   const through = liveThrough(state);
   const newest = Math.max(...state.batches.map((b) => b.tMax));

@@ -16,6 +16,7 @@ import {
   type PreparedImport,
 } from '../../lib/import/browser-import';
 import { isGpsFileName } from '@locations/db/pure';
+import { formatNumber } from '../../utils/format';
 
 const formatMb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 
@@ -97,7 +98,7 @@ export default function ImportDropZone({
         toast.message('Timeline imported. Statistics will retry updating automatically.');
       } else if (result.skipped > 0) {
         toast.message(
-          `Imported. ${result.skipped.toLocaleString()} ${result.skipped === 1 ? 'record was' : 'records were'} left out because the data in the file was malformed.`,
+          `Imported. ${formatNumber(result.skipped)} ${result.skipped === 1 ? 'record was' : 'records were'} left out because the data in the file was malformed.`,
         );
       } else {
         toast.success(prepared.gps ? 'GPS files imported.' : 'Timeline imported.');
@@ -160,7 +161,7 @@ export default function ImportDropZone({
               <span>{progress.stage}</span>
               {progress.total > 0 && (
                 <span>
-                  {progress.done.toLocaleString()} of {progress.total.toLocaleString()}
+                  {formatNumber(progress.done)} of {formatNumber(progress.total)}
                 </span>
               )}
             </div>
@@ -226,7 +227,7 @@ export default function ImportDropZone({
                 <p className="wrap-anywhere text-text-muted">Also found: {preview.candidates.slice(0, 8).join(', ')}</p>
               )}
               <p>
-                {preview.visitCount.toLocaleString()} visits, {preview.activityCount.toLocaleString()} journeys
+                {formatNumber(preview.visitCount)} visits, {formatNumber(preview.activityCount)} journeys
                 {preview.dateMin && preview.dateMax ? ` (${preview.dateMin} to ${preview.dateMax})` : ''}
               </p>
               {sourceId && (
@@ -271,7 +272,7 @@ export default function ImportDropZone({
                 <span>{progress.stage}</span>
                 {progress.total > 0 && (
                   <span>
-                    {progress.done.toLocaleString()} of {progress.total.toLocaleString()}
+                    {formatNumber(progress.done)} of {formatNumber(progress.total)}
                   </span>
                 )}
               </div>

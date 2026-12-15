@@ -3,6 +3,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { adminJson } from "../../lib/admin/admin-api";
 import { AdminCard, AdminError, AdminSection } from "./AdminSection";
 import { AdminBars, AdminLoadMore, AdminSkeletonList, AdminStatus, AdminTable, billingStatus } from "./AdminUi";
+import { formatDateTime } from "../../utils/format";
 
 type Billing = {
   histogram: Record<string, number>;
@@ -19,8 +20,7 @@ type Billing = {
 
 function formatWhen(value: string | null) {
   if (!value) return "None";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return formatDateTime(value);
 }
 
 export function AdminBillingPage() {

@@ -5,6 +5,7 @@ import { Button } from "../ui/button";
 import { EjectField } from "../ui/eject-field";
 import { AdminCard, AdminError, AdminSection } from "./AdminSection";
 import { AdminLoadMore, AdminSkeletonList, AdminTable } from "./AdminUi";
+import { formatDateTime } from "../../utils/format";
 
 type AuditEntry = {
   id: string;
@@ -23,8 +24,7 @@ type Audit = {
 const ACTIONS = ["", "flags", "flags_reset", "invite", "send_reset", "import_fail", "export_fail", "email_test", "role", "verify", "revoke_sessions", "wipe"];
 
 function formatWhen(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return formatDateTime(value);
 }
 
 function formatMeta(meta: Record<string, unknown>) {

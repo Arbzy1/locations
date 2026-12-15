@@ -33,7 +33,7 @@ import {
   useUpdateNamedTrip,
   type NamedTripRecord,
 } from '../../hooks/useApi';
-import { formatDate, formatMilesOrKm } from '../../utils/format';
+import { formatDate, formatMilesOrKm, formatNumber } from '../../utils/format';
 import { useUnits } from '../../lib/units';
 import { MODE_COLORS, MODE_LABELS } from '../../types';
 import { placePath, tripPath } from '../../lib/nav/paths';
@@ -550,7 +550,7 @@ export function CommutePage() {
   const activeHour = selectedHour ?? peakHour;
 
   return (
-    <CatalogPage title="Commute" description={`${data.count.toLocaleString()} weekday trips between home and work.`}>
+    <CatalogPage title="Commute" description={`${formatNumber(data.count)} weekday trips between home and work.`}>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className="rounded-lg border border-border bg-bg p-3 text-sm">
           <div className="text-xs text-text-muted">Home guess</div>
@@ -709,8 +709,8 @@ export function WeekdayPage() {
               <span className="ml-1 text-xs font-normal text-text-muted">/ day</span>
             </div>
             <p className="text-xs text-text-muted">
-              Total {formatMilesOrKm(row.miles, unit)} · {row.avgVisits.toFixed(1)} visits/day ·{' '}
-              {row.avgJourneys.toFixed(1)} journeys/day
+              Total {formatMilesOrKm(row.miles, unit)} · {formatNumber(row.avgVisits, 1)} visits/day ·{' '}
+              {formatNumber(row.avgJourneys, 1)} journeys/day
             </p>
             {topModes(row.modes).length > 0 && (
               <div className="flex flex-wrap gap-1.5 pt-1">
@@ -723,7 +723,7 @@ export function WeekdayPage() {
                       borderColor: MODE_COLORS[mode] || 'var(--border)',
                     }}
                   >
-                    {MODE_LABELS[mode] || mode} · {count.toLocaleString()} journeys
+                    {MODE_LABELS[mode] || mode} · {formatNumber(count)} journeys
                   </span>
                 ))}
               </div>
@@ -745,15 +745,15 @@ export function WeekdayPage() {
             },
             {
               label: 'Visits per day',
-              wkVal: stats.weekday.avgVisits.toFixed(1),
-              weVal: stats.weekend.avgVisits.toFixed(1),
+              wkVal: formatNumber(stats.weekday.avgVisits, 1),
+              weVal: formatNumber(stats.weekend.avgVisits, 1),
               wkPct: (stats.weekday.avgVisits / maxAvgVisits) * 100,
               wePct: (stats.weekend.avgVisits / maxAvgVisits) * 100,
             },
             {
               label: 'Journeys per day',
-              wkVal: stats.weekday.avgJourneys.toFixed(1),
-              weVal: stats.weekend.avgJourneys.toFixed(1),
+              wkVal: formatNumber(stats.weekday.avgJourneys, 1),
+              weVal: formatNumber(stats.weekend.avgJourneys, 1),
               wkPct: (stats.weekday.avgJourneys / maxAvgJourneys) * 100,
               wePct: (stats.weekend.avgJourneys / maxAvgJourneys) * 100,
             },

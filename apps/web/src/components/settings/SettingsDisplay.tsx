@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useInvalidateLocationQueries, usePublicConfig } from "../../hooks/useApi";
 import { useSession } from "../../lib/auth";
 import { useUnits } from "../../lib/units";
-import { isValidIanaTimeZone, type DistanceUnit } from "../../utils/format";
+import { browserTimeZone, type DistanceUnit, formatDateTime, formatNumber, isValidIanaTimeZone } from "../../utils/format";
 import { Button } from "../ui/button";
 import { Card, CardTitle } from "../ui/card";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { EjectField } from "../ui/eject-field";
 import { Switch } from "../ui/switch";
+import { regionalEnglish, setLocaleChoice, useLocaleChoice, type DateFormat, type WeekStart } from "../../lib/locale";
 import ColourMoodCatalog from "./ColourMoodCatalog";
 
 type Props = {
@@ -29,6 +30,53 @@ const FALLBACK_TIMEZONES = [
   "Asia/Tokyo",
   "Australia/Sydney",
 ];
+
+const selectClass = "h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm text-text";
+
+function DatesCard() {
+  const { dateFormat, weekStart } = useLocaleChoice();
+  const sample = new Date(2026, 11, 31, 14, 30);
+  return (
+    <Card>
+      <CardTitle className="text-base">Dates and numbers</CardTitle>
+      <p className="mt-1 mb-4 text-sm text-text-muted">
+        Applies straight away, on this device only. Example: {formatDateTime(sample)} · {formatNumber(12345.6, 1)}
+      </p>
+      <EjectField label="Date and time format" htmlFor="date-format" className="mb-3">
+        <select
+          id="date-format"
+          title="How dates, times and numbers are written"
+          value={dateFormat}
+          onChange={(e) => setLocaleChoice({ dateFormat: e.target.value as DateFormat })}
+          className={selectClass}
+        >
+          <option value="auto">Same as this browser ({regionName(regionalEnglish(navigator.language))})</option>
+          <option value="en-GB">31 Dec 2026, 14:30</option>
+          <option value="en-US">Dec 31, 2026, 2:30 PM</option>
+        </select>
+      </EjectField>
+      <EjectField label="First day of the week" htmlFor="week-start">
+        <select
+          id="week-start"
+          title="Which day calendars start on"
+          value={weekStart}
+          onChange={(e) => setLocaleChoice({ weekStart: e.target.value as WeekStart })}
+          className={selectClass}
+        >
+          <option value="auto">Same as the date format</option>
+          <option value="monday">Monday</option>
+          <option value="sunday">Sunday</option>
+          <option value="saturday">Saturday</option>
+        </select>
+      </EjectField>
+    </Card>
+  );
+}
+
+function regionName(locale: string): string {
+  const region = new Intl.Locale(locale).region ?? "GB";
+  return new Intl.DisplayNames("en-GB", { type: "region" }).of(region) ?? region;
+}
 
 export default function SettingsDisplay({ onError, onMessage }: Props) {
   const { data: session } = useSession();
@@ -65,7 +113,7 @@ export default function SettingsDisplay({ onError, onMessage }: Props) {
 
   const useBrowserTimezone = () => {
     try {
-      const detected = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const detected = browserTimeZone();
       if (detected) {
         setTz(detected);
         onError("");
@@ -148,6 +196,7 @@ export default function SettingsDisplay({ onError, onMessage }: Props) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <ColourMoodCatalog />
+      <DatesCard />
       <Card>
         <CardTitle className="text-base">Units and timezone</CardTitle>
         <p className="mt-1 mb-4 text-sm text-text-muted">Used on maps, Insights, and day views.</p>
@@ -163,7 +212,7 @@ export default function SettingsDisplay({ onError, onMessage }: Props) {
             title="Miles or kilometres"
             value={distanceUnit}
             onChange={(e) => setDistanceUnit(e.target.value as DistanceUnit)}
-            className="h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm text-text"
+            className={selectClass}
           >
             <option value="mi">Miles</option>
             <option value="km">Kilometres</option>

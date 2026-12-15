@@ -47,6 +47,7 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "node",
+          setupFiles: ["tests/helpers/locale.ts"],
           include: ["tests/unit/**/*.test.ts"],
           exclude: [
             "**/node_modules/**",
@@ -64,7 +65,7 @@ export default defineConfig({
           environment: "jsdom",
           include: ["tests/unit/web/**/*.test.tsx"],
           exclude: ["**/node_modules/**", "**/dist/**", "tests/unit/web/admin/**"],
-          setupFiles: ["tests/helpers/web-dom-setup.ts"],
+          setupFiles: ["tests/helpers/locale.ts", "tests/helpers/web-dom-setup.ts"],
           css: false,
         },
       },
@@ -73,6 +74,7 @@ export default defineConfig({
         test: {
           name: "integration",
           environment: "node",
+          setupFiles: ["tests/helpers/locale.ts"],
           include: ["tests/integration/**/*.test.ts"],
           exclude: [
             "**/node_modules/**",
@@ -87,6 +89,7 @@ export default defineConfig({
         test: {
           name: "admin",
           environment: "node",
+          setupFiles: ["tests/helpers/locale.ts"],
           include: [
             "tests/unit/api/admin/**/*.test.ts",
             "tests/unit/web/admin/**/*.test.ts",
@@ -100,6 +103,7 @@ export default defineConfig({
         test: {
           name: "security",
           environment: "node",
+          setupFiles: ["tests/helpers/locale.ts"],
           include: [
             "tests/unit/security/**/*.test.ts",
             "tests/integration/api/security/**/*.test.ts",

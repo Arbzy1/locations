@@ -6,12 +6,12 @@ import { timelinePreview, type TimelinePreview } from '../../lib/marketing/timel
 import { MODE_LABELS } from '../../types';
 import { Button } from '../ui/button';
 import MarketingLayout from './MarketingLayout';
+import { formatNumber, formatShortDate } from '../../utils/format';
 
 const PreviewMap = lazy(() => import('./PreviewMap'));
 
 function dateText(date: string | null): string {
-  if (!date) return '';
-  return new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return date ? formatShortDate(date) : '';
 }
 
 /** Free, no account: drop a Timeline export and see it, read entirely in this browser. */
@@ -122,10 +122,10 @@ function Preview({ preview: p }: { preview: TimelinePreview }) {
         {dateText(p.first)} to {dateText(p.last)}
       </h2>
       <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-4">
-        <Stat label="Days with history" value={p.days.toLocaleString('en-GB')} />
-        <Stat label="Place visits" value={p.visits.toLocaleString('en-GB')} />
-        <Stat label="Journeys" value={p.journeys.toLocaleString('en-GB')} />
-        <Stat label="Miles travelled" value={p.miles.toLocaleString('en-GB')} />
+        <Stat label="Days with history" value={formatNumber(p.days)} />
+        <Stat label="Place visits" value={formatNumber(p.visits)} />
+        <Stat label="Journeys" value={formatNumber(p.journeys)} />
+        <Stat label="Miles travelled" value={formatNumber(p.miles)} />
       </div>
 
       <Suspense fallback={<div className="h-[420px] rounded-xl border border-border" />}>
@@ -140,7 +140,7 @@ function Preview({ preview: p }: { preview: TimelinePreview }) {
               <li key={pl.key} className="flex gap-2">
                 <span className="w-5 text-right">{i + 1}.</span>
                 <span className="min-w-0 flex-1 truncate text-text">{pl.name || 'A place without a name in the file'}</span>
-                <span>{pl.visits.toLocaleString('en-GB')} visits</span>
+                <span>{formatNumber(pl.visits)} visits</span>
               </li>
             ))}
           </ol>
@@ -151,7 +151,7 @@ function Preview({ preview: p }: { preview: TimelinePreview }) {
             {p.modes.slice(0, 7).map((m) => (
               <li key={m.mode} className="flex gap-2">
                 <span className="min-w-0 flex-1 text-text">{MODE_LABELS[m.mode] ?? m.mode}</span>
-                <span>{m.miles.toLocaleString('en-GB')} mi · {m.journeys.toLocaleString('en-GB')} journeys</span>
+                <span>{formatNumber(m.miles)} mi · {formatNumber(m.journeys)} journeys</span>
               </li>
             ))}
           </ul>

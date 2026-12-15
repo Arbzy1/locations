@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../utils/format";
 import { authClient } from "../auth";
 
 export type DeviceSession = {
@@ -47,10 +48,7 @@ export function summarizeUserAgent(ua: string | null | undefined): string {
 export function formatSessionTime(value: Date | string): string {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "Unknown time";
-  return date.toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  return formatDateTime(date);
 }
 
 export async function listDeviceSessions(): Promise<{

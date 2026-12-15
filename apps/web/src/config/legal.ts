@@ -76,6 +76,7 @@ export const legalConfig = {
     ['better-auth.state / better-auth.oauth_state', 'Cookie', 'Optional Google OAuth security (essential)', 'state: 5 minutes; oauth_state: 10 minutes; cleared on callback'],
     ['locations-storage-consent', 'localStorage', 'Remember storage choice (essential)', 'Until changed or browser data cleared'],
     ['locations-theme / locations-mood', 'localStorage', 'Optional saved appearance', 'Until withdrawn or browser data cleared'],
+    ['locations-date-format / locations-week-start', 'localStorage', 'Optional date format and first day of the week', 'Until withdrawn or browser data cleared'],
     ['locations-map-mode / locations-journey-colour', 'localStorage', 'Optional saved map display', 'Until withdrawn or browser data cleared'],
     ['locations-nav-expanded / locations-recent-places / locations-filter-presets', 'localStorage', 'Optional navigation and saved filters; recent places can identify locations', 'Until withdrawn or browser data cleared'],
     ['locations-personality-dismissed / locations-walk-goal / locations-demo-tour', 'localStorage', 'Optional feature choices and tour dismissal', 'Until withdrawn or browser data cleared'],

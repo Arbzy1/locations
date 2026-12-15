@@ -386,14 +386,14 @@ export default function Timeline({
                         style={{
                           backgroundColor: 'color-mix(in srgb, var(--visit) 10%, transparent)',
                           border: '1px solid color-mix(in srgb, var(--visit) 20%, transparent)',
-                          minWidth: Math.min(Math.max(v.duration_minutes / 2, 40), 200),
+                          flexBasis: Math.min(Math.max(v.duration_minutes / 2, 40), 200),
                         }}>
                         <Clock size={10} className="text-visit shrink-0" />
                         <span className="text-xs font-semibold text-visit-strong whitespace-nowrap">
                           {formatDuration(v.duration_minutes)}
                         </span>
                       </div>
-                      <span className="text-xs text-text-muted">
+                      <span className="shrink-0 whitespace-nowrap text-xs text-text-muted">
                         {formatTime(v.start, timezone)} - {formatTime(v.end, timezone)}
                       </span>
                     </div>

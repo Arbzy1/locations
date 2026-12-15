@@ -10,7 +10,7 @@ import { loadPhotos, photosForDay, type LoadedPhoto } from '../../lib/photos/day
 import DayCalendar from './DayCalendar';
 import DayPlaybackBar from './DayPlaybackBar';
 import MobilePanel, { MobilePanelOpenButton, type MobilePanelHeight } from '../shell/MobilePanel';
-import { formatDate, formatMilesOrKm } from '../../utils/format';
+import { formatDate, formatMilesOrKm, formatNumber } from '../../utils/format';
 import { useUnits } from '../../lib/units';
 import { MODE_COLORS, MODE_LABELS } from '../../types';
 import type { Visit, Activity, Connector, MapFocusTarget, LineVariant } from '../../types';
@@ -44,7 +44,7 @@ const LINE_VARIANTS: { id: LineVariant; label: string; title: string }[] = [
 ];
 
 function formatMeters(m: number): string {
-  return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
+  return m >= 1000 ? `${formatNumber(m / 1000, 1)} km` : `${Math.round(m)} m`;
 }
 
 function focusTargetForVisit(v: Visit): MapFocusTarget {
@@ -598,7 +598,7 @@ export default function DayView({ initialDate }: Props) {
             )}
             {lineVariant === 'points' && fixSummary && (
               <p className="mt-2 text-xs text-text-muted">
-                {fixSummary.points.toLocaleString()} GPS point{fixSummary.points === 1 ? '' : 's'} across{' '}
+                {formatNumber(fixSummary.points)} GPS point{fixSummary.points === 1 ? '' : 's'} across{' '}
                 {fixSummary.withFixes} of {fixSummary.journeys} journeys
                 {fixSummary.maxGapMin !== null && `; longest gap between points ${fixSummary.maxGapMin} min`}.
                 {fixSummary.withFixes < fixSummary.journeys &&

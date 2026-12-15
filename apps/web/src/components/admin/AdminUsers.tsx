@@ -22,6 +22,7 @@ import {
   roleStatus,
 } from "./AdminUi";
 import { InlineNote } from "../ui/states";
+import { formatDateTime } from "../../utils/format";
 
 type UserRow = {
   id: string;
@@ -52,8 +53,7 @@ type UserCard = UserRow & {
 
 function formatWhen(value: string | null | undefined) {
   if (!value) return "None";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return formatDateTime(value);
 }
 
 function copyText(value: string) {

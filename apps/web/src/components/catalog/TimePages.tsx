@@ -10,9 +10,9 @@ import { EjectField } from '../ui/eject-field';
 import { EmptyState, ErrorState } from '../ui/states';
 import { Skeleton } from '../ui/skeleton';
 import { useDays, useHeatmap, useOnThisDay } from '../../hooks/useApi';
-import { formatDate, formatMilesOrKm } from '../../utils/format';
+import { formatDate, formatMilesOrKm, formatMonth, localTodayIso } from '../../utils/format';
 import { useUnits } from '../../lib/units';
-import { localTodayIso } from '../../lib/explorer/year-review';
+import { currentWeekStart } from '../../lib/locale';
 import { placePath } from '../../lib/nav/paths';
 import { MODE_COLORS, MODE_LABELS } from '../../types';
 
@@ -58,7 +58,7 @@ export function MonthPage() {
   const heatmapQuery = useHeatmap({ from, to });
   const selected = days.find((d) => d.date.startsWith(month))?.date || from;
   return (
-    <CatalogPage title={format(parseISO(from), 'MMMM yyyy')} description="Calendar and heatmap for this month.">
+    <CatalogPage title={formatMonth(month)} description="Calendar and heatmap for this month.">
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
@@ -106,7 +106,7 @@ export function WeekPage() {
   const { unit, timezone } = useUnits();
   const todayIso = localTodayIso(timezone);
   const seed = /^\d{4}-\d{2}-\d{2}$/.test(date) ? parseISO(date) : parseISO(todayIso);
-  const start = startOfWeek(seed, { weekStartsOn: 1 });
+  const start = startOfWeek(seed, { weekStartsOn: currentWeekStart() });
   const strip = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(start);
     d.setDate(start.getDate() + i);

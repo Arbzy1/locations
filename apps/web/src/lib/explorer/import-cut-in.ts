@@ -1,3 +1,4 @@
+import { formatNumber } from '../../utils/format';
 export const IMPORT_CUT_IN_MS = {
   slit: 100,
   open: 200,
@@ -22,7 +23,7 @@ export function importCutInCopy(job: {
   return {
     eyebrow: "TIMELINE",
     headline: "IMPORT READY!",
-    meta: `${visits.toLocaleString()} visits · ${activities.toLocaleString()} activities`,
+    meta: `${formatNumber(visits)} visits · ${formatNumber(activities)} activities`,
     status: `Imported ${visits} visits, ${activities} activities.`,
   };
 }

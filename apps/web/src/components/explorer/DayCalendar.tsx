@@ -16,11 +16,11 @@ import { Link } from 'react-router-dom';
 import { MODE_COLORS, MODE_LABELS } from '../../types';
 import type { DaySummary } from '../../types';
 import { Button } from '../ui/button';
+import { currentWeekStart } from '../../lib/locale';
 import { useUnits } from '../../lib/units';
-import { formatDate, formatMilesOrKm } from '../../utils/format';
-import { localTodayIso } from '../../lib/explorer/year-review';
+import { formatDate, formatMilesOrKm, formatMonth, localTodayIso } from '../../utils/format';
 
-const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 interface Props {
   days: DaySummary[];
@@ -44,6 +44,7 @@ function topModes(modes: Record<string, number>, limit = 3): string[] {
 
 export default function DayCalendar({ days, selectedDate, onSelectDate }: Props) {
   const { unit, timezone } = useUnits();
+  const weekStart = currentWeekStart();
   const byDate = useMemo(() => {
     const map = new Map<string, DaySummary>();
     for (const d of days) map.set(d.date, d);
@@ -75,10 +76,10 @@ export default function DayCalendar({ days, selectedDate, onSelectDate }: Props)
   }, [selectedDate]);
 
   const gridDays = useMemo(() => {
-    const start = startOfWeek(startOfMonth(viewMonth), { weekStartsOn: 1 });
-    const end = endOfWeek(endOfMonth(viewMonth), { weekStartsOn: 1 });
+    const start = startOfWeek(startOfMonth(viewMonth), { weekStartsOn: weekStart });
+    const end = endOfWeek(endOfMonth(viewMonth), { weekStartsOn: weekStart });
     return eachDayOfInterval({ start, end });
-  }, [viewMonth]);
+  }, [viewMonth, weekStart]);
 
   const monthModes = useMemo(() => {
     const set = new Set<string>();
@@ -132,7 +133,7 @@ export default function DayCalendar({ days, selectedDate, onSelectDate }: Props)
           <ChevronLeft size={16} />
         </button>
         <Button variant="ghost" asChild title="Open month page" className="h-11 px-3 text-sm font-medium text-text">
-          <Link to={`/month/${format(viewMonth, 'yyyy-MM')}`}>{format(viewMonth, 'MMMM yyyy')}</Link>
+          <Link to={`/month/${format(viewMonth, 'yyyy-MM')}`}>{formatMonth(format(viewMonth, 'yyyy-MM'))}</Link>
         </Button>
         <button
           type="button"
@@ -182,7 +183,7 @@ export default function DayCalendar({ days, selectedDate, onSelectDate }: Props)
       )}
 
       <div className="mb-1 grid grid-cols-7 gap-0.5 text-center text-xs text-text-muted">
-        {WEEKDAYS.map((d) => (
+        {WEEKDAYS.map((_, i) => WEEKDAYS[(i + weekStart) % 7]).map((d) => (
           <div key={d} className="py-0.5">
             {d}
           </div>

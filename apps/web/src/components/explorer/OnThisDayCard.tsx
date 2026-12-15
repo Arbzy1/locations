@@ -5,21 +5,12 @@ import { Skeleton } from '../ui/skeleton';
 import { ErrorState } from '../ui/states';
 import { useOnThisDay } from '../../hooks/useApi';
 import { useUnits } from '../../lib/units';
-import { formatMilesOrKm } from '../../utils/format';
-
-/** Today's date in the user's own calendar, so "on this day" matches theirs. */
-function localToday(timezone: string | null) {
-  try {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: timezone ?? undefined }).format(new Date());
-  } catch {
-    return new Date().toISOString().slice(0, 10);
-  }
-}
+import { formatMilesOrKm, formatShortDate, localTodayIso } from '../../utils/format';
 
 /** The same day in earlier years. Shown in the app only; it is never emailed. */
 export default function OnThisDayCard() {
   const { unit, timezone } = useUnits();
-  const today = localToday(timezone);
+  const today = localTodayIso(timezone);
   const { data, isLoading, isError, refetch } = useOnThisDay(today);
   const years = data?.years ?? [];
   const failed = isError && !data;
@@ -46,7 +37,7 @@ export default function OnThisDayCard() {
               >
                 <span className="font-medium text-text">
                   {y.years_ago} year{y.years_ago === 1 ? '' : 's'} ago
-                  <span className="ml-2 text-xs font-normal text-text-muted">{y.date}</span>
+                  <span className="ml-2 text-xs font-normal text-text-muted">{formatShortDate(y.date)}</span>
                 </span>
                 <span className="text-xs text-text-muted">
                   {formatMilesOrKm(y.miles, unit)} · {y.journeys} journeys

@@ -22,7 +22,7 @@ import {
 } from '../../hooks/useApi';
 import type { MonthlyStats, PersonalityTag, YearlyStats } from '../../types';
 import { MODE_LABELS } from '../../types';
-import { formatMilesOrKm, type DistanceUnit } from '../../utils/format';
+import { type DistanceUnit, formatHour, formatMilesOrKm, formatNumber } from '../../utils/format';
 import { useUnits } from '../../lib/units';
 import { useTheme } from '../../lib/theme';
 import { currentMonthYm, isStreaks } from '../../lib/explorer/year-review';
@@ -39,6 +39,7 @@ import {
   walkProgress,
   type WalkGoal,
 } from '../../lib/explorer/walk-goal';
+import { currentWeekStart } from '../../lib/locale';
 import { isGridCluster } from '../../lib/explorer/trips';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -269,8 +270,8 @@ export function InsightsStory({
                 }}
                 formatter={(value, name) => [
                   hasModeMiles
-                    ? `${Number(value ?? 0).toLocaleString()} ${unit}`
-                    : `${Number(value ?? 0).toLocaleString()} journeys`,
+                    ? `${formatNumber(Number(value ?? 0))} ${unit}`
+                    : `${formatNumber(Number(value ?? 0))} journeys`,
                   String(name),
                 ]}
               />
@@ -327,7 +328,7 @@ function YearCompareCard({ row, unit }: { row?: YearlyStats; unit: DistanceUnit 
       <div className="mb-2 font-semibold">{row.year}</div>
       <p className="text-sm">Distance: {formatMilesOrKm(row.distance_miles, unit)}</p>
       <p className="text-sm">Days: {row.days_tracked}</p>
-      <p className="text-sm">Visits: {row.visits.toLocaleString()}</p>
+      <p className="text-sm">Visits: {formatNumber(row.visits)}</p>
       <p className="mt-1 text-xs text-text-muted">{mix || 'No mode mix'}</p>
     </div>
   );
@@ -342,6 +343,7 @@ function HourHeatmap({ grid, accent }: { grid: number[][]; accent: string }) {
     return m;
   }, [grid]);
   const [selected, setSelected] = useState<{ d: number; h: number } | null>(null);
+  const weekOrder = WEEKDAYS.map((_, i) => (i + currentWeekStart()) % 7);
 
   return (
     <div className="rounded-lg border border-border bg-bg p-4">
@@ -349,7 +351,7 @@ function HourHeatmap({ grid, accent }: { grid: number[][]; accent: string }) {
         <h3 className="text-sm font-semibold text-text-muted">Hour of week</h3>
         {selected && (
           <span className="font-mono text-xs text-text-muted">
-            {WEEKDAYS[selected.d]} {String(selected.h).padStart(2, '0')}:00 · {grid[selected.d]?.[selected.h] ?? 0} visits
+            {WEEKDAYS[selected.d]} {formatHour(selected.h)} · {grid[selected.d]?.[selected.h] ?? 0} visits
           </span>
         )}
       </div>
@@ -361,18 +363,18 @@ function HourHeatmap({ grid, accent }: { grid: number[][]; accent: string }) {
           {Array.from({ length: 24 }, (_, h) => (
             <div key={h} className="text-center text-xs text-text-muted">{h}</div>
           ))}
-          {grid.map((row, d) => (
+          {weekOrder.map((d) => (
             <div key={d} className="contents">
               <div className="flex items-center text-xs text-text-muted">{WEEKDAYS[d]}</div>
-              {row.map((n, h) => {
+              {(grid[d] ?? []).map((n, h) => {
                 const t = n / max;
                 const isSelected = selected?.d === d && selected?.h === h;
                 return (
                   <button
                     key={`${d}-${h}`}
                     type="button"
-                    title={`${WEEKDAYS[d]} ${h}:00 · ${n} visits`}
-                    aria-label={`${WEEKDAYS[d]} ${h}:00, ${n} visits`}
+                    title={`${WEEKDAYS[d]} ${formatHour(h)} · ${n} visits`}
+                    aria-label={`${WEEKDAYS[d]} ${formatHour(h)}, ${n} visits`}
                     onClick={() => setSelected({ d, h })}
                     className={`h-5 rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent ${
                       isSelected ? 'ring-1 ring-accent' : ''
