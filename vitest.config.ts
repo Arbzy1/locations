@@ -34,7 +34,8 @@ export default defineConfig({
         "packages/brim/src/**/*.ts",
         "apps/web/src/lib/**/*.{ts,tsx}",
       ],
-      exclude: ["**/*.d.ts"],
+      // restore-tenant.ts is tested on a real database in the rls job, which this run skips.
+      exclude: ["**/*.d.ts", "packages/db/src/restore-tenant.ts"],
       reportsDirectory: "reports/coverage",
       reporter: ["json-summary", "html"],
       // The floor: what the tests covered on 15 December 2026, rounded down. Only raise it.
