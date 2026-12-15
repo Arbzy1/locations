@@ -72,6 +72,7 @@ for (const colorScheme of ["dark", "light"] as const) {
         findings.push(...(await scan(page, name)));
         if (name === "Day") {
           await page.getByRole("button", { name: "Table", exact: true }).click();
+          await page.mouse.move(0, 0);
           await expect(page.getByRole("table")).toBeVisible();
           findings.push(...(await scan(page, "Day, table")));
         }
