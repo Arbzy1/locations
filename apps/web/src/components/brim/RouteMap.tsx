@@ -488,11 +488,11 @@ export default function RouteMap(props: RouteMapProps) {
   return (
     <div
       ref={rootRef}
-      tabIndex={0}
+      role="region"
       className={
         pinArmed
-          ? "h-full w-full cursor-crosshair focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          : "h-full w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          ? "h-full w-full cursor-crosshair"
+          : "h-full w-full"
       }
       aria-label="Trip map. Type an address, or tap Pin then tap the map to set origin, then destination."
     />

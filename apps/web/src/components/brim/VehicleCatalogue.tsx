@@ -239,8 +239,11 @@ export function VehicleCatalogue({
 
   return (
     <div className="space-y-2">
-      <Label>Car</Label>
-      <Button variant="ghost" title="Find your car"
+      <Label htmlFor="catalogue-car">Car</Label>
+      <Button
+        id="catalogue-car"
+        variant="ghost"
+        title="Find your car"
         type="button"
         onClick={() => setOpen(true)}
         className="h-auto text-text flex min-h-11 w-full flex-col items-start justify-center rounded-lg border border-border bg-surface px-3 py-2 text-left text-sm text-text"
@@ -288,8 +291,8 @@ export function VehicleCatalogue({
             aria-label="Search cars"
             inputMode="search"
             enterKeyHint="search"
-            autoFocus
           />
+
           {!searching ? (
             <nav
               className="flex flex-wrap items-center gap-x-2 text-xs text-text-muted"

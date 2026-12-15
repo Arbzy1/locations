@@ -44,8 +44,8 @@ export default function TwoFactorStep({ onCancel }: { onCancel: () => void }) {
         onChange={(e) => setCode(e.target.value)}
         inputMode={backup ? 'text' : 'numeric'}
         autoComplete="one-time-code"
-        autoFocus
         maxLength={backup ? 24 : 8}
+
         placeholder={backup ? 'Backup code' : '123456'}
         aria-label={backup ? 'Backup code' : 'Authenticator code'}
       />
