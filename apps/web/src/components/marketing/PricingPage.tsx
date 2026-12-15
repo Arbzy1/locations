@@ -76,7 +76,7 @@ export default function PricingPage() {
 
       <div className="grid gap-4 pt-2 sm:grid-cols-2">
         <Card>
-          <CardTitle className="text-base">Free / Trial tier</CardTitle>
+          <CardTitle className="text-base">Free</CardTitle>
           <p className="mt-1 text-xs text-text-muted">1 source, 20 MB, 150k rows</p>
           <ul className="mt-3 space-y-2 text-sm text-text">
             {FREE_FEATURES.map((item) => (
@@ -104,14 +104,14 @@ export default function PricingPage() {
 
       {billed ? (
         <p>
-          An active plan (or trial) unlocks Timeline imports and multi-source quotas. If a renewal
-          payment fails, your maps remain open in read-only grace while new imports pause; your
-          history is never deleted because of a missed charge.
+          Free covers one Timeline import and every view, for as long as you like. The plan adds the
+          features listed beside it. If a renewal payment fails, your maps stay open while new
+          imports pause; your history is never deleted because of a missed charge.
         </p>
       ) : (
         <p>
-          Paid checkout is not enabled on this deployment, so Timeline imports are open without a
-          subscription here.
+          Paid checkout is not enabled on this deployment, so nothing here needs a
+          subscription.
         </p>
       )}
 

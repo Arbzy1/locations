@@ -9,4 +9,4 @@
 - [ ] `npm run build:web`
 - [ ] UI changes work in dark and light, and on a phone
 - [ ] No real coordinates, place names, trips or secrets in code, tests, screenshots or this description
-- [ ] Docs and changelog updated if behaviour changed
+- [ ] Does `docs/product/features.md` still match the app? Update it and the changelog if behaviour changed

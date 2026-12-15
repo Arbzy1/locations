@@ -63,3 +63,16 @@ Three read-only audits (UX/layout, product, performance/reliability) fed this pl
 - [ ] **Last (external Cloudflare secrets): Google Maps & Journey Cost API keys on production** (`GOOGLE_MAPS_API_KEY` restricted to **Routes API, Places API, Geocoding API, and Roads API**, plus `DVLA_VES_API_KEY`, `VRM_ENCRYPTION_KEY` via `npm run secrets:generate`, and `FUEL_FINDER_CLIENT_ID` / `FUEL_FINDER_CLIENT_SECRET`). Without `GOOGLE_MAPS_API_KEY`, Journey Cost now safely falls back to Nominatim UK geocoding + OSRM routing without errors, and `/admin/diagnostics` reports configuration status, monthly spend vs `ROUTING_CEILING_USD`, and sync watermarks.
 - [x] Walk, train, walk recorded as one journey: the walking ends draw as walking (drawing only).
 - [x] Faint dashes where GPS had a long gap (over 10 minutes and 1 km: tunnels, phone asleep).
+
+## November and December 2026
+
+- [x] Navigation and design pass, place merges, and a database schedule that stays inside Neon's free allowance (#52 to #60).
+- [x] Edit stays, business mileage with HMRC rates, GPX, KML and KMZ import (#64 to #66).
+- [x] Phone sync from Overland or OwnTracks, through a per-user Durable Object buffer. Built and off: `LIVE_INGEST_ENABLED` (#67 to #73).
+- [x] Free and Pro plan rules, printable mileage claim (#74, #75). Stripe is not configured yet.
+- [x] Free Timeline viewer and guides for visitors without an account (#76, #77).
+- [x] Turnstile and scrubbed Sentry reports. Built and off until their keys are set (#78, #79).
+- [x] Two-step sign-in, world map of visited countries, day photos (#81 to #83).
+- [x] Pinned CI actions, component tests, accessibility lint rules (#149 to #151).
+
+Open work is tracked in GitHub issues, not here.
