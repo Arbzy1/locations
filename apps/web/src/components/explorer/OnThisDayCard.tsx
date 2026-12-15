@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { History } from 'lucide-react';
 import { Card, CardTitle } from '../ui/card';
 import { Skeleton } from '../ui/skeleton';
+import { ErrorState } from '../ui/states';
 import { useOnThisDay } from '../../hooks/useApi';
 import { useUnits } from '../../lib/units';
 import { formatMilesOrKm } from '../../utils/format';
@@ -19,9 +20,10 @@ function localToday(timezone: string | null) {
 export default function OnThisDayCard() {
   const { unit, timezone } = useUnits();
   const today = localToday(timezone);
-  const { data, isLoading } = useOnThisDay(today);
+  const { data, isLoading, isError, refetch } = useOnThisDay(today);
   const years = data?.years ?? [];
-  if (!isLoading && !years.length) return null;
+  const failed = isError && !data;
+  if (!isLoading && !failed && !years.length) return null;
 
   return (
     <Card>
@@ -31,6 +33,8 @@ export default function OnThisDayCard() {
       </CardTitle>
       {isLoading ? (
         <Skeleton className="mt-3 h-16 w-full" />
+      ) : failed ? (
+        <ErrorState className="px-0 pb-0" title="Earlier years did not load." onRetry={() => void refetch()} />
       ) : (
         <ul className="mt-3 divide-y divide-border">
           {years.map((y) => (
