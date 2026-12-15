@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>You're offline - Locations</title>
+    <script src="/theme-boot.js"></script>
+    <!-- Shown by the service worker with no connection, so the app's stylesheet may be missing.
+         These are the default mood's colours from lib/theme/moods.ts. -->
+    <style>
+      :root { color-scheme: dark; --bg: #0d1117; --text: #f0f6fc; --muted: #8b949e; --accent: #58a6ff; --on-accent: #0d1117; }
+      :root[data-theme='light'] { color-scheme: light; --bg: #f6f8fa; --text: #1f2328; --muted: #646c75; --accent: #0968d8; --on-accent: #ffffff; }
+      body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+      main { max-width: 24rem; padding: 1.5rem; text-align: center; }
+      h1 { margin: 0 0 0.5rem; font-size: 1.5rem; }
+      p { margin: 0 0 1.5rem; color: var(--muted); }
+      a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.25rem; border-radius: 0.5rem; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
+      a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>You're offline</h1>
+      <p>Your history isn't saved on this device, so Locations needs a connection to show it.</p>
+      <a href="" title="Load this page again">Try again</a>
+    </main>
+  </body>
+</html>
