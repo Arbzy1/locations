@@ -22,6 +22,8 @@ export default defineConfig([
       globals: globals.browser,
     },
     rules: {
+      // Use AlertDialog: browser dialogs ignore the theme and some browsers block them.
+      'no-alert': 'error',
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'error',
       'react-hooks/refs': 'error',

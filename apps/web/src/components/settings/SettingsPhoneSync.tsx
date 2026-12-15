@@ -1,8 +1,19 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Copy, RefreshCw, Smartphone, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { Card, CardTitle } from "../ui/card";
+import { ErrorState } from "../ui/states";
 import { useLiveStatus } from "../../hooks/useApi";
 import { agoText, liveWarnings } from "../../lib/live/status";
 import { runLiveSync, syncText } from "../../lib/live/sync";
@@ -12,6 +23,28 @@ type Props = {
   onMessage: (msg: string) => void;
   onError: (msg: string) => void;
 };
+
+/** The three things worth a second thought, and what each one costs. */
+const CONFIRM = {
+  token: {
+    title: "Make a new token?",
+    body: "The phone using the old one will stop syncing until you update it.",
+    action: "Make a new token",
+    destructive: false,
+  },
+  off: {
+    title: "Turn off phone sync?",
+    body: "Your phone's token stops working. Points already received stay until they are added to your Timeline.",
+    action: "Turn off",
+    destructive: true,
+  },
+  wipe: {
+    title: "Turn off and delete waiting points?",
+    body: "Your phone's token stops working, and every point waiting to be added to your Timeline is deleted. This cannot be undone.",
+    action: "Turn off and delete",
+    destructive: true,
+  },
+} as const;
 
 async function send(path: string, method: "POST" | "DELETE"): Promise<Record<string, unknown>> {
   const res = await fetch(path, { method, credentials: "include" });
@@ -61,10 +94,17 @@ function CopyField({ label, value, secret = false }: { label: string; value: str
 
 /** Phone sync: a token for OwnTracks or Overland, setup steps, and what has arrived. */
 export default function SettingsPhoneSync({ onMessage, onError }: Props) {
-  const { data, isLoading, dataUpdatedAt } = useLiveStatus();
+  const { data, isLoading, isError, refetch, dataUpdatedAt } = useLiveStatus();
   const queryClient = useQueryClient();
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<keyof typeof CONFIRM | null>(null);
+  // Outlives `confirming`, so the words do not vanish while the dialog closes.
+  const [asked, setAsked] = useState<keyof typeof CONFIRM>("token");
+  const ask = (what: keyof typeof CONFIRM) => {
+    setAsked(what);
+    setConfirming(what);
+  };
   const endpoint = `${window.location.origin}/api/live/ingest`;
   const status = data?.status ?? null;
   // "Now" is when the status was fetched (refreshed every minute), keeping render pure.
@@ -87,7 +127,6 @@ export default function SettingsPhoneSync({ onMessage, onError }: Props) {
   }
 
   async function createToken() {
-    if (status?.token && !window.confirm("Make a new token? The phone using the old one will stop syncing until you update it.")) return;
     setBusy(true);
     try {
       const body = await send("/api/live/token", "POST");
@@ -102,10 +141,6 @@ export default function SettingsPhoneSync({ onMessage, onError }: Props) {
   }
 
   async function revoke(wipe: boolean) {
-    const question = wipe
-      ? "Turn off phone sync and delete every point waiting to be added to your Timeline?"
-      : "Turn off phone sync? Points already received stay until they are added to your Timeline.";
-    if (!window.confirm(question)) return;
     setBusy(true);
     try {
       await send(`/api/live/token${wipe ? "?wipe=1" : ""}`, "DELETE");
@@ -119,7 +154,20 @@ export default function SettingsPhoneSync({ onMessage, onError }: Props) {
     }
   }
 
+  // The dialog stays up while the request runs, so focus can go back to an enabled button.
+  async function confirmed() {
+    await (asked === "token" ? createToken() : revoke(asked === "wipe"));
+    setConfirming(null);
+  }
+
   if (isLoading) return <p className="text-sm text-text-muted">Loading phone sync…</p>;
+  if (isError && !data) {
+    return (
+      <Card>
+        <ErrorState title="Phone sync did not load." onRetry={() => void refetch()} />
+      </Card>
+    );
+  }
   if (!data?.enabled) {
     return (
       <Card className="p-4">
@@ -151,16 +199,16 @@ export default function SettingsPhoneSync({ onMessage, onError }: Props) {
         ) : null}
         <CopyField label="Endpoint URL" value={endpoint} />
         <div className="flex flex-wrap gap-2">
-          <Button type="button" disabled={busy} onClick={() => void createToken()} title="Make a token for your phone app">
+          <Button type="button" disabled={busy} onClick={() => (status?.token ? ask("token") : void createToken())} title="Make a token for your phone app">
             <RefreshCw size={16} /> {status?.token ? "Make a new token" : "Turn on phone sync"}
           </Button>
           {status?.token && (
-            <Button type="button" variant="outline" disabled={busy} onClick={() => void revoke(false)} title="Stop accepting points from your phone">
+            <Button type="button" variant="outline" disabled={busy} onClick={() => ask("off")} title="Stop accepting points from your phone">
               Turn off
             </Button>
           )}
           {(status?.token || (status?.pending.points ?? 0) > 0) && (
-            <Button type="button" variant="destructive" disabled={busy} onClick={() => void revoke(true)} title="Turn off and delete waiting points">
+            <Button type="button" variant="destructive" disabled={busy} onClick={() => ask("wipe")} title="Turn off and delete waiting points">
               <Trash2 size={16} /> Turn off and delete waiting points
             </Button>
           )}
@@ -242,6 +290,28 @@ export default function SettingsPhoneSync({ onMessage, onError }: Props) {
           make a new one if it is ever shared.
         </p>
       </Card>
+
+      <AlertDialog open={confirming !== null} onOpenChange={(open) => !open && !busy && setConfirming(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{CONFIRM[asked].title}</AlertDialogTitle>
+            <AlertDialogDescription>{CONFIRM[asked].body}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy} title="Keep phone sync as it is">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant={CONFIRM[asked].destructive ? "destructive" : "default"}
+              disabled={busy}
+              title={CONFIRM[asked].action}
+              onClick={() => void confirmed()}
+            >
+              {CONFIRM[asked].action}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
