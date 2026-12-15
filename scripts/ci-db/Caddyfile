@@ -1,0 +1,11 @@
+{
+	admin off
+	auto_https off
+}
+
+https://api.localtest.me, https://db.localtest.me {
+	tls /certs/server.crt /certs/server.key
+	reverse_proxy neon-proxy:4444 {
+		header_up Host db.localtest.me
+	}
+}

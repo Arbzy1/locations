@@ -25,7 +25,7 @@ describe("RLS behavioral suite table coverage", () => {
   });
 });
 
-describe.skipIf(!url)("journey cost FORCE RLS (live DATABASE_URL)", () => {
+describe.skipIf(!url)("journey cost FORCE RLS (throwaway database)", () => {
   it("isolates all 7 brim_* tenant tables across tenants without Drizzle tenant filters", async ({ skip }) => {
     const sql = rlsSql();
     if ((await prepareRlsAppRole(sql)) === "unavailable") {

@@ -9,7 +9,7 @@ All tests live under [`tests/`](../../tests/README.md). Placement map and decisi
 | `npm run test:dom` | Vitest `web-dom`: `tests/unit/web/**/*.test.tsx` in jsdom with Testing Library |
 | `npm run test:integration` | `tests/integration/**/*.test.ts` (`app.request()` API boundaries; excludes security and admin) |
 | `npm run test:admin` | Vitest `admin` project: operator `/api/admin` matrix and developer-check helpers |
-| `npm run test:rls` | `tests/rls/**/*.test.ts` (real Postgres FORCE RLS; loads `.env` / `.dev.vars`) |
+| `npm run test:rls` | `tests/rls/**/*.test.ts` (real Postgres FORCE RLS; throwaway database in `CI_DB_OWNER_URL` only, never `.env`) |
 | `npm run test:security` | Placement + policy scanners + API threat matrix + RLS + `deps:audit`. Not a live pentest. |
 | `npm run test:e2e` | Playwright (`tests/e2e/00`–`70`) |
 | `npm run test:all` | All Vitest projects (rls skipped if no DB) |
@@ -32,3 +32,14 @@ Fixtures: `tests/fixtures/timeline/`. Never commit real Takeout. Do not name a f
 Every new route: 401, owner 200, other-tenant 404, demo 403 on writes, under `tests/integration/api/{domain}/`. Also add a row to `tests/helpers/api-route-catalog.ts` so `npm run test:security` stays complete.
 
 Vendor HTTP (mocked Stripe, Resend, Better Auth glue, R2, queues, `/api/health` Neon ping) lives under `tests/integration/api/{billing,auth,email,import,health,places}/`. OSRM/Nominatim `fetch` helpers are unit tests in `tests/unit/api/geo/`. Live Neon isolation stays in `tests/rls/`.
+
+## Database tests in CI
+
+The `rls` and `e2e` jobs run on every PR against a throwaway Postgres, with no secrets. `scripts/ci-db/up.sh` starts it with Docker, applies every migration and gives `locations_app` a local password:
+
+- **`rls`** connects as the owner and switches to `locations_app`, which cannot bypass row-level security. `RLS_REQUIRED=1` turns a missing database or role into a failure instead of a skip. Table grants come only from the migrations, so a migration that forgets `GRANT ... TO locations_app` fails for the tables these tests touch.
+- **`e2e`** runs the Worker with `wrangler dev` as `locations_app`, with the demo login and the sample journeys loaded.
+
+The app code has no switch for this. The Neon driver always talks to `https://api.<host>/sql`; the test database answers on `db.localtest.me`, which is public DNS for 127.0.0.1, with a certificate made for that run.
+
+With Docker installed you can do the same on your machine: run `bash scripts/ci-db/up.sh`, export the lines it prints, then follow the steps in `.github/workflows/ci.yml`.
