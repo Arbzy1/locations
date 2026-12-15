@@ -204,6 +204,13 @@
       "when": 1755468800000,
       "tag": "0028_two_factor",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1755555200000,
+      "tag": "0029_cron_eligibility_rls",
+      "breakpoints": true
     }
   ]
 }

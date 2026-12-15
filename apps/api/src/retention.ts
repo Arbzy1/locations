@@ -1,31 +1,42 @@
-import { tenantForUser, user, withTenant } from "@locations/db";
+import { tenantForUser, withTenant } from "@locations/db";
 import type { Env } from "./env";
-import { applyRetention, getDb, getUserSettings } from "./services";
+import { CRON_CONCURRENCY, retentionCandidates } from "./cron-eligibility";
+import { applyRetention, getDb, mapLimit } from "./services";
 
 /**
  * Monthly cron: for every account that chose to keep only the last N years, delete
  * older history. Logs counts only, never dates or places.
+ *
+ * Only accounts with a retention window are selected (one eligibility query,
+ * see cron-eligibility.ts); the rest cost no tenant transaction. Eligible
+ * accounts run with bounded concurrency and one failing tenant does not stop
+ * the others.
  */
-export async function runRetention(env: Env, now = new Date()): Promise<{ trimmed: number }> {
+export async function runRetention(
+  env: Env,
+  now = new Date(),
+): Promise<{ trimmed: number; failures: number }> {
   const db = getDb(env);
   let trimmed = 0;
+  let failures = 0;
   try {
-    const users = await db.select({ id: user.id, role: user.role }).from(user);
-    for (const u of users) {
-      if (u.role === "demo") continue;
+    const candidates = await retentionCandidates(db);
+    await mapLimit(candidates, CRON_CONCURRENCY, async (u) => {
       const tenant = tenantForUser({ id: u.id, role: u.role });
-      if (!tenant || tenant === "demo") continue;
-      const removed = await withTenant(db, tenant, async (tx) => {
-        const settings = await getUserSettings(tx, tenant);
-        if (!settings.retentionYears) return 0;
-        const result = await applyRetention(tx, tenant, settings.retentionYears, now);
-        return result.visitCount + result.activityCount;
-      });
-      if (removed > 0) trimmed += 1;
-    }
+      if (!tenant || tenant === "demo") return;
+      try {
+        const removed = await withTenant(db, tenant, async (tx) => {
+          const result = await applyRetention(tx, tenant, u.retentionYears, now);
+          return result.visitCount + result.activityCount;
+        });
+        if (removed > 0) trimmed += 1;
+      } catch {
+        failures += 1;
+      }
+    });
   } finally {
     await (db as { $client?: { end?: () => Promise<void> } }).$client?.end?.();
   }
-  console.log(JSON.stringify({ kind: "retention", accountsTrimmed: trimmed }));
-  return { trimmed };
+  console.log(JSON.stringify({ kind: "retention", accountsTrimmed: trimmed, failures }));
+  return { trimmed, failures };
 }
