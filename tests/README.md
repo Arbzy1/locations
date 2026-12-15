@@ -9,7 +9,8 @@ Canonical map for agents. `npm run test:placement` fails CI if a test file is ou
 1. Playwright against a running app (`page` / `request` to `PLAYWRIGHT_BASE_URL`) -> [`e2e/`](e2e/)
 2. Needs live Postgres (`DATABASE_URL`, FORCE RLS leak / WITH CHECK / empty GUC) -> [`rls/`](rls/)
 3. `app.request()` or webhook HTTP with mocked Stripe/R2/auth -> [`integration/`](integration/)
-4. Pure helpers, mocked Drizzle, no HTTP app -> [`unit/`](unit/)
+4. Pure helpers, mocked Drizzle, no HTTP app -> [`unit/`](unit/) (`*.test.ts`)
+5. React components (jsdom + Testing Library) -> [`unit/web/`](unit/web/) (`*.test.tsx`, `npm run test:dom`)
 
 Inventing a new leaf: add it under the matching kind/layer/domain. Never next to source. Do not add a folder per product idea; only for a domain that has (or is about to have) tests.
 
@@ -17,12 +18,12 @@ Inventing a new leaf: add it under the matching kind/layer/domain. Never next to
 
 ```text
 tests/
-  helpers/          shared harness only (never *.test.ts)
+  helpers/          shared harness only (never *.test.ts / *.test.tsx)
   fixtures/         synthetic data only (never real Takeout)
-  unit/             npm run test:unit
+  unit/             npm run test:unit (*.test.ts) and test:dom (web *.test.tsx)
     api/            apps/api helpers
     db/             packages/db helpers
-    web/            apps/web helpers
+    web/            apps/web helpers (*.test.ts) and components (*.test.tsx)
     scripts/        repo scripts
     security/       policy scanners, catalog drift, privacy/XSS (`test:security`)
     api/admin/      operator flags, last-admin, payload scrub (`test:admin`)
@@ -35,7 +36,7 @@ tests/
   e2e/              npm run test:e2e (Playwright, *.spec.ts)
 ```
 
-Filenames: Vitest is `*.test.ts`. Playwright is `*.spec.ts`.
+Filenames: Vitest helpers are `*.test.ts`. Vitest React components under `unit/web/` are `*.test.tsx` (`test:dom`). Playwright is `*.spec.ts`.
 
 ## Where to put a new test
 
@@ -43,7 +44,8 @@ Filenames: Vitest is `*.test.ts`. Playwright is `*.spec.ts`.
 | --- | --- | --- |
 | Unit, API helper | `unit/api/{domain}/` | cors, rate-limit, unzip, place colour, email templates, OSRM/Nominatim fetch |
 | Unit, DB helper | `unit/db/{domain}/` | geo, entitlements, timeline parse, withTenant no-DB |
-| Unit, web helper | `unit/web/{domain}/` | hotspots ranking, formatDistance |
+| Unit, web helper | `unit/web/{domain}/` (`*.test.ts`) | hotspots ranking, formatDistance |
+| Unit, web component | `unit/web/{domain}/` (`*.test.tsx`) | PasswordInput, EmptyState, ErrorState (`test:dom`) |
 | Unit, script | `unit/scripts/{domain}/` | env-file upsert, cf:sync secret keys |
 | Integration, route | `integration/api/{domain}/` | 401 / owner 200 / cross-tenant 404 / demo 403 |
 | Integration, Stripe webhook | `integration/api/billing/` | invalid signature, replay, grant/revoke, Checkout/Portal |
@@ -81,6 +83,7 @@ Tiny synthetic Timeline JSON only: [`fixtures/timeline/`](fixtures/timeline/). N
 | --- | --- |
 | `npm run test:placement` | Fail if tests live outside this tree |
 | `npm run test:unit` | `tests/unit/**/*.test.ts` except `tests/unit/security/` and `tests/unit/{api,web}/admin/` |
+| `npm run test:dom` | Vitest `web-dom`: `tests/unit/web/**/*.test.tsx` (jsdom + Testing Library) |
 | `npm run test:integration` | `tests/integration/**/*.test.ts` except `tests/integration/api/security/` and `tests/integration/api/admin/` |
 | `npm run test:admin` | Vitest project `admin`: `tests/unit/{api,web}/admin/` and `tests/integration/api/admin/` |
 | `npm run test:rls` | `tests/rls/**/*.test.ts` (loads `.env` / `.dev.vars`; skipIf without `DATABASE_URL`) |
