@@ -5,6 +5,7 @@ All tests live under [`tests/`](../../tests/README.md). Placement map and decisi
 | Script | What |
 |--------|------|
 | `npm run test:placement` | Fail if a test file is outside `tests/` or in the wrong kind folder |
+| `npm run check:file-size` | Fail if a tracked file is over 1 MB and not on the allow-list |
 | `npm run test:unit` | `tests/unit/**/*.test.ts` (pure helpers, no DB/network; excludes security and admin projects) |
 | `npm run test:dom` | Vitest `web-dom`: `tests/unit/web/**/*.test.tsx` in jsdom with Testing Library |
 | `npm run test:integration` | `tests/integration/**/*.test.ts` (`app.request()` API boundaries; excludes security and admin) |
