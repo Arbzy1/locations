@@ -16,8 +16,11 @@ Keep Drizzle tenant filters **and** FORCE RLS. Full classes:
 
 - Verified email before import (always on, including when signup is disabled). Session cookies HttpOnly, Secure on HTTPS, SameSite=Lax.
 - Password reset and email change revoke other sessions. Email OTPs are stored hashed (3 attempts). Better Auth 1.7.
-- Rate-limit `/api/auth/*`, `/api/import`, `/api/search`, `/api/billing/checkout`, `/api/billing/portal`, and `/api/place/:id` in the Worker. Those in-memory maps are **per isolate** and are a backstop only.
-- In production, add Cloudflare Rate Limiting / WAF rules for the same paths (and `/api/auth/demo`). Dashboard WAF is the hard edge control.
+- Limit new expensive or email-sending routes with `sharedRateLimit` (`apps/api/src/limits/shared.ts`). It checks this instance's own counter, then one in a Durable Object (`LIMITS`) that every instance shares. Sign-in, sign-up, reset and code requests, the demo, search, places, import, exports, billing, admin changes and journey cost all use it. Reading the session, and browser error reports, use the local counter only.
+- Auth limits per network (an IPv6 /64 counts as one): 15 writes a minute, and 20 requests an hour that send an email.
+- Why a Durable Object: it is on the Workers free plan (100,000 requests a day) and counts worldwide. Cloudflare's rate limiting binding counts per location and only offers 10 or 60 second windows. Keys are hashed and deleted within about an hour of their window ending.
+- If the shared counter fails or takes over 1.5 seconds, the local counter still applies and `shared_rate_limit` is logged.
+- A Cloudflare WAF rule on `/api/auth/*` would also stop floods before they use up the Worker's daily requests.
 - Demo password lives in Worker env, not the JS bundle.
 - Google OAuth secrets (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) stay in the Worker. `GET /api/config` exposes only `googleAuth: boolean`. No Google JS CDN or One Tap.
 - CORS allowlist is `BETTER_AUTH_URL` only in staging/production. Localhost origins are added only when that URL is loopback.

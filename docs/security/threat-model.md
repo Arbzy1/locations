@@ -14,4 +14,4 @@ FORCE RLS, session tenant, demo write-block, signed Stripe webhooks, upload caps
 
 ## Residual risk
 
-A BYPASSRLS database URL in Wrangler bypasses RLS. Keep app and migrator credentials separate. In-Worker rate-limit maps are per isolate; production still needs Cloudflare WAF / Rate Limiting on auth, import, search, and billing.
+A BYPASSRLS database URL in Wrangler bypasses RLS. Keep app and migrator credentials separate. Rate limits hold across instances, but only per network: a botnet with many addresses gets a fresh allowance for each, and a large flood can still use up the free plan's daily requests. A Cloudflare WAF rule would help with both.
