@@ -54,6 +54,21 @@ describe("policy scanners", { timeout: 20_000 }, () => {
     expect(hits).toEqual([]);
   });
 
+  it("turns strings into HTML only in the known places", () => {
+    // New HTML belongs in a builder in lib/map/, which map-xss.test.ts then has to cover.
+    // The mileage frame shows mileageClaimHtml, covered by document-xss.test.ts.
+    const sink = /\b(?:innerHTML|outerHTML|insertAdjacentHTML|setHTML|createContextualFragment|srcdoc|document\.write)\b/i;
+    const hits = walkSourceFiles(root, ["apps/web/src"], { extensions: [".ts", ".tsx"] }).flatMap((f) =>
+      f.text.split("\n").filter((line) => sink.test(line)).map((line) => `${f.rel}: ${line.trim().slice(0, 24)}`),
+    );
+    expect(hits).toEqual([
+      "apps/web/src/components/catalog/MileagePage.tsx: frame.srcdoc = doc;",
+      "apps/web/src/components/explorer/Map.tsx: el.innerHTML = html;",
+      "apps/web/src/components/explorer/Map.tsx: .setHTML(html)",
+      "apps/web/src/components/explorer/Map.tsx: el.innerHTML = `<div sty",
+    ]);
+  });
+
   it("escapes Map popup HTML", () => {
     const map = readFileSync(join(root, "apps/web/src/components/explorer/Map.tsx"), "utf8");
     const popups = readFileSync(join(root, "apps/web/src/lib/map/mapPopups.ts"), "utf8");
@@ -74,6 +89,8 @@ describe("policy scanners", { timeout: 20_000 }, () => {
         trimmed.includes("activityPopupHtml(") ||
         trimmed.includes("connectorPopupHtml(") ||
         trimmed.includes("routeLinePopupHtml(") ||
+        trimmed.includes("areaPopupHtml(") ||
+        trimmed.includes("gpsFixPopupHtml(") ||
         trimmed.includes("lookaroundLinksHtml(") ||
         trimmed.includes("el.innerHTML = html") ||
         trimmed.includes(".setHTML(html)") ||
