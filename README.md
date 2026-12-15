@@ -73,7 +73,18 @@ The Worker runs within Cloudflare's free plan (10 ms of CPU and 50 outbound requ
 
 ## Self-host
 
-**You need** Node 20+, a [Neon](https://neon.tech) Postgres database, and optionally a Cloudflare account (to deploy), Resend (email), Stripe (billing) and commercial map tiles or routing.
+**Just want to try it or fix something?** With Node 22 and Docker, this runs the whole app with demo data on your computer, no accounts needed:
+
+```bash
+git clone https://github.com/Arbzy1/locations.git
+cd locations
+npm install
+npm run dev:local       # then open http://localhost:5173
+```
+
+Problems? See [local setup](docs/engineering/local-setup.md).
+
+**To run your own copy, you need** Node 22, a [Neon](https://neon.tech) Postgres database, and optionally a Cloudflare account (to deploy), Resend (email), Stripe (billing) and commercial map tiles or routing.
 
 ```bash
 git clone https://github.com/Arbzy1/locations.git
@@ -92,6 +103,7 @@ npm run dev:all         # app on http://localhost:5173, API on http://localhost:
 
 | Script | Purpose |
 |--------|---------|
+| `npm run dev:local` | Everything in Docker with demo data, no accounts |
 | `npm run dev:all` | Vite with hot reload and Wrangler, together |
 | `npm run dev:e2e` | Production build served by Wrangler (OAuth, Stripe, Playwright) |
 | `npm run dev:kill` | Free leftover dev-server ports |

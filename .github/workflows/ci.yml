@@ -61,27 +61,19 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build:all
-      - run: bash scripts/ci-db/up.sh
-      - name: Run Playwright e2e
-        env:
-          BETTER_AUTH_SECRET: ci-playwright-test-secret-0123456789abcdef0123456789abcdef
-          BETTER_AUTH_URL: http://127.0.0.1:8787
+      # The same command a new contributor runs, so this also proves `npm run dev:local`.
+      - name: Start the app
         run: |
-          printf "DATABASE_URL=%s\nBETTER_AUTH_SECRET=%s\nBETTER_AUTH_URL=%s\n" "$CI_DB_APP_URL" "$BETTER_AUTH_SECRET" "$BETTER_AUTH_URL" > .dev.vars
-          export DATABASE_URL="$CI_DB_OWNER_URL"
-          # Passed as flags below: wrangler only reads the [secrets] keys from .dev.vars.
-          DEMO_LOGIN="$(npm run auth:create-demo)"
-          DEMO_EMAIL="$(sed -n 's/^DEMO_EMAIL=//p' <<< "$DEMO_LOGIN")"
-          DEMO_PASSWORD="$(sed -n 's/^DEMO_PASSWORD=//p' <<< "$DEMO_LOGIN")"
-          echo "::add-mask::$DEMO_PASSWORD"
-          npm run db:import-demo
-          unset DATABASE_URL
-          npx wrangler dev --port 8787 --var "DEMO_EMAIL:$DEMO_EMAIL" --var "DEMO_PASSWORD:$DEMO_PASSWORD" > wrangler.log 2>&1 &
-          for i in $(seq 1 60); do
-            curl -sf http://127.0.0.1:8787/api/health && break
+          npm run dev:local -- --no-web > wrangler.log 2>&1 &
+          for i in $(seq 1 180); do
+            curl -sf http://localhost:8787/api/health && exit 0
             sleep 1
           done
-          PLAYWRIGHT_BASE_URL=http://127.0.0.1:8787 npm run test:e2e
+          exit 1
+      - name: Run Playwright e2e
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:8787
+        run: npm run test:e2e
       - name: Show the Worker log
         if: failure()
         run: grep -v "GET /assets/" wrangler.log | tail -n 150
