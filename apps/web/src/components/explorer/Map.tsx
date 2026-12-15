@@ -22,7 +22,6 @@ import { useUnits } from '../../lib/units';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { useAreaStats } from '../../hooks/useAreaStats';
 import { useSession } from '../../lib/auth';
-import { escapeHtml } from '../../lib/map/escapeHtml';
 import { Dialog, DialogContent } from '../ui/dialog';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
@@ -38,10 +37,13 @@ import {
 import { busiestBounds, dashClass, extendBounds, getArrowPoints, lineCoords, pointAlong, toLngLat } from '../../lib/map/mapGeometry';
 import { journeyColor, resolveCssColor, useJourneyColoring } from '../../lib/map/journeyColors';
 import { journeyPieces } from '../../lib/map/journeyPieces';
+import {
+  areaPopupHtml, gpsFixPopupHtml, homeWorkPopupHtml, hotspotLabelHtml, journeyBadgeHtml, journeyLabelHtml,
+  photoMarkerHtml, photoPopupHtml, stopLabelHtml, type PhotoPin,
+} from '../../lib/map/mapMarkers';
 import { activityPopupHtml, connectorPopupHtml, routeLinePopupHtml, visitPopupHtml } from '../../lib/map/mapPopups';
 import { pathLengthMeters } from '../../lib/map/mapMeasure';
 import { spiderfyOffsets } from '../../lib/map/mapSpiderfy';
-import { lookaroundLinksHtml } from '../../lib/map/mapLinks';
 import type { MapBookmark } from '../../lib/map/mapBookmarks';
 import { MAX_MAP_BOOKMARKS } from '../../lib/map/mapBookmarks';
 import { loadMapPreferences, saveMapPreferences } from '../../lib/map/mapPreferences';
@@ -126,10 +128,7 @@ const NO_HOTSPOT_LABELS: HotspotLabel[] = [];
 const NO_AREA_MARKERS: { lat: number; lon: number; label: string; visits: number }[] = [];
 const NO_CORRIDORS: { from: [number, number]; to: [number, number]; count: number }[] = [];
 const NO_PINS: { kind: 'home' | 'work'; lat: number; lon: number; label: string }[] = [];
-type PhotoPin = { id: string; lat: number; lon: number; time: string; thumb: string | null; placed: 'gps' | 'timeline' };
 const NO_PHOTOS: PhotoPin[] = [];
-/** Only our own canvas previews (data:image/jpeg) go into marker HTML. */
-const safeThumb = (t: string | null) => (t && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(t) ? t : null);
 const NO_ROUTE_LINES: RouteLine[] = [];
 const NO_MODES: string[] = [];
 
@@ -581,7 +580,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
         features: areaMarkers.map((m, i) => ({
           type: 'Feature' as const,
           id: i,
-          properties: { html: `<strong>${escapeHtml(m.label)}</strong><br/>${m.visits} visits${lookaroundLinksHtml(m.lat, m.lon)}` },
+          properties: { html: areaPopupHtml(m) },
           geometry: { type: 'Point' as const, coordinates: toLngLat(m.lat, m.lon) },
         })),
       });
@@ -730,11 +729,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
                 type: 'Feature' as const,
                 properties: {
                   color,
-                  html: `<div style="font-size:12px"><strong>${escapeHtml(time)}</strong> · ${escapeHtml(
-                    MODE_LABELS[a.mode] || a.mode,
-                  )}<br/>GPS point ${k + 1} of ${fixes.length}${
-                    gapMin !== null ? `, ${gapMin} min after the last` : ''
-                  }</div>`,
+                  html: gpsFixPopupHtml({ time, mode: MODE_LABELS[a.mode] || a.mode, index: k + 1, total: fixes.length, gapMin }),
                 },
                 geometry: { type: 'Point' as const, coordinates: toLngLat(lat, lon) },
               };
@@ -999,33 +994,19 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
         marker.getElement().title = pinLabel;
         marker.getElement().addEventListener('click', (ev) => {
           ev.stopPropagation();
-          showPopup(
-            toLngLat(p.lat, p.lon),
-            `<strong>${pinLabel}</strong><br/>${escapeHtml(p.label)}${lookaroundLinksHtml(p.lat, p.lon)}`,
-          );
+          showPopup(toLngLat(p.lat, p.lon), homeWorkPopupHtml(pinLabel, p));
         });
         marker.addTo(map);
         markersRef.current.push(marker);
       });
 
       photoPins.forEach((p) => {
-        const thumb = safeThumb(p.thumb);
-        const label = `Photo at ${escapeHtml(p.time)}`;
-        const face = thumb
-          ? `<img src="${thumb}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"/>`
-          : `<span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;font-size:16px">📷</span>`;
-        const marker = htmlMarker(
-          `<button type="button" aria-label="${label}" style="all:unset;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center"><span style="width:34px;height:34px;border-radius:8px;overflow:hidden;background:${surface};border:2px solid ${onAccent};box-shadow:0 1px 4px rgba(0,0,0,.45)">${face}</span></button>`,
-        );
+        const marker = htmlMarker(photoMarkerHtml(p, surface, onAccent));
         marker.setLngLat(toLngLat(p.lat, p.lon));
         marker.getElement().style.pointerEvents = 'auto';
         marker.getElement().addEventListener('click', (ev) => {
           ev.stopPropagation();
-          const big = thumb ? `<img src="${thumb}" alt="" style="display:block;width:160px;max-width:100%;border-radius:6px;margin-bottom:6px"/>` : '';
-          showPopup(
-            toLngLat(p.lat, p.lon),
-            `${big}<strong>${label}</strong><br/>${p.placed === 'gps' ? 'Location from the photo' : 'Placed from your timeline'}`,
-          );
+          showPopup(toLngLat(p.lat, p.lon), photoPopupHtml(p));
         });
         marker.addTo(map);
         markersRef.current.push(marker);
@@ -1033,13 +1014,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
 
       if (z >= 10) {
         hotspotLabels.forEach((h) => {
-          const short = h.label.length > 28 ? `${h.label.slice(0, 26)}…` : h.label;
-          const badge = h.badge ?? String(h.count);
-          const token = h.color && /^[a-z]+$/.test(h.color) ? h.color : 'accent';
-          const marker = htmlMarker(
-            `<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;background:color-mix(in srgb, var(--surface) 92%, transparent);border:1px solid var(--${token});box-shadow:0 2px 8px rgba(0,0,0,.18);color:var(--text);font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap;transform:translateY(-100%)"><span style="display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;border-radius:6px;background:var(--${token});color:var(--on-accent);font-size:10px">${h.rank}</span><span>${escapeHtml(short)}</span><span style="color:var(--text-muted);font-weight:500">${escapeHtml(badge)}</span></div>`,
-            'bottom',
-          );
+          const marker = htmlMarker(hotspotLabelHtml({ ...h, badge: h.badge ?? String(h.count) }), 'bottom');
           marker.setLngLat(toLngLat(h.lat, h.lon));
           marker.addTo(map);
           markersRef.current.push(marker);
@@ -1086,9 +1061,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
           const color = colorForActivity(a, i);
           const dim = focusedStart && focusedStart !== a.start;
           const label = `Journey ${i + 1}: ${MODE_LABELS[a.mode] || a.mode} at ${formatTime(a.start, timezone)}`;
-          const marker = htmlMarker(
-            `<button type="button" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}" style="all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;min-width:44px;height:44px"><span style="display:flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:${color};color:${onAccent};font:700 11px/1 system-ui,sans-serif;border:2px solid ${surface};box-shadow:0 1px 4px rgba(0,0,0,.35);opacity:${dim ? 0.35 : 1}">${i + 1}</span></button>`,
-          );
+          const marker = htmlMarker(journeyBadgeHtml({ label, number: i + 1, color, onAccent, surface, dim: Boolean(dim) }));
           marker.setLngLat(toLngLat(at[0], at[1]));
           const el = marker.getElement();
           el.style.pointerEvents = 'auto';
@@ -1105,12 +1078,8 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
       if (z >= 16) {
         visits.forEach((v, i) => {
           const stopNum = v.stop_number || i + 1;
-          const placeName = escapeHtml(v.place_name || v.cluster);
-          const stayText = escapeHtml(formatDuration(v.duration_minutes));
-          const marker = htmlMarker(
-            `<div style="background:color-mix(in srgb, var(--surface) 88%, transparent);border:1px solid color-mix(in srgb, var(--visit) 27%, transparent);border-radius:4px;padding:1px 6px;font-size:10px;color:var(--text);font-weight:600;white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis"><span style="color:var(--visit)">${stopNum}</span> ${placeName} <span style="color:var(--text-muted);font-weight:400">${stayText}</span></div>`,
-            'left',
-          );
+          const place = v.place_name || v.cluster;
+          const marker = htmlMarker(stopLabelHtml({ number: stopNum, place, stay: formatDuration(v.duration_minutes) }), 'left');
           marker.setLngLat(toLngLat(v.lat, v.lon));
           marker.addTo(map);
           markersRef.current.push(marker);
@@ -1123,10 +1092,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
           if (!pts[0]) return;
           const color = colorForActivity(a, i);
           const mode = MODE_LABELS[a.mode] || a.mode;
-          const marker = htmlMarker(
-            `<div style="background:${color}22;border:1px solid ${color}55;border-radius:4px;padding:1px 5px;font-size:9px;font-weight:600;color:${color};white-space:nowrap;text-shadow:0 0 4px rgba(0,0,0,0.9)">${escapeHtml(formatTime(a.start, timezone))} ${escapeHtml(mode)}</div>`,
-            'bottom',
-          );
+          const marker = htmlMarker(journeyLabelHtml({ time: formatTime(a.start, timezone), mode, color }), 'bottom');
           marker.setLngLat(toLngLat(pts[0].lat, pts[0].lon));
           marker.addTo(map);
           markersRef.current.push(marker);
