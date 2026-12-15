@@ -49,7 +49,7 @@ jobs:
       - name: Run the row-level security tests
         env:
           RLS_REQUIRED: "1"
-        run: DATABASE_URL="$CI_DB_OWNER_URL" npm run test:rls
+        run: npm run test:rls
 
   e2e:
     runs-on: ubuntu-latest

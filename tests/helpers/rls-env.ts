@@ -1,21 +1,22 @@
 import { neon } from "@neondatabase/serverless";
-import { loadEnvFiles } from "../../packages/db/src/load-env.ts";
-
-/** Same `.env` / `.dev.vars` load as `db:migrate`. Does not override an existing `DATABASE_URL`. */
-loadEnvFiles();
 
 /** CI sets this so a missing database or role fails the run instead of skipping the tests. */
 const required = process.env.RLS_REQUIRED === "1";
 
+/**
+ * These tests write and delete rows, so they only use the throwaway database that
+ * scripts/ci-db makes. Never DATABASE_URL or `.env`: on a developer's machine those can
+ * point at production.
+ */
 export function rlsDatabaseUrl(): string {
-  const url = process.env.DATABASE_URL?.trim() ?? "";
-  if (!url && required) throw new Error("RLS_REQUIRED is set but DATABASE_URL is missing");
+  const url = process.env.CI_DB_OWNER_URL?.trim() ?? "";
+  if (!url && required) throw new Error("RLS_REQUIRED is set but CI_DB_OWNER_URL is missing");
   return url;
 }
 
 export function rlsSql() {
   const url = rlsDatabaseUrl();
-  if (!url) throw new Error("DATABASE_URL is required for RLS tests");
+  if (!url) throw new Error("CI_DB_OWNER_URL is required for RLS tests");
   return neon(url);
 }
 
