@@ -1,1 +1,1 @@
-Put FORCE RLS leak tests here: other-tenant rows stay hidden even without a Drizzle `eq(tenant)` filter. Loads `DATABASE_URL` from `.env` / `.dev.vars`.
+Put FORCE RLS leak tests here: other-tenant rows stay hidden even without a Drizzle `eq(tenant)` filter. Runs on the throwaway database in `CI_DB_OWNER_URL`, never `.env`.

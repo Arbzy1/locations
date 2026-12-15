@@ -9,7 +9,7 @@ All tests live under [`tests/`](../../tests/README.md). Placement map and decisi
 | `npm run test:dom` | Vitest `web-dom`: `tests/unit/web/**/*.test.tsx` in jsdom with Testing Library |
 | `npm run test:integration` | `tests/integration/**/*.test.ts` (`app.request()` API boundaries; excludes security and admin) |
 | `npm run test:admin` | Vitest `admin` project: operator `/api/admin` matrix and developer-check helpers |
-| `npm run test:rls` | `tests/rls/**/*.test.ts` (real Postgres FORCE RLS; loads `.env` / `.dev.vars`) |
+| `npm run test:rls` | `tests/rls/**/*.test.ts` (real Postgres FORCE RLS; throwaway database in `CI_DB_OWNER_URL` only, never `.env`) |
 | `npm run test:security` | Placement + policy scanners + API threat matrix + RLS + `deps:audit`. Not a live pentest. |
 | `npm run test:e2e` | Playwright (`tests/e2e/00`–`70`) |
 | `npm run test:all` | All Vitest projects (rls skipped if no DB) |
