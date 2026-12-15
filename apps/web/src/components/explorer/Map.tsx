@@ -38,8 +38,8 @@ import { busiestBounds, dashClass, extendBounds, getArrowPoints, lineCoords, poi
 import { journeyColor, resolveCssColor, useJourneyColoring } from '../../lib/map/journeyColors';
 import { journeyPieces } from '../../lib/map/journeyPieces';
 import {
-  areaPopupHtml, gpsFixPopupHtml, homeWorkPopupHtml, hotspotLabelHtml, journeyBadgeHtml, journeyLabelHtml,
-  photoMarkerHtml, photoPopupHtml, stopLabelHtml, type PhotoPin,
+  areaPopupHtml, arrowHtml, gpsFixPopupHtml, homeWorkPinHtml, homeWorkPopupHtml, hotspotLabelHtml, journeyBadgeHtml, journeyLabelHtml,
+  paintMapColors, photoMarkerHtml, photoPopupHtml, stopLabelHtml, stopNumberHtml, type PhotoPin,
 } from '../../lib/map/mapMarkers';
 import { activityPopupHtml, connectorPopupHtml, routeLinePopupHtml, visitPopupHtml } from '../../lib/map/mapPopups';
 import { pathLengthMeters } from '../../lib/map/mapMeasure';
@@ -174,6 +174,7 @@ function reducedMotion(): boolean {
 function htmlMarker(html: string, anchor: PositionAnchor = 'center'): Marker {
   const el = document.createElement('div');
   el.innerHTML = html;
+  paintMapColors(el);
   el.style.pointerEvents = 'none';
   return new maplibregl.Marker({ element: el, anchor, pitchAlignment: 'map', rotationAlignment: 'map' });
 }
@@ -447,6 +448,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
       .setLngLat(lngLat)
       .setHTML(html)
       .addTo(map);
+    paintMapColors(popupRef.current.getElement());
   }, []);
 
   const apply3d = useCallback((map: MLMap, on: boolean) => {
@@ -970,8 +972,6 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
   const syncMarkers = useCallback(
     (map: MLMap) => {
       const visitColor = cssToken('--visit', 'rgb(188, 140, 255)');
-      const onAccent = cssToken('--on-accent', 'rgb(255, 255, 255)');
-      const surface = cssToken('--surface', 'rgb(22, 27, 34)');
       const drive = cssToken('--drive', 'rgb(247, 120, 186)');
       const colorForActivity = (a: Activity, i: number) =>
         literalColor(journeyColor(a, i, totalJourneys, coloring, sourceColors));
@@ -986,9 +986,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
       homeWorkPins.forEach((p) => {
         const color = p.kind === 'home' ? visitColor : drive;
         const pinLabel = p.kind === 'home' ? 'Home guess' : 'Work guess';
-        const marker = htmlMarker(
-          `<button type="button" title="${pinLabel}" aria-label="${pinLabel}" style="all:unset;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center"><span style="width:16px;height:16px;border-radius:50%;background:${color};border:2px solid ${surface};box-shadow:0 0 0 2px ${color}"></span></button>`,
-        );
+        const marker = htmlMarker(homeWorkPinHtml({ label: pinLabel, color }));
         marker.setLngLat(toLngLat(p.lat, p.lon));
         marker.getElement().style.pointerEvents = 'auto';
         marker.getElement().title = pinLabel;
@@ -1001,7 +999,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
       });
 
       photoPins.forEach((p) => {
-        const marker = htmlMarker(photoMarkerHtml(p, surface, onAccent));
+        const marker = htmlMarker(photoMarkerHtml(p));
         marker.setLngLat(toLngLat(p.lat, p.lon));
         marker.getElement().style.pointerEvents = 'auto';
         marker.getElement().addEventListener('click', (ev) => {
@@ -1024,9 +1022,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
       if (z >= 14) {
         visits.forEach((v, i) => {
           const stopNum = v.stop_number || i + 1;
-          const marker = htmlMarker(
-            `<div style="width:18px;height:18px;border-radius:50%;background:${colorForVisit(v)};color:${onAccent};font-weight:700;font-size:9px;display:flex;align-items:center;justify-content:center;border:2px solid ${onAccent};box-shadow:0 0 8px color-mix(in srgb, ${colorForVisit(v)} 60%, transparent)">${stopNum}</div>`,
-          );
+          const marker = htmlMarker(stopNumberHtml({ number: stopNum, color: colorForVisit(v) }));
           marker.setLngLat(toLngLat(v.lat, v.lon));
           marker.addTo(map);
           markersRef.current.push(marker);
@@ -1039,11 +1035,9 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
           if (!positions) return;
           const color = colorForActivity(a, i);
           const arrowCount = positions.length > 10 ? 3 : positions.length > 4 ? 2 : 1;
-          const arrowOpacity = focusedStart && focusedStart !== a.start ? 0.15 : 0.9;
+          const dim = Boolean(focusedStart && focusedStart !== a.start);
           getArrowPoints(positions, arrowCount).forEach((pt) => {
-            const marker = htmlMarker(
-              `<div style="width:12px;height:12px;display:flex;align-items:center;justify-content:center;transform:rotate(${pt.angle - 90}deg);color:${color};font-size:14px;font-weight:700;text-shadow:0 0 3px rgba(0,0,0,0.8);opacity:${arrowOpacity}">&#9654;</div>`,
-            );
+            const marker = htmlMarker(arrowHtml({ angle: pt.angle, color, dim }));
             marker.setLngLat(toLngLat(pt.lat, pt.lon));
             marker.addTo(map);
             markersRef.current.push(marker);
@@ -1061,7 +1055,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
           const color = colorForActivity(a, i);
           const dim = focusedStart && focusedStart !== a.start;
           const label = `Journey ${i + 1}: ${MODE_LABELS[a.mode] || a.mode} at ${formatTime(a.start, timezone)}`;
-          const marker = htmlMarker(journeyBadgeHtml({ label, number: i + 1, color, onAccent, surface, dim: Boolean(dim) }));
+          const marker = htmlMarker(journeyBadgeHtml({ label, number: i + 1, color, dim: Boolean(dim) }));
           marker.setLngLat(toLngLat(at[0], at[1]));
           const el = marker.getElement();
           el.style.pointerEvents = 'auto';
@@ -1217,7 +1211,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
               const id = leaf.properties?.id as string | undefined;
               const html = id ? visitPopupById.current.get(id) : undefined;
               const el = document.createElement('div');
-              el.innerHTML = `<div style="width:14px;height:14px;border-radius:50%;background:var(--visit);border:2px solid var(--on-accent);cursor:pointer"></div>`;
+              el.appendChild(document.createElement('div')).className = 'mm-cluster-visit';
               el.title = 'Visit in cluster';
               el.style.pointerEvents = 'auto';
               const marker = new maplibregl.Marker({ element: el }).setLngLat(ll);
@@ -1454,7 +1448,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
     if (!playheadMarkerRef.current) {
       // MapLibre reads the marker position inside addTo(), so set it first.
       playheadMarkerRef.current = htmlMarker(
-        `<div style="width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid var(--on-accent);box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent)"></div>`,
+        '<div class="mm-playback"></div>',
       ).setLngLat(lngLat);
       playheadMarkerRef.current.addTo(map);
     } else {

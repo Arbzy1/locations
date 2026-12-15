@@ -27,7 +27,7 @@ Keep Drizzle tenant filters **and** FORCE RLS. Full classes:
 
 ## Headers and XSS
 
-- Enforcing CSP in staging and production (`CSP_ENFORCE=true`). Map popup HTML must escape labels.
+- Enforcing CSP in staging and production (`CSP_ENFORCE=true`). Map popup HTML must escape labels. `style-src-attr 'none'` blocks `style="..."` in HTML, so marker and popup looks live in `lib/map/map-html.css`. `<style>` tags are still allowed because Radix, Sonner, Motion and the colour moods add them at run time. Browsers send violations to `/api/csp-report`, which logs only the directive and the blocked host (`csp_violation`).
 - No `dangerouslySetInnerHTML` for user/OSM text.
 - Auth JSON and Set-Cookie responses use `Cache-Control: no-store`.
 - Staging/production Workers use custom domains; `workers_dev` and `preview_urls` are off there.

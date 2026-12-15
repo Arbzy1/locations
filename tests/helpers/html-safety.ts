@@ -18,7 +18,7 @@ export const HOSTILE_STRINGS = [
 const TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[a-zA-Z-]+(?:="[^"]*")?)*)\s*\/?>/g;
 const ATTR = /([a-zA-Z-]+)(?:="([^"]*)")?/g;
 const SAFE_TAGS = new Set(["a", "br", "button", "div", "img", "li", "p", "span", "strong", "ul"]);
-const SAFE_ATTRS = new Set(["alt", "aria-label", "class", "href", "rel", "src", "style", "target", "title", "type"]);
+const SAFE_ATTRS = new Set(["alt", "aria-label", "class", "data-angle", "data-color", "href", "rel", "src", "style", "target", "title", "type"]);
 
 /**
  * What is wrong with a piece of HTML, or []. Only plain tags with double-quoted, known
