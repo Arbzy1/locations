@@ -89,6 +89,13 @@ import {
   timezoneSkewWarning,
 } from "@locations/db/timeline-import";
 import { osrmRoot } from "./osrm-base";
+import {
+  classifyFetchError,
+  geocodeBreaker,
+  recordHttpOutcome,
+  resetProviderBreakers,
+  routingBreaker,
+} from "./circuit-breaker";
 import { IMPORT_IDLE_MS, discardImportJobRows } from "./import-session";
 import type { Env } from "./env";
 import {
@@ -115,6 +122,8 @@ let OSRM_BASE = OSRM_BASE_DEFAULT;
 let NOMINATIM = NOMINATIM_DEFAULT;
 
 export function configureGeoEndpoints(env: { OSRM_BASE?: string; GEOCODE_BASE?: string }) {
+  // A different provider endpoint starts with a clean breaker.
+  resetProviderBreakers();
   const root = osrmRoot(env.OSRM_BASE);
   OSRM_BASE = root ? `${root}/route/v1` : OSRM_BASE_DEFAULT;
   NOMINATIM = env.GEOCODE_BASE || NOMINATIM_DEFAULT;
@@ -236,10 +245,11 @@ export async function fetchRoute(
   const cached = await db.select().from(routeCache).where(eq(routeCache.key, key)).limit(1);
   if (cached[0]) return { geometry: cached[0].geometry, steps: cached[0].steps };
   // Out of live calls for this request: draw it straight now, route it on a later view.
-  if (budget) {
-    if (budget.live < 1) return fallback;
-    budget.live -= 1;
-  }
+  if (budget && budget.live < 1) return fallback;
+  // Provider down recently: skip the timeout too, same straight line.
+  // Acquire and budget reservation happen in the same tick (no await between).
+  if (!routingBreaker.tryAcquire()) return fallback;
+  if (budget) budget.live -= 1;
 
   const url =
     `${OSRM_BASE}/${profile}/${startLon},${startLat};${endLon},${endLat}` +
@@ -247,6 +257,7 @@ export async function fetchRoute(
 
   try {
     const resp = await fetch(url, { signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS), headers: OSRM_HEADERS });
+    recordHttpOutcome(routingBreaker, resp.status);
     if (!resp.ok) return fallback;
     const data = (await resp.json()) as {
       code?: string;
@@ -261,7 +272,8 @@ export async function fetchRoute(
       .values({ key, geometry, steps })
       .onConflictDoUpdate({ target: routeCache.key, set: { geometry, steps } });
     return { geometry, steps };
-  } catch {
+  } catch (error) {
+    routingBreaker.recordFailure(classifyFetchError(error));
     return fallback;
   }
 }
@@ -288,14 +300,14 @@ async function fetchRouteThrough(
   const key = `predict:${profile}:${points.map((p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`).join(";")}`;
   const cached = await db.select().from(routeCache).where(eq(routeCache.key, key)).limit(1);
   if (cached[0]) return cached[0].geometry.length >= 2 ? cached[0].geometry : fallback;
-  if (budget) {
-    if (budget.live < 1) return fallback;
-    budget.live -= 1;
-  }
+  if (budget && budget.live < 1) return fallback;
+  if (!routingBreaker.tryAcquire()) return fallback;
+  if (budget) budget.live -= 1;
   const coords = points.map((p) => `${p[1]},${p[0]}`).join(";");
   const url = `${OSRM_BASE}/${profile}/${coords}?overview=full&geometries=geojson`;
   try {
     const resp = await fetch(url, { signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS), headers: OSRM_HEADERS });
+    recordHttpOutcome(routingBreaker, resp.status);
     if (!resp.ok) return fallback;
     const data = (await resp.json()) as {
       code?: string;
@@ -309,7 +321,8 @@ async function fetchRouteThrough(
       .values({ key, geometry, steps: [] })
       .onConflictDoUpdate({ target: routeCache.key, set: { geometry, steps: [] } });
     return geometry;
-  } catch {
+  } catch (error) {
+    routingBreaker.recordFailure(classifyFetchError(error));
     return fallback;
   }
 }
@@ -357,12 +370,15 @@ function osrmMatchBase(): string {
 }
 
 async function osrmJson<T>(url: string): Promise<T | "error"> {
+  if (!routingBreaker.tryAcquire()) return "error";
   try {
     const resp = await fetch(url, { signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS), headers: OSRM_HEADERS });
+    recordHttpOutcome(routingBreaker, resp.status);
     // OSRM answers 400 with a JSON code (NoMatch, NoRoute...) for definite failures.
     if (resp.status === 429 || resp.status >= 500) return "error";
     return (await resp.json()) as T;
-  } catch {
+  } catch (error) {
+    routingBreaker.recordFailure(classifyFetchError(error));
     return "error";
   }
 }
@@ -680,8 +696,9 @@ export async function resolveCoords(
     return { name: title.name || "Unknown", address: cached[0].address, data: cached[0].data };
   }
 
+  if (budget && budget.live <= 0) return { name: "Unknown", address: "", data: {} };
+  if (!geocodeBreaker.tryAcquire()) return { name: "Unknown", address: "", data: {} };
   if (budget) {
-    if (budget.live <= 0) return { name: "Unknown", address: "", data: {} };
     budget.live -= 1;
     await awaitNominatimSlot(budget);
   }
@@ -692,6 +709,7 @@ export async function resolveCoords(
       headers: { "User-Agent": NOMINATIM_UA },
       signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
     });
+    recordHttpOutcome(geocodeBreaker, resp.status);
     if (!resp.ok) return { name: "Unknown", address: "", data: {} };
     const data = (await resp.json()) as {
       name?: string;
@@ -709,7 +727,8 @@ export async function resolveCoords(
         set: { name, address, data: payload },
       });
     return { name, address, data: payload };
-  } catch {
+  } catch (error) {
+    geocodeBreaker.recordFailure(classifyFetchError(error));
     return { name: "Unknown", address: "", data: {} };
   }
 }
@@ -788,8 +807,9 @@ export async function resolveSettlement(
 
   if (!allowLive) return { settlement: null, fetched: false };
   // Reserve before the fetch so parallel callers cannot overspend the budget.
+  if (opts?.budget && opts.budget.live <= 0) return { settlement: null, fetched: false };
+  if (!geocodeBreaker.tryAcquire()) return { settlement: null, fetched: false };
   if (opts?.budget) {
-    if (opts.budget.live <= 0) return { settlement: null, fetched: false };
     opts.budget.live -= 1;
     await awaitNominatimSlot(opts.budget);
   }
@@ -801,6 +821,7 @@ export async function resolveSettlement(
       headers: { "User-Agent": NOMINATIM_UA },
       signal: AbortSignal.timeout(EXTERNAL_FETCH_TIMEOUT_MS),
     });
+    recordHttpOutcome(geocodeBreaker, resp.status);
     if (!resp.ok) return { settlement: null, fetched: true };
     const data = (await resp.json()) as {
       display_name?: string;
@@ -840,7 +861,8 @@ export async function resolveSettlement(
       data: { address: data.address ?? {}, source: "nominatim_settlement" },
     });
     return { settlement, fetched: true };
-  } catch {
+  } catch (error) {
+    geocodeBreaker.recordFailure(classifyFetchError(error));
     return { settlement: null, fetched: true };
   }
 }
