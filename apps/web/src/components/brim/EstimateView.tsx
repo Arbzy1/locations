@@ -79,6 +79,7 @@ import type {
   VehicleKind,
   ViaDraft,
 } from "../../lib/brim/estimate/types";
+import { InlineNote } from "../ui/states";
 
 const RouteMap = lazy(() => import("./RouteMap"));
 const VehicleSheet = lazy(() =>
@@ -1425,16 +1426,21 @@ export function EstimateView() {
 
       {estimate.warnings.map((w) => {
         const sev = w.severity ?? "warning";
-        const cls =
-          sev === "blocking"
-            ? "mt-2 rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-sm text-destructive"
-            : sev === "info"
-              ? "mt-2 text-sm text-text-muted"
-              : "mt-2 text-sm text-train";
-        return (
-          <p key={`${w.code ?? ""}:${w.message}`} className={cls}>
+        const key = `${w.code ?? ""}:${w.message}`;
+        return sev === "info" ? (
+          <p key={key} className="mt-2 text-sm text-text-muted">
             {w.message}
           </p>
+        ) : (
+          <InlineNote
+            key={key}
+            tone={sev === "blocking" ? "error" : "warning"}
+            boxed={sev === "blocking"}
+            live={false}
+            className="mt-2"
+          >
+            {w.message}
+          </InlineNote>
         );
       })}
 
@@ -1456,7 +1462,7 @@ export function EstimateView() {
             <p
               className={
                 estimate.price.source === "hardcoded-fallback"
-                  ? "mt-2 text-sm text-train"
+                  ? "mt-2 text-sm text-warning"
                   : "mt-2 text-sm text-text-muted"
               }
             >
@@ -1566,9 +1572,9 @@ export function EstimateView() {
                   <span>
                     {charge.name}
                     {charge.kind === "restriction" ? (
-                      <span className="block text-train">
+                      <InlineNote live={false}>
                         {charge.note ?? "Your vehicle cannot enter this zone."}
-                      </span>
+                      </InlineNote>
                     ) : null}
                   </span>
                   {charge.kind === "restriction" ? (
@@ -1676,13 +1682,12 @@ export function EstimateView() {
   );
 
   const errorLine = error ? (
-    <p
+    <InlineNote
       id={errorSource === "maps" ? "maps-error" : "trip-error"}
-      className={wide ? "mb-2 text-train" : "px-3 pt-2 text-train"}
-      role="alert"
+      className={wide ? "mb-2" : "px-3 pt-2"}
     >
       {error}
-    </p>
+    </InlineNote>
   ) : null;
 
   return (

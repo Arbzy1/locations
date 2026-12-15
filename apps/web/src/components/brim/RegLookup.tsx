@@ -4,6 +4,7 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { api } from "../../lib/brim/api";
 import type { CatalogueVehicle } from "./VehicleCatalogue";
+import { InlineNote } from "../ui/states";
 
 export type VesSummary = {
   make: string;
@@ -93,7 +94,7 @@ export function RegLookup({
         </Button>
       </div>
       <p className="text-xs text-text-muted">Optional. Make and model still work if you would rather not use a reg.</p>
-      {error ? <p className="text-sm text-train">{error}</p> : null}
+      {error ? <InlineNote>{error}</InlineNote> : null}
       {outcome === "single" && candidates[0] ? (
         <div className="rounded-lg border border-border p-3">
           <p className="text-sm">We think this is your car</p>

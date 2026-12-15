@@ -5,6 +5,7 @@ import { Button } from '../ui/button';
 import { startDemoSession } from '../../lib/demo';
 import { usePublicConfig } from '../../hooks/useApi';
 import AuthShell from '../auth/AuthShell';
+import { InlineNote } from '../ui/states';
 
 const HIGHLIGHTS = [
   {
@@ -79,9 +80,9 @@ export default function LandingPage() {
         </Button>
       </div>
       {error ? (
-        <p className="mt-3 rounded-lg border border-train/30 bg-train/10 px-3 py-2 text-sm text-train">
+        <InlineNote boxed className="mt-3">
           {error}
-        </p>
+        </InlineNote>
       ) : null}
 
       <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">

@@ -34,6 +34,7 @@ import { useSession } from "../../lib/auth";
 import { useUnits } from "../../lib/units";
 import { RegLookup, type VesSummary } from "./RegLookup";
 import { VehicleCatalogue, type CatalogueVehicle } from "./VehicleCatalogue";
+import { InlineNote } from "../ui/states";
 
 function errorMessage(err: unknown): string {
   return err instanceof Error && err.message ? err.message : "Something went wrong. Try again.";
@@ -1334,7 +1335,7 @@ export function GarageView() {
                         </AccordionTrigger>
                         <AccordionContent>
                           {compliance[0]?.caveat ? (
-                            <p className="mb-3 text-xs text-train">{compliance[0].caveat}</p>
+                            <InlineNote tone="warning" className="mb-3 text-xs">{compliance[0].caveat}</InlineNote>
                           ) : null}
                           <ul className="grid gap-2 text-sm">
                             {compliance.map((z) => (
@@ -1359,7 +1360,7 @@ export function GarageView() {
                                     Penalty / restricted
                                   </Badge>
                                 ) : z.verdict === "charged" ? (
-                                  <Badge className="border-train/40 bg-train/10 text-train">
+                                  <Badge className="border-warning/40 bg-warning/10 text-warning">
                                     {z.chargePence !== undefined
                                       ? `£${(z.chargePence / 100).toFixed(2)}/day`
                                       : "Daily charge"}
@@ -1512,9 +1513,9 @@ export function GarageView() {
                         {bev || (phev && fillUnit === "kwh") ? "Store charge" : "Store fill-up"}
                       </Button>
                       {fillError ? (
-                        <p id="fill-error" className="mt-2 text-sm text-train" role="alert">
+                        <InlineNote id="fill-error" className="mt-2">
                           {fillError.message}
-                        </p>
+                        </InlineNote>
                       ) : null}
                     </fieldset>
                   </Form>

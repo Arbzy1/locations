@@ -14,6 +14,7 @@ import { formatMilesOrKm } from '../../utils/format';
 import { localTodayIso } from '../../lib/explorer/year-review';
 import { MODE_COLORS, MODE_LABELS, type DaySummary, type MapFocusTarget } from '../../types';
 import { cn } from '../../lib/utils';
+import { InlineNote } from '../ui/states';
 
 type Period = 'day' | 'month' | 'year' | 'range';
 
@@ -251,7 +252,7 @@ export default function RoutesView() {
       </div>
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
-        {isError && <p className="text-sm text-train">Could not load routes for this period.</p>}
+        {isError && <InlineNote>Could not load routes for this period.</InlineNote>}
         {data && (
           <>
             <div className="grid grid-cols-3 gap-3 text-center">

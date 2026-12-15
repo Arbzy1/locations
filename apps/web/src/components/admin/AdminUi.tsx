@@ -12,14 +12,14 @@ const TONE_TEXT: Record<AdminTone, string> = {
   neutral: "text-text",
   ok: "text-accent",
   warn: "text-admin",
-  danger: "text-train",
+  danger: "text-destructive",
 };
 
 const TONE_BADGE: Record<AdminTone, string> = {
   neutral: "",
   ok: "border-accent/40 bg-accent/10 text-accent",
   warn: "border-admin/40 bg-admin/10 text-admin",
-  danger: "border-train/40 bg-train/10 text-train",
+  danger: "border-destructive/40 bg-destructive/10 text-destructive",
 };
 
 export function AdminStat({

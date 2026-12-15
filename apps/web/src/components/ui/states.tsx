@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AlertTriangle, Inbox } from 'lucide-react';
+import { AlertTriangle, CircleAlert, Inbox } from 'lucide-react';
 import { Button } from './button';
 import { cn } from '../../lib/utils';
 
@@ -24,6 +24,46 @@ export function EmptyState({
       {body && <p className="max-w-sm text-sm text-text-muted">{body}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
+  );
+}
+
+/**
+ * One line about a problem, next to what caused it. The icon means colour is never the
+ * only cue. Errors are announced as they appear; pass `live={false}` for ones that are
+ * simply part of a list, such as past failed imports.
+ */
+export function InlineNote({
+  tone = 'error',
+  live = tone === 'error',
+  boxed = false,
+  id,
+  className,
+  children,
+}: {
+  tone?: 'error' | 'warning';
+  live?: boolean;
+  /** A tinted box, for a problem with the whole form. */
+  boxed?: boolean;
+  id?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const Icon = tone === 'error' ? CircleAlert : AlertTriangle;
+  return (
+    <span
+      id={id}
+      role={live ? 'alert' : undefined}
+      className={cn(
+        'flex items-start gap-1.5 text-sm',
+        tone === 'error' ? 'text-destructive' : 'text-warning',
+        boxed && 'rounded-lg border px-3 py-2',
+        boxed && (tone === 'error' ? 'border-destructive/40 bg-destructive/10' : 'border-warning/40 bg-warning/10'),
+        className,
+      )}
+    >
+      <Icon size={14} aria-hidden className="mt-0.5 shrink-0" />
+      <span className="min-w-0 break-words">{children}</span>
+    </span>
   );
 }
 

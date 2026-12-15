@@ -64,7 +64,7 @@ export default function SettingsOverview({ name, email, emailVerified, onSelect 
       </div>
 
       {latest?.status === "error" && (
-        <Card className="border-train/50">
+        <Card className="border-destructive/50">
           <p className="text-sm font-medium text-text">Your last import did not finish</p>
           {latest.error && <p className="mt-1 text-sm text-text-muted">{latest.error}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
