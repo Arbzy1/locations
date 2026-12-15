@@ -317,7 +317,7 @@ export default function InsightsView() {
                   if (places.length === 0) return null;
                   return (
                     <div key={m.month} className="rounded-md border border-border/60 bg-surface/40 p-2">
-                      <div className="mb-1 text-[11px] font-semibold text-text-muted">{m.month}</div>
+                      <div className="mb-1 text-xs font-semibold text-text-muted">{m.month}</div>
                       <ul className="space-y-0.5 text-xs">
                         {places.map((place) => {
                           const [name, count] = place;
@@ -477,7 +477,7 @@ export default function InsightsView() {
             <p className="text-sm text-text">
               Home:{' '}
               {homeWork.home ? (
-                <Link className="text-accent" to={placePath(homeWork.home.cluster)} title="Open home guess">
+                <Link className="inline-flex min-h-11 items-center text-accent hover:underline" to={placePath(homeWork.home.cluster)} title="Open home guess">
                   {homeWork.home.label || homeWork.home.cluster}
                 </Link>
               ) : (
@@ -507,7 +507,7 @@ export default function InsightsView() {
                 ? ` · ${flightSummary.guessed} guessed from distance or speed (${formatMilesOrKm(flightSummary.guessedMiles, unit)})`
                 : ''}
             </p>
-            <p className="mt-1 text-[11px] text-text-muted">
+            <p className="mt-1 text-xs text-text-muted">
               Guessed legs are a heuristic (about 400 km or 250 km/h). Timeline flying mode is not overwritten.
             </p>
           </div>
@@ -540,7 +540,7 @@ export default function InsightsView() {
         {visibleLowMovement.length > 0 && (
           <div className="rounded-lg border border-border bg-bg p-4">
             <h3 className="mb-2 text-sm font-semibold text-text-muted">Low-movement days</h3>
-            <p className="mb-3 text-[11px] text-text-muted">
+            <p className="mb-3 text-xs text-text-muted">
               Little range and few places. A guess only, not a diagnosis.
             </p>
             <ul className="space-y-1 text-sm">

@@ -92,7 +92,7 @@ export default function HotspotDays({ point, label, onBack }: Props) {
           >
             <div className="min-w-0 flex-1">
               <div className="text-sm text-text">{format(parseISO(d.date), 'EEE d MMM yyyy')}</div>
-              <div className="text-[11px] text-text-muted">
+              <div className="text-xs text-text-muted">
                 {formatDuration(d.minutes)}
                 {d.visits > 1 ? ` · ${d.visits} stays` : ''} · {formatTime(d.first, timezone)} to{' '}
                 {formatTime(d.last, timezone)}

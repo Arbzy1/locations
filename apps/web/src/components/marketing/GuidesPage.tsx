@@ -42,7 +42,7 @@ export default function GuidesPage() {
         <ul className="max-w-2xl space-y-4">
           {GUIDES.map((g) => (
             <li key={g.slug}>
-              <Link to={`/guides/${g.slug}`} className="font-display text-base font-semibold text-text hover:text-accent">
+              <Link to={`/guides/${g.slug}`} className="inline-flex min-h-11 items-center font-display text-base font-semibold text-text hover:text-accent">
                 {g.title}
               </Link>
               <p>{g.description}</p>

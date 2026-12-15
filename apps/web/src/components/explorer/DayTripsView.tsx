@@ -271,7 +271,7 @@ export default function DayTripsView({ onSelectDate }: Props) {
           </span>
         </div>
 
-        <EjectField label="Search places" htmlFor="day-trips-search" className="min-w-0 flex-1">
+        <EjectField label="Search places" htmlFor="day-trips-search" className="min-w-40 flex-1">
           <input
             id="day-trips-search"
             type="text"
@@ -285,7 +285,7 @@ export default function DayTripsView({ onSelectDate }: Props) {
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-1">
-        <span className="mr-1 text-[11px] text-text-muted">Sort:</span>
+        <span className="mr-1 text-xs text-text-muted">Sort:</span>
         <SortBtn field="date" label="Date" sortField={sortField} sortDir={sortDir} onToggle={toggleSort} />
         <SortBtn field="distance" label="Distance" sortField={sortField} sortDir={sortDir} onToggle={toggleSort} />
         <SortBtn field="range" label="Range" sortField={sortField} sortDir={sortDir} onToggle={toggleSort} />
@@ -399,7 +399,7 @@ export default function DayTripsView({ onSelectDate }: Props) {
                           {t.modes.map((mode) => (
                             <span
                               key={mode}
-                              className="rounded-full border px-2 py-0.5 text-[11px]"
+                              className="rounded-full border px-2 py-0.5 text-xs"
                               style={{
                                 color: MODE_COLORS[mode] || 'var(--text-muted)',
                                 borderColor: MODE_COLORS[mode] || 'var(--border)',
@@ -490,7 +490,7 @@ function TripCard({ trip, modeFilter, onSelect }: {
             return (
               <span
                 key={mode}
-                className="text-[11px] px-1.5 py-0.5 rounded-full font-medium"
+                className="text-xs px-1.5 py-0.5 rounded-full font-medium"
                 style={{
                   backgroundColor: isHighlighted ? `color-mix(in srgb, ${color} 13%, transparent)` : `color-mix(in srgb, ${color} 8%, transparent)`,
                   color,

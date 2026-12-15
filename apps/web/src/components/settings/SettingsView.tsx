@@ -186,7 +186,7 @@ export default function SettingsView() {
       <div className="flex min-h-0 flex-1">
         {isDesktop && (
           <aside className="flex w-52 shrink-0 flex-col overflow-y-auto border-r border-border p-3">
-            <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+            <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
               Workspace
             </p>
             <SettingsNav section={section} onSelect={setSection} orientation="rail" isDemo={isDemo} />

@@ -31,7 +31,7 @@ export default function SectionTabs({ className }: { className?: string }) {
             title={t.title}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-sm transition-colors duration-ui-hover ease-ui',
+              'flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-sm transition-colors duration-ui-hover ease-ui',
               active ? 'bg-accent/15 font-medium text-text' : 'text-text-muted hover:bg-bg hover:text-text',
             )}
           >

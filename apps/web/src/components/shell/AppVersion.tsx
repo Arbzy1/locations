@@ -7,7 +7,7 @@ export function AppVersionLink({ className }: { className?: string }) {
   return (
     <Link
       to="/changelog"
-      className={cn("font-mono text-xs tabular-nums text-accent hover:underline", className)}
+      className={cn("inline-flex min-h-11 min-w-11 items-center justify-center font-mono text-xs tabular-nums text-accent hover:underline", className)}
       title={`What's new in ${APP_VERSION_LABEL}`}
     >
       {APP_VERSION_LABEL}
@@ -29,7 +29,7 @@ export function AppVersion({
       size={compact ? "icon" : "sm"}
       className={cn(
         "font-mono tabular-nums text-text-muted",
-        compact ? "h-11 w-11 px-0 text-[11px]" : "h-11 justify-start px-3 text-[11px]",
+        compact ? "h-11 w-11 px-0 text-xs" : "h-11 justify-start px-3 text-xs",
         className,
       )}
       title={`What's new in ${APP_VERSION_LABEL}`}

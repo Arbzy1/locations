@@ -201,6 +201,11 @@ Interactive controls must be usable with a finger.
 - Aim for at least **44×44px** (`h-11 w-11` or equivalent padding) for icon buttons, toggles, and primary taps.
 - Sort chips, filter toggles, and nav items on mobile need comfortable tap area, not `p-1` / `py-0.5` alone.
 - Motion scale must not shrink the hit target below 44px.
+- Links inside a sentence are exempt. A link on its own line is a tap target: give it `min-h-11` and `inline-flex items-center`.
+
+**Text size**
+
+- `text-xs` (12px) is the minimum. `npm run lint:web` rejects `text-[11px]` and smaller. Labels drawn on the map itself are exempt.
 
 **No hover-only essential UI**
 

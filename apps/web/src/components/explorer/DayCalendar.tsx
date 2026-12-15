@@ -181,7 +181,7 @@ export default function DayCalendar({ days, selectedDate, onSelectDate }: Props)
         </div>
       )}
 
-      <div className="mb-1 grid grid-cols-7 gap-0.5 text-center text-[11px] text-text-muted">
+      <div className="mb-1 grid grid-cols-7 gap-0.5 text-center text-xs text-text-muted">
         {WEEKDAYS.map((d) => (
           <div key={d} className="py-0.5">
             {d}
@@ -265,7 +265,7 @@ export default function DayCalendar({ days, selectedDate, onSelectDate }: Props)
         </div>
       )}
 
-      <div className="mt-2 space-y-1.5 text-[11px] text-text-muted">
+      <div className="mt-2 space-y-1.5 text-xs text-text-muted">
         <div className="flex items-center gap-2">
           <span>Distance</span>
           <div className="flex h-2 flex-1 overflow-hidden rounded-full">

@@ -1752,7 +1752,7 @@ export function EstimateView() {
                 title="Set where the trip starts"
                 type="button"
                 variant="outline"
-                className="min-w-0 flex-col items-stretch py-1"
+                className="h-auto min-w-0 flex-col items-stretch gap-0 py-1"
                 onClick={() => {
                   setFocusStop("origin");
                   setComposerOpen(true);
@@ -1766,7 +1766,7 @@ export function EstimateView() {
                 title="Set where the trip ends"
                 type="button"
                 variant="outline"
-                className="min-w-0 flex-col items-stretch py-1"
+                className="h-auto min-w-0 flex-col items-stretch gap-0 py-1"
                 onClick={() => {
                   setFocusStop("destination");
                   setComposerOpen(true);
@@ -1780,7 +1780,7 @@ export function EstimateView() {
                 title="Choose the car for this trip"
                 type="button"
                 variant="outline"
-                className="min-w-0 flex-col items-stretch py-1"
+                className="h-auto min-w-0 flex-col items-stretch gap-0 py-1"
                 onClick={() => setCarOpen(true)}
               >
                 <span className="text-xs text-text-muted">Car</span>

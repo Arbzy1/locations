@@ -136,7 +136,7 @@ export function AdminFlagsPage() {
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <AdminStatus tone={source.tone}>{source.label}</AdminStatus>
                       {meta?.updatedAt && (
-                        <span className="font-mono text-[11px] text-text-muted">
+                        <span className="font-mono text-xs text-text-muted">
                           {meta.updatedBy ?? "unknown"} · {new Date(meta.updatedAt).toLocaleString()}
                         </span>
                       )}
