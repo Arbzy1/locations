@@ -26,6 +26,20 @@ export default defineConfig({
   test: {
     environment: "node",
     exclude: ["**/node_modules/**", "**/legacy/**", "**/dist/**"],
+    coverage: {
+      provider: "v8",
+      include: [
+        "apps/api/src/**/*.ts",
+        "packages/db/src/**/*.ts",
+        "packages/brim/src/**/*.ts",
+        "apps/web/src/lib/**/*.{ts,tsx}",
+      ],
+      exclude: ["**/*.d.ts"],
+      reportsDirectory: "reports/coverage",
+      reporter: ["json-summary", "html"],
+      // The floor: what the tests covered on 15 December 2026, rounded down. Only raise it.
+      thresholds: { lines: 69.9, statements: 66.9, functions: 65.9, branches: 58 },
+    },
     projects: [
       {
         resolve: { alias },

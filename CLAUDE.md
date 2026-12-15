@@ -443,7 +443,7 @@ Public scripts live on the **root** `package.json`. Name every new script `domai
 | `setup:project` | Interactive first-time setup |
 | `typecheck:all` / `lint:web` | Quality gates |
 | `rules:sync` / `rules:check` | Regenerate or verify tool-specific rule files from `AGENTS.md` |
-| `test:placement` / `test:unit` / `test:dom` / `test:integration` / `test:admin` / `test:rls` / `test:security` / `test:watch` / `test:e2e` / `test:all` / `test:report` | Placement lint, Vitest (including jsdom component tests and operator admin matrix), security catalog, Playwright, markdown report |
+| `test:placement` / `test:unit` / `test:dom` / `test:integration` / `test:admin` / `test:rls` / `test:security` / `test:watch` / `test:e2e` / `test:all` / `test:coverage` / `test:report` | Placement lint, Vitest (including jsdom component tests and operator admin matrix), security catalog, Playwright, coverage floor, markdown report |
 | `check:file-size` | Fail if a tracked file is over 1 MB and not on the allow-list in `scripts/check-file-size.mjs` |
 | `loc` / `loc:report` | Lines-of-code summary / write `reports/loc.md` |
 | `deps:audit` | `npm audit` (high/critical) |
