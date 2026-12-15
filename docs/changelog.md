@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+December features: photos from your device shown on the day they were taken (read in the browser, never uploaded), two-step sign-in with backup codes, a map of the countries, cities and UK councils you have visited, a printable HMRC mileage claim, a free Timeline viewer at `/view`, and guides at `/guides`. The pricing page no longer says imports need a plan: the free tier always included one.
+
 Production readiness and feature completion across Explorer, Catalog, Journey cost, billing, privacy, and operations: sequence grants (`0024_sequence_grants`) and tracked migrations for `locations_app`; complete 20-table GDPR exports and scheduled 24-hour export R2 cleanup; Stripe read-only grace enforcement and retry-safe webhook idempotency; Nominatim fallback geocoding, batched Fuel Finder sync, PHEV/EV consumption and CO2 fixes, 23 updated UK clean-air zones and tolls with map overlays, round-trip and alternative route breakdowns, manual garage vehicles, EV tariff editing, live compliance checks, HMRC motorcycle and passenger rates, and saved favourite places; full Named Trips and Life Chapters editing, cursor-paginated Places with unhide, richer Commute, Weekend, Replay, On This Day, Pricing, Landing, Status, and Demo Tour views; consistent miles/km and IANA timezone support; installable PWA icons and static-asset service worker; and ESLint, RLS, and CI hardening.
 
 Stays of a day or longer are shown in days, then hours, then minutes. A place is called a building only when that building is within 40 m; otherwise Insights names the place itself (your name, Google's, or the street) instead of a 55 km grid square. Predicted lines in Day View follow the recorded GPS on roads, and a train uses its rail line.
