@@ -14,7 +14,7 @@ import {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 
-const BINDING_KEYS = new Set(["ASSETS", "UPLOADS", "IMPORT_QUEUE", "LIVE"]);
+const BINDING_KEYS = new Set(["ASSETS", "UPLOADS", "IMPORT_QUEUE", "LIVE", "LIMITS"]);
 
 function envTypeKeys() {
   const src = readFileSync(resolve(root, "apps/api/src/env.ts"), "utf8");

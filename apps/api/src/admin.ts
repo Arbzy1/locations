@@ -30,7 +30,8 @@ import {
   verifyOpsUser,
   wipeOpsUser,
 } from "./admin-ops";
-import { clientIp, rateLimit } from "./rate-limit";
+import { clientIp } from "./rate-limit";
+import { sharedRateLimit } from "./limits/shared";
 
 type Variables = {
   user: { id: string; email: string; name: string; role: string } | null;
@@ -66,8 +67,9 @@ function requireAdmin(c: {
   return { user };
 }
 
-function rejectMutLimit(
+async function rejectMutLimit(
   c: {
+    env: Env;
     get: (key: "user") => Variables["user"];
     req: { raw: { headers: Headers } };
     header: (name: string, value: string) => void;
@@ -76,7 +78,7 @@ function rejectMutLimit(
 ) {
   const user = staffUser(c);
   const ip = clientIp(c.req.raw.headers);
-  const limited = rateLimit({
+  const limited = await sharedRateLimit(c.env, {
     key: `admin-mut:${user?.id ?? ip}`,
     limit: 20,
     windowMs: 60_000,
@@ -119,7 +121,7 @@ export function registerAdminRoutes(app: AdminApp) {
   app.patch("/api/admin/flags", async (c) => {
     const gate = requireAdmin(c);
     if ("error" in gate) return gate.error;
-    const limited = rejectMutLimit(c);
+    const limited = await rejectMutLimit(c);
     if (limited) return limited;
     const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
     if (!body || typeof body !== "object") return c.json({ error: "No flags to update" }, 400);
@@ -139,7 +141,7 @@ export function registerAdminRoutes(app: AdminApp) {
   app.post("/api/admin/flags/reset", async (c) => {
     const gate = requireAdmin(c);
     if ("error" in gate) return gate.error;
-    const limited = rejectMutLimit(c);
+    const limited = await rejectMutLimit(c);
     if (limited) return limited;
     const body = (await c.req.json().catch(() => null)) as { key?: string } | null;
     const result = await resetOpsFlag(c.env, gate.user, body?.key ?? "");
@@ -165,7 +167,7 @@ export function registerAdminRoutes(app: AdminApp) {
   app.post("/api/admin/users", async (c) => {
     const gate = requireAdmin(c);
     if ("error" in gate) return gate.error;
-    const limited = rejectMutLimit(c);
+    const limited = await rejectMutLimit(c);
     if (limited) return limited;
     const body = (await c.req.json().catch(() => null)) as { email?: string; name?: string; role?: string } | null;
     const result = await inviteOpsUser(c.env, gate.user, body ?? {});
@@ -185,7 +187,7 @@ export function registerAdminRoutes(app: AdminApp) {
   app.post("/api/admin/users/:id/role", async (c) => {
     const gate = requireAdmin(c);
     if ("error" in gate) return gate.error;
-    const limited = rejectMutLimit(c);
+    const limited = await rejectMutLimit(c);
     if (limited) return limited;
     const body = (await c.req.json().catch(() => null)) as { role?: string } | null;
     const result = await setOpsUserRole(c.env, gate.user, c.req.param("id"), body?.role ?? "");
@@ -197,7 +199,7 @@ export function registerAdminRoutes(app: AdminApp) {
   app.post("/api/admin/users/:id/revoke-sessions", async (c) => {
     const gate = requireAdmin(c);
     if ("error" in gate) return gate.error;
-    const limited = rejectMutLimit(c);
+    const limited = await rejectMutLimit(c);
     if (limited) return limited;
     const result = await revokeOpsUserSessions(c.env, gate.user, c.req.param("id"));
     if ("error" in result) return c.json({ error: result.error }, result.status);
@@ -208,7 +210,7 @@ export function registerAdminRoutes(app: AdminApp) {
   app.post("/api/admin/users/:id/verify", async (c) => {
     const gate = requireAdmin(c);
     if ("error" in gate) return gate.error;
-    const limited = rejectMutLimit(c);
+    const limited = await rejectMutLimit(c);
     if (limited) return limited;
     const body = (await c.req.json().catch(() => null)) as { emailVerified?: boolean } | null;
     const result = await verifyOpsUser(
@@ -225,7 +227,7 @@ export function registerAdminRoutes(app: AdminApp) {
   app.post("/api/admin/users/:id/send-reset", async (c) => {
     const gate = requireAdmin(c);
     if ("error" in gate) return gate.error;
-    const limited = rejectMutLimit(c);
+    const limited = await rejectMutLimit(c);
     if (limited) return limited;
     const result = await sendOpsPasswordReset(c.env, gate.user, c.req.param("id"));
     if ("error" in result) return c.json({ error: result.error }, result.status);
@@ -236,7 +238,7 @@ export function registerAdminRoutes(app: AdminApp) {
   app.post("/api/admin/users/:id/wipe", async (c) => {
     const gate = requireAdmin(c);
     if ("error" in gate) return gate.error;
-    const limited = rejectMutLimit(c);
+    const limited = await rejectMutLimit(c);
     if (limited) return limited;
     const body = (await c.req.json().catch(() => null)) as { email?: string } | null;
     const result = await wipeOpsUser(c.env, gate.user, c.req.param("id"), body?.email ?? "");
@@ -260,7 +262,7 @@ export function registerAdminRoutes(app: AdminApp) {
   app.post("/api/admin/imports/:userId/jobs/:jobId/fail", async (c) => {
     const gate = requireAdmin(c);
     if ("error" in gate) return gate.error;
-    const limited = rejectMutLimit(c);
+    const limited = await rejectMutLimit(c);
     if (limited) return limited;
     const body = (await c.req.json().catch(() => null)) as { confirm?: string } | null;
     const result = await failOpsImportJob(
@@ -284,7 +286,7 @@ export function registerAdminRoutes(app: AdminApp) {
   app.post("/api/admin/exports/:userId/jobs/:jobId/fail", async (c) => {
     const gate = requireAdmin(c);
     if ("error" in gate) return gate.error;
-    const limited = rejectMutLimit(c);
+    const limited = await rejectMutLimit(c);
     if (limited) return limited;
     const body = (await c.req.json().catch(() => null)) as { confirm?: string } | null;
     const result = await failOpsExportJob(
@@ -308,7 +310,7 @@ export function registerAdminRoutes(app: AdminApp) {
   app.post("/api/admin/email/test", async (c) => {
     const gate = requireAdmin(c);
     if ("error" in gate) return gate.error;
-    const limited = rejectMutLimit(c);
+    const limited = await rejectMutLimit(c);
     if (limited) return limited;
     const body = (await c.req.json().catch(() => null)) as { kind?: string } | null;
     const result = await sendOpsEmailTest(c.env, gate.user, body?.kind ?? "");

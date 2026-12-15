@@ -1,7 +1,6 @@
 /**
- * Fixed-window rate limiter for Cloudflare Workers.
- * In-memory per isolate: good for wrangler dev and soft limits in production.
- * Pair with Cloudflare Rate Limiting / WAF for hard edge enforcement.
+ * Fixed-window rate limiter, in memory for one Worker instance only. Routes use
+ * sharedRateLimit (limits/shared.ts), which adds a counter that every instance shares.
  */
 
 type Bucket = { count: number; resetAt: number };
@@ -56,4 +55,17 @@ export function clientIp(headers: Headers): string {
     headers.get("x-real-ip") ||
     "unknown"
   );
+}
+
+/**
+ * The address to count requests by. One IPv6 customer gets a whole /64 and could use a new
+ * address for every request, so those count together.
+ */
+export function networkOf(ip: string): string {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [head, tail] = ip.toLowerCase().split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const groups = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
 }

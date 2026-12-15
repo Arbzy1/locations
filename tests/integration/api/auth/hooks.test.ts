@@ -84,14 +84,17 @@ describe("Better Auth Worker hooks", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("rate-limits /api/auth/* per IP", async () => {
-    const headers = { "cf-connecting-ip": "198.51.100.10" };
-    for (let i = 0; i < 30; i++) {
-      const res = await requestApp(app, "/api/auth/sign-in/email", { method: "POST", headers });
-      expect(res.status).toBe(200);
+  it.each([
+    ["POST", "/api/auth/sign-in/email", 15, "198.51.100.10"],
+    ["GET", "/api/auth/get-session", 30, "198.51.100.11"],
+  ])("rate-limits %s %s to %i a minute per IP", async (method, path, limit, ip) => {
+    const headers = { "cf-connecting-ip": ip };
+    for (let i = 0; i < limit; i++) {
+      expect((await requestApp(app, path, { method, headers })).status).toBe(200);
     }
-    const blocked = await requestApp(app, "/api/auth/sign-in/email", { method: "POST", headers });
+    const blocked = await requestApp(app, path, { method, headers });
     expect(blocked.status).toBe(429);
-    expect(handler).toHaveBeenCalledTimes(30);
+    expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(handler).toHaveBeenCalledTimes(limit);
   });
 });

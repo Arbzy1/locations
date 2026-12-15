@@ -12,4 +12,4 @@
 - [ ] New `/api/*` route has session (unless health/webhook/auth)
 - [ ] Webhook uses Stripe signature, not session cookies
 - [ ] Account delete / wipe runs inside `withTenant`
-- [ ] Rate-limit new expensive routes in-process and note Cloudflare WAF
+- [ ] Limit new expensive or email-sending routes with `sharedRateLimit`
