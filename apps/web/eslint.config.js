@@ -1,5 +1,6 @@
 import js from '@eslint/js'
 import globals from 'globals'
+import jsxA11y from 'eslint-plugin-jsx-a11y'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
@@ -14,6 +15,7 @@ export default defineConfig([
       tseslint.configs.recommended,
       reactHooks.configs.flat.recommended,
       reactRefresh.configs.vite,
+      jsxA11y.flatConfigs.recommended,
     ],
     languageOptions: {
       ecmaVersion: 2020,
@@ -29,6 +31,16 @@ export default defineConfig([
       'react-hooks/set-state-in-effect': 'off',
       'react-hooks/preserve-manual-memoization': 'off',
       'react-refresh/only-export-components': ['error', { allowConstantExport: true }],
+      // Include Label + Radix Switch/SelectTrigger so real associations are checked at call sites.
+      'jsx-a11y/label-has-associated-control': [
+        'error',
+        {
+          labelComponents: ['Label'],
+          labelAttributes: ['htmlFor'],
+          controlComponents: ['Switch', 'SelectTrigger', 'Input', 'PasswordInput'],
+          depth: 3,
+        },
+      ],
     },
   },
   {
@@ -38,7 +50,16 @@ export default defineConfig([
       'src/lib/**/*.{ts,tsx}',
     ],
     rules: {
+      // shadcn/ui barrels and theme helpers export non-components alongside components.
       'react-refresh/only-export-components': 'off',
+    },
+  },
+  {
+    files: ['src/components/ui/label.tsx', 'src/components/ui/card.tsx'],
+    rules: {
+      // Primitive shells: association and heading text come from callers via props/children.
+      'jsx-a11y/label-has-associated-control': 'off',
+      'jsx-a11y/heading-has-content': 'off',
     },
   },
 ])

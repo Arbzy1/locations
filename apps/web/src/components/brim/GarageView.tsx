@@ -711,12 +711,12 @@ export function GarageView() {
                   />
                 </FormItem>
                 <FormItem>
-                  <Label>Vehicle class</Label>
+                  <Label htmlFor="man-class">Vehicle class</Label>
                   <Select
                     value={manualKind}
                     onValueChange={(v) => setManualKind(v as "car" | "van" | "motorcycle")}
                   >
-                    <SelectTrigger title="Vehicle class">
+                    <SelectTrigger id="man-class" title="Vehicle class">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -727,14 +727,14 @@ export function GarageView() {
                   </Select>
                 </FormItem>
                 <FormItem>
-                  <Label>Propulsion</Label>
+                  <Label htmlFor="man-propulsion">Propulsion</Label>
                   <Select
                     value={manualPropulsion}
                     onValueChange={(v) =>
                       setManualPropulsion(v as "petrol" | "diesel" | "hybrid" | "phev" | "bev")
                     }
                   >
-                    <SelectTrigger title="Fuel or propulsion">
+                    <SelectTrigger id="man-propulsion" title="Fuel or propulsion">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -747,12 +747,12 @@ export function GarageView() {
                   </Select>
                 </FormItem>
                 <FormItem>
-                  <Label>Euro standard</Label>
+                  <Label htmlFor="man-euro">Euro standard</Label>
                   <Select
                     value={manualEuro || "unknown"}
                     onValueChange={(v) => setManualEuro(v === "unknown" ? "" : v)}
                   >
-                    <SelectTrigger title="Euro emissions standard">
+                    <SelectTrigger id="man-euro" title="Euro emissions standard">
                       <SelectValue placeholder="Unknown" />
                     </SelectTrigger>
                     <SelectContent>
@@ -961,9 +961,9 @@ export function GarageView() {
                         </FormItem>
                       ) : null}
                       <FormItem>
-                        <Label>Vehicle class</Label>
+                        <Label htmlFor="edit-class">Vehicle class</Label>
                         <Select value={kind} onValueChange={setKind}>
-                          <SelectTrigger title="Vehicle class">
+                          <SelectTrigger id="edit-class" title="Vehicle class">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -1022,7 +1022,7 @@ export function GarageView() {
                                   />
                                 </FormItem>
                                 <FormItem>
-                                  <Label>Consumption unit</Label>
+                                  <Label htmlFor="edit-economy-unit">Consumption unit</Label>
                                   <Select
                                     value={manualEconomyUnit}
                                     onValueChange={(v) =>
@@ -1031,7 +1031,7 @@ export function GarageView() {
                                       )
                                     }
                                   >
-                                    <SelectTrigger title="Manual consumption unit">
+                                    <SelectTrigger id="edit-economy-unit" title="Manual consumption unit">
                                       <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -1219,12 +1219,12 @@ export function GarageView() {
                       <fieldset disabled={isDemo} className="grid gap-3 disabled:opacity-60">
                         <div className="grid gap-3 sm:grid-cols-2">
                           <FormItem>
-                            <Label>Tariff kind</Label>
+                            <Label htmlFor="tariff-kind">Tariff kind</Label>
                             <Select
                               value={tariffKind}
                               onValueChange={(v) => setTariffKind(v as "home" | "public")}
                             >
-                              <SelectTrigger title="Home or public charging tariff">
+                              <SelectTrigger id="tariff-kind" title="Home or public charging tariff">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -1403,12 +1403,12 @@ export function GarageView() {
                       </FormItem>
                       {phev ? (
                         <FormItem>
-                          <Label>Entry type</Label>
+                          <Label htmlFor="fill-entry-type">Entry type</Label>
                           <Select
                             value={fillUnit}
                             onValueChange={(v) => setFillUnit(v as "litres" | "kwh")}
                           >
-                            <SelectTrigger title="Choose fuel litres or battery kWh">
+                            <SelectTrigger id="fill-entry-type" title="Choose fuel litres or battery kWh">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -1486,9 +1486,9 @@ export function GarageView() {
                       </FormItem>
                       {!bev && (!phev || fillUnit === "litres") && homeStations.length > 0 ? (
                         <FormItem>
-                          <Label>Station (optional)</Label>
+                          <Label htmlFor="fill-station">Station (optional)</Label>
                           <Select value={fillStationId} onValueChange={setFillStationId}>
-                            <SelectTrigger title="Station (optional)">
+                            <SelectTrigger id="fill-station" title="Station (optional)">
                               <SelectValue placeholder="Skip" />
                             </SelectTrigger>
                             <SelectContent>

@@ -1943,12 +1943,12 @@ export function EstimateView() {
             </FormItem>
             {savedPhev ? (
               <FormItem>
-                <Label>Entry type</Label>
+                <Label htmlFor="est-entry-type">Entry type</Label>
                 <Select
                   value={fillUnit}
                   onValueChange={(v) => setFillUnit(v as "litres" | "kwh")}
                 >
-                  <SelectTrigger title="Choose fuel litres or battery kWh">
+                  <SelectTrigger id="est-entry-type" title="Choose fuel litres or battery kWh">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -2016,9 +2016,9 @@ export function EstimateView() {
             </FormItem>
             {!savedBev && (!savedPhev || fillUnit === "litres") && fillStations.length > 0 ? (
               <FormItem>
-                <Label>Station (optional)</Label>
+                <Label htmlFor="est-station">Station (optional)</Label>
                 <Select value={fillStationId} onValueChange={setFillStationId}>
-                  <SelectTrigger title="Station (optional)">
+                  <SelectTrigger id="est-station" title="Station (optional)">
                     <SelectValue placeholder="Skip" />
                   </SelectTrigger>
                   <SelectContent>

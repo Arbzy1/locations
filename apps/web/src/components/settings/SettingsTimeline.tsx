@@ -273,11 +273,11 @@ export default function SettingsTimeline({ onError }: Props) {
                   <EjectField label="New label" htmlFor={`rename-${source.id}`} className="min-w-0 flex-1">
                     <Input
                       id={`rename-${source.id}`}
-                      autoFocus
                       value={renameValue}
                       onChange={(e) => setRenameValue(e.target.value)}
                       title="New label for this Timeline source"
                     />
+
                   </EjectField>
                   <Button type="submit" title="Save the new source label">
                     Save
