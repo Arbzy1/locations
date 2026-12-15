@@ -18,6 +18,7 @@ if [ ! -f .certs/ca.crt ]; then
   chmod 644 .certs/server.key
 fi
 
+docker compose pull -q
 docker compose up -d --wait postgres
 docker compose up -d neon-proxy tls
 
@@ -40,7 +41,7 @@ if [ -z "$ready" ]; then
   exit 1
 fi
 
-(cd ../.. && DATABASE_URL="$OWNER_URL" npm run db:migrate -w @locations/db)
+(cd ../.. && DATABASE_URL="$OWNER_URL" npm run migrate -w @locations/db)
 
 # The Worker connects as the role that cannot bypass row-level security, as in production.
 docker compose exec -T postgres psql -q -U postgres -d main -v ON_ERROR_STOP=1 \
