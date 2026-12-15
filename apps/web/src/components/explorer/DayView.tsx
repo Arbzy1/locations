@@ -709,8 +709,9 @@ export default function DayView({ initialDate }: Props) {
     </div>
   );
 
+  // A flex column, so the map wrapper inside (flex-1) gets a height; as a block it collapsed to 0.
   const mapPane = (
-    <div className="relative min-h-0 flex-1">
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       {mapWithOverlay}
       <MobilePanelOpenButton
         label="Show day panel"
