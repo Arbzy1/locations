@@ -1,0 +1,42 @@
+{
+  "timelineObjects": [
+    {
+      "placeVisit": {
+        "location": {
+          "latitudeE7": 100000000,
+          "longitudeE7": 200000000,
+          "placeId": "fake-home",
+          "semanticType": "TYPE_HOME",
+          "name": "Example Home"
+        },
+        "duration": {
+          "startTimestamp": "2024-03-01T08:00:00.000Z",
+          "endTimestamp": "2024-03-01T09:00:00.000Z"
+        },
+        "addedByGoogleLater": {
+          "x": [
+            1
+          ]
+        }
+      }
+    },
+    {
+      "activitySegment": {
+        "startLocation": {
+          "latitudeE7": 100000000,
+          "longitudeE7": 200000000
+        },
+        "endLocation": {
+          "latitudeE7": 101000000,
+          "longitudeE7": 200000000
+        },
+        "duration": {
+          "startTimestampMs": "1709283600000",
+          "endTimestampMs": "1709285400000"
+        },
+        "distance": 11000,
+        "activityType": "IN_BUS"
+      }
+    }
+  ]
+}

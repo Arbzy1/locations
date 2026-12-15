@@ -43,14 +43,18 @@ export function haversineM(lat1: number, lon1: number, lat2: number, lon2: numbe
   return haversineKm(lat1, lon1, lat2, lon2) * 1000;
 }
 
+/** A point that can exist. Exports sometimes hold zeros and sentinel values far outside the globe. */
+export function isLatLon(lat: number, lon: number): boolean {
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+}
+
 export function parseGeo(geoStr: string | undefined | null): [number, number] | null {
   if (!geoStr || !geoStr.startsWith("geo:")) return null;
   const parts = geoStr.slice(4).split(",");
   if (parts.length !== 2) return null;
   const lat = Number(parts[0]);
   const lon = Number(parts[1]);
-  if (Number.isNaN(lat) || Number.isNaN(lon)) return null;
-  return [lat, lon];
+  return isLatLon(lat, lon) ? [lat, lon] : null;
 }
 
 export function mapTransportMode(raw: string): string {

@@ -1,0 +1,81 @@
+{
+  "locations": [
+    {
+      "latitudeE7": 100000000,
+      "longitudeE7": 200000000,
+      "accuracy": 10,
+      "timestamp": "2024-03-01T08:00:00.000Z",
+      "addedByGoogleLater": {
+        "x": [
+          1
+        ]
+      }
+    },
+    {
+      "latitudeE7": 100000000,
+      "longitudeE7": 200000000,
+      "accuracy": 10,
+      "timestamp": "2024-03-01T08:10:00.000Z",
+      "addedByGoogleLater": {
+        "x": [
+          1
+        ]
+      }
+    },
+    {
+      "latitudeE7": 100000000,
+      "longitudeE7": 200000000,
+      "accuracy": 10,
+      "timestamp": "2024-03-01T08:30:00.000Z",
+      "addedByGoogleLater": {
+        "x": [
+          1
+        ]
+      }
+    },
+    {
+      "latitudeE7": 100500000,
+      "longitudeE7": 200000000,
+      "accuracy": 10,
+      "timestamp": "2024-03-01T08:40:00.000Z",
+      "addedByGoogleLater": {
+        "x": [
+          1
+        ]
+      }
+    },
+    {
+      "latitudeE7": 101000000,
+      "longitudeE7": 200000000,
+      "accuracy": 10,
+      "timestamp": "2024-03-01T08:50:00.000Z",
+      "addedByGoogleLater": {
+        "x": [
+          1
+        ]
+      }
+    },
+    {
+      "latitudeE7": 101000000,
+      "longitudeE7": 200000000,
+      "accuracy": 10,
+      "timestamp": "2024-03-01T09:10:00.000Z",
+      "addedByGoogleLater": {
+        "x": [
+          1
+        ]
+      }
+    },
+    {
+      "latitudeE7": 101000000,
+      "longitudeE7": 200000000,
+      "accuracy": 10,
+      "timestamp": "2024-03-01T09:30:00.000Z",
+      "addedByGoogleLater": {
+        "x": [
+          1
+        ]
+      }
+    }
+  ]
+}
