@@ -36,7 +36,6 @@ export default function ColourMoodCatalog() {
               <motion.button
                 type="button"
                 title={title}
-                aria-label={title}
                 aria-pressed={selected}
                 onClick={() => setMood(item.id as MoodId)}
                 className={cn(

@@ -23,7 +23,7 @@ export default defineConfig({
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     {
       name: "phone",
-      testMatch: "45-demo-journey.spec.ts",
+      testMatch: ["45-demo-journey.spec.ts", "46-a11y.spec.ts"],
       use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
     },
   ],

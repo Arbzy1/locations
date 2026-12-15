@@ -432,13 +432,13 @@ export default function CommandPalette() {
           type="button"
           variant="outline"
           title="Search places, dates, and pages"
-          aria-label="Search places, dates, and pages"
+          aria-keyshortcuts="Control+K"
           className="h-11 min-w-0 flex-1 justify-start font-normal text-text-muted"
           onClick={() => setOpen(true)}
         >
           <Search size={14} />
           Search
-          <span className="ml-auto hidden font-mono text-[11px] sm:inline">Ctrl K</span>
+          <span aria-hidden className="ml-auto hidden font-mono text-[11px] sm:inline">Ctrl K</span>
         </Button>
       ) : (
         <Button

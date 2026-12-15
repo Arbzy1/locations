@@ -29,7 +29,7 @@ function StatusBadge({ state, label }: { state: ServiceState; label: string }) {
   if (state === 'operational') {
     return (
       <Badge
-        className="border-walk/40 bg-walk/10 text-walk"
+        className="border-walk/40 bg-walk/10 text-walk-strong"
         title={`${label}: Operational`}
       >
         Operational

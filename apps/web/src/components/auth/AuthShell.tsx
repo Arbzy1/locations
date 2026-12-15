@@ -30,7 +30,7 @@ export default function AuthShell({ title, subtitle, children }: Props) {
         <div className="absolute right-4 top-4 z-20 lg:right-6 lg:top-6">
           <ThemeToggle />
         </div>
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-16 lg:px-8 lg:py-10">
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-16 lg:px-8 lg:py-10">
           <motion.div
             {...panelMotion}
             className="rounded-2xl border border-border bg-surface/90 p-6 shadow-2xl backdrop-blur-md lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none"
@@ -43,7 +43,7 @@ export default function AuthShell({ title, subtitle, children }: Props) {
             <div className="mt-6">{children}</div>
             <LegalFooter />
           </motion.div>
-        </div>
+        </main>
       </div>
     </div>
   );

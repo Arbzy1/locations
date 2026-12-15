@@ -46,7 +46,7 @@ export default function ModeDetectionChip({ activity: a, editable }: { activity:
   return (
     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
       <Badge
-        className="gap-1 border-accent/30 bg-accent/10 text-accent"
+        className="gap-1 border-accent/30 bg-accent/10 text-accent-strong"
         title={detected ? why : 'Your GPS points mostly follow the railway, but not clearly enough to change it'}
       >
         {a.mode_by !== 'speed' && <TrainFront size={11} aria-hidden />}

@@ -57,7 +57,7 @@ function SortBtn({
       }
       onClick={() => onToggle(field)}
       className={`min-h-11 rounded px-3 py-2 text-xs transition-colors duration-ui-fast ease-ui ${
-        active ? 'bg-accent/20 text-accent' : 'text-text-muted hover:bg-bg/50 hover:text-text'
+        active ? 'bg-accent/20 text-accent-strong' : 'text-text-muted hover:bg-bg/50 hover:text-text'
       }`}
     >
       {label}
@@ -239,6 +239,7 @@ export default function DayTripsView({ onSelectDate }: Props) {
             value={yearFilter}
             onChange={(e) => patchQuery({ year: e.target.value })}
             title="Filter day trips by year"
+            aria-label="Year"
             className="h-11 min-w-32 rounded-lg border border-border bg-bg px-2 text-xs text-text"
           >
             <option value="all">All Years</option>
@@ -262,6 +263,7 @@ export default function DayTripsView({ onSelectDate }: Props) {
               });
             }}
             title={unit === 'km' ? 'Minimum trip range in kilometres' : 'Minimum trip range in miles'}
+            aria-label={unit === 'km' ? 'Minimum trip range in kilometres' : 'Minimum trip range in miles'}
             className="h-11 w-20 cursor-pointer accent-accent"
           />
           <span className="w-12 text-xs text-text-muted">
@@ -276,6 +278,7 @@ export default function DayTripsView({ onSelectDate }: Props) {
             value={clusterFilter}
             onChange={(e) => patchQuery({ q: e.target.value })}
             title="Filter trips by place name"
+            aria-label="Search places"
             className="h-11 w-full rounded-lg border border-border bg-bg px-2 text-xs text-text"
           />
         </EjectField>
@@ -325,7 +328,7 @@ export default function DayTripsView({ onSelectDate }: Props) {
             <Filter size={14} />
             Filters
             {activeFilters > 0 && (
-              <span className="rounded-full bg-accent/20 px-1.5 py-0.5 font-mono text-accent">
+              <span className="rounded-full bg-accent/20 px-1.5 py-0.5 font-mono text-accent-strong">
                 {activeFilters}
               </span>
             )}

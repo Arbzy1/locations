@@ -39,7 +39,8 @@ export default function JourneyCostView() {
         >
           <TabsList aria-label="Journey cost sections">
             {SECTIONS.map(({ id, label, title, icon: Icon }) => (
-              <TabsTrigger key={id} value={id} title={title} className="gap-1.5">
+              // The tabs change the page, so there is no panel for aria-controls to name.
+              <TabsTrigger key={id} value={id} title={title} aria-controls={undefined} className="gap-1.5">
                 <span className="inline-flex items-center gap-1.5">
                   <Icon size={14} aria-hidden />
                   {label}

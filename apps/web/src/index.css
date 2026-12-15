@@ -19,6 +19,10 @@
   --color-fly: var(--fly);
   --color-visit: var(--visit);
   --color-admin: var(--admin);
+  --color-accent-strong: var(--accent-strong);
+  --color-visit-strong: var(--visit-strong);
+  --color-walk-strong: var(--walk-strong);
+  --color-bus-strong: var(--bus-strong);
   --color-destructive: var(--destructive);
   --color-warning: var(--warning);
   --color-background: var(--bg);
@@ -122,6 +126,15 @@
   --surface-hover: #eaeef2;
   --scrollbar-thumb: #d0d7de;
   --scrollbar-thumb-hover: #afb8c1;
+}
+
+/* For words on a tint of the same colour, such as text-accent-strong on bg-accent/20: the
+   plain colour is too close to its own tint. Set on body so each mood's colours apply. */
+body {
+  --accent-strong: color-mix(in srgb, var(--accent) 65%, var(--text));
+  --visit-strong: color-mix(in srgb, var(--visit) 65%, var(--text));
+  --walk-strong: color-mix(in srgb, var(--walk) 65%, var(--text));
+  --bus-strong: color-mix(in srgb, var(--bus) 65%, var(--text));
 }
 
 :root {

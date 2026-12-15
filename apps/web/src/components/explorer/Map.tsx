@@ -1684,7 +1684,9 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
       </Dialog>
       {showLegend && (
         // Desktop already lists the day in the side panel, so the card only covered the route there.
-        <div className="pointer-events-auto absolute right-3 bottom-10 z-[400] lg:hidden max-h-[min(140px,28vh)] min-w-0 max-w-[min(12rem,42vw)] overflow-y-auto rounded-lg border border-border bg-surface p-2 text-[11px] text-text lg:max-h-[260px] lg:min-w-[160px] lg:max-w-none lg:p-2.5 lg:text-[11px]">
+        // Focusable so the arrow keys can scroll it.
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        <div role="region" aria-label="Your day" tabIndex={0} className="pointer-events-auto absolute right-3 bottom-10 z-[400] lg:hidden max-h-[min(140px,28vh)] min-w-0 max-w-[min(12rem,42vw)] overflow-y-auto rounded-lg border border-border bg-surface p-2 text-[11px] text-text lg:max-h-[260px] lg:min-w-[160px] lg:max-w-none lg:p-2.5 lg:text-[11px]">
           <div className="mb-1.5 text-[11px] font-semibold text-text-muted">YOUR DAY</div>
           {[
             ...visits.map((v) => ({

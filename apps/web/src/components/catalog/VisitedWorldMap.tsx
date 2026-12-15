@@ -103,7 +103,7 @@ export default function VisitedWorldMap({ countries, been, passed, squares }: Pr
     <div
       ref={box}
       className="h-[360px] w-full overflow-hidden rounded-xl border border-border md:h-[440px]"
-      role="img"
+      role="region"
       aria-label={`World map: ${been.size} countries visited, ${passed.size} passed through`}
     />
   );

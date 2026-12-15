@@ -93,6 +93,22 @@ describe("mood contrast", () => {
     expect(faint).toEqual([]);
   });
 
+  it.each(["dark", "light"] as const)("the -strong colours read on a tint of their own colour in %s", (mode) => {
+    const css = readFileSync(new URL("../../../../apps/web/src/index.css", import.meta.url), "utf8");
+    const faint: string[] = [];
+    for (const token of ["accent", "visit", "walk", "bus"] as const) {
+      const share = Number(new RegExp(`--${token}-strong: color-mix\\(in srgb, var\\(--${token}\\) (\\d+)%, var\\(--text\\)\\)`).exec(css)![1]) / 100;
+      for (const mood of COLOUR_MOODS) {
+        const plain = rgb(mood[mode][token]);
+        for (const behind of [rgb(mood[mode].bg), rgb(mood[mode].surface)]) {
+          const ratio = contrast(mix(plain, rgb(mood[mode].text), share), mix(plain, behind, 0.2));
+          if (ratio < 4.5) faint.push(`${token} on ${mood.id}: ${ratio.toFixed(2)}`);
+        }
+      }
+    }
+    expect(faint).toEqual([]);
+  });
+
   it("moods.css matches moods.ts (npm run test:unit -- moods -u rewrites it)", async () => {
     const css = `/* Generated from moods.ts. Do not edit by hand. */\n${moodStyleSheet()}\n`;
     await expect(css).toMatchFileSnapshot("../../../../apps/web/src/lib/theme/moods.css");

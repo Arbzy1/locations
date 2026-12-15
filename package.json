@@ -81,6 +81,7 @@
     "git:merge-master:fetch": "node scripts/merge-master-into-branches.mjs --fetch --push"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.62.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
