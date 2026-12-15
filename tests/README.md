@@ -7,7 +7,7 @@ Canonical map for agents. `npm run test:placement` fails CI if a test file is ou
 ## Decision tree
 
 1. Playwright against a running app (`page` / `request` to `PLAYWRIGHT_BASE_URL`) -> [`e2e/`](e2e/)
-2. Needs live Postgres (`DATABASE_URL`, FORCE RLS leak / WITH CHECK / empty GUC) -> [`rls/`](rls/)
+2. Needs the throwaway Postgres (`CI_DB_OWNER_URL`, FORCE RLS leak / WITH CHECK / empty GUC) -> [`rls/`](rls/)
 3. `app.request()` or webhook HTTP with mocked Stripe/R2/auth -> [`integration/`](integration/)
 4. Pure helpers, mocked Drizzle, no HTTP app -> [`unit/`](unit/) (`*.test.ts`)
 5. React components (jsdom + Testing Library) -> [`unit/web/`](unit/web/) (`*.test.tsx`, `npm run test:dom`)
@@ -32,7 +32,7 @@ tests/
     api/            Hono app.request and webhook HTTP
       security/     route threat matrix (`test:security`)
       admin/        /api/admin matrix (`test:admin`)
-  rls/              npm run test:rls (live DATABASE_URL)
+  rls/              npm run test:rls (throwaway database)
   e2e/              npm run test:e2e (Playwright, *.spec.ts)
 ```
 
@@ -86,7 +86,7 @@ Tiny synthetic Timeline JSON only: [`fixtures/timeline/`](fixtures/timeline/). N
 | `npm run test:dom` | Vitest `web-dom`: `tests/unit/web/**/*.test.tsx` (jsdom + Testing Library) |
 | `npm run test:integration` | `tests/integration/**/*.test.ts` except `tests/integration/api/security/` and `tests/integration/api/admin/` |
 | `npm run test:admin` | Vitest project `admin`: `tests/unit/{api,web}/admin/` and `tests/integration/api/admin/` |
-| `npm run test:rls` | `tests/rls/**/*.test.ts` (loads `.env` / `.dev.vars`; skipIf without `DATABASE_URL`) |
+| `npm run test:rls` | `tests/rls/**/*.test.ts` (throwaway database only; skips without `CI_DB_OWNER_URL`, never reads `.env`) |
 | `npm run test:security` | Placement, Vitest `security` project, RLS, `deps:audit`. Not a live pentest. |
 | `npm run test:e2e` | Playwright `tests/e2e` |
 | `npm run test:all` | All Vitest projects |
