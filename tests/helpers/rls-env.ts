@@ -5,8 +5,13 @@ import { TENANT_TABLES } from "./tenant-tables";
 /** Same `.env` / `.dev.vars` load as `db:migrate`. Does not override an existing `DATABASE_URL`. */
 loadEnvFiles();
 
+/** CI sets this so a missing database or role fails the run instead of skipping the tests. */
+const required = process.env.RLS_REQUIRED === "1";
+
 export function rlsDatabaseUrl(): string {
-  return process.env.DATABASE_URL?.trim() ?? "";
+  const url = process.env.DATABASE_URL?.trim() ?? "";
+  if (!url && required) throw new Error("RLS_REQUIRED is set but DATABASE_URL is missing");
+  return url;
 }
 
 export function rlsSql() {
@@ -26,6 +31,12 @@ let appRoleMode: AppRoleMode | null = null;
  * (BYPASSRLS). If `locations_app` exists, GRANT + SET LOCAL ROLE so FORCE RLS applies.
  */
 export async function prepareRlsAppRole(sql: NeonSql): Promise<AppRoleMode> {
+  const mode = await resolveRlsAppRole(sql);
+  if (mode === "unavailable" && required) throw new Error("RLS_REQUIRED is set but locations_app cannot be used");
+  return mode;
+}
+
+async function resolveRlsAppRole(sql: NeonSql): Promise<AppRoleMode> {
   if (appRoleMode) return appRoleMode;
   const me = await sql`SELECT rolbypassrls AS bypass FROM pg_roles WHERE rolname = current_user`;
   if (!Boolean(me[0]?.bypass)) {

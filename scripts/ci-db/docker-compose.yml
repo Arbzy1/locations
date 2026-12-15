@@ -1,0 +1,36 @@
+# Throwaway Postgres that the Neon driver can talk to, for CI and local test runs.
+# Start it with `bash scripts/ci-db/up.sh`. See docs/engineering/testing.md.
+#
+# The driver speaks HTTPS to https://api.<host>/sql and WSS to wss://<host>/v2. With the
+# host db.localtest.me (public DNS for 127.0.0.1) both land on `tls`, so the app and the
+# scripts run unchanged: there is no endpoint override that could reach production.
+# Images are pinned by digest; `neon-proxy` is third-party and only ever sees fake data.
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+    environment:
+      POSTGRES_PASSWORD: ci-only-password
+      POSTGRES_DB: main
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d main"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  neon-proxy:
+    image: ghcr.io/timowilhelm/local-neon-http-proxy:main@sha256:cd2ae14edf2feafbc3330492de5c80506f77274c3bd013154cdef697bdeb768a
+    environment:
+      PG_CONNECTION_STRING: postgres://postgres:ci-only-password@postgres:5432/main
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  tls:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports:
+      - "127.0.0.1:443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./.certs:/certs:ro
+    depends_on:
+      - neon-proxy

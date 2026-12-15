@@ -187,3 +187,6 @@ demo-signin.json
 day12.json
 .fleet/
 .history/
+
+# Throwaway CI database certificates
+scripts/ci-db/.certs/

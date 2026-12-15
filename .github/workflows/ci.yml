@@ -26,61 +26,51 @@ jobs:
       - run: npm run test:security
       - run: npm run build:all
 
+  # One account must never see another's data: runs against a throwaway Postgres on
+  # every PR, with no secrets (scripts/ci-db).
   rls:
     runs-on: ubuntu-latest
-    env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
-      - name: Skip without a Neon test database
-        if: ${{ env.DATABASE_URL == '' }}
-        run: echo "DATABASE_URL secret is not set; skipping Neon HTTP RLS suite."
       - uses: actions/checkout@v4
-        if: ${{ env.DATABASE_URL != '' }}
       - uses: actions/setup-node@v4
-        if: ${{ env.DATABASE_URL != '' }}
         with:
           node-version: "22"
           cache: npm
       - run: npm ci
-        if: ${{ env.DATABASE_URL != '' }}
-      - run: npm run db:migrate -w @locations/db
-        if: ${{ env.DATABASE_URL != '' }}
-      - run: npm run test:rls
-        if: ${{ env.DATABASE_URL != '' }}
+      - run: bash scripts/ci-db/up.sh
+      - name: Run the row-level security tests
+        env:
+          RLS_REQUIRED: "1"
+        run: DATABASE_URL="$CI_DB_OWNER_URL" npm run test:rls
 
   e2e:
     runs-on: ubuntu-latest
-    env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
-      - name: Skip e2e without a test database
-        if: ${{ env.DATABASE_URL == '' }}
-        run: echo "DATABASE_URL secret is not set; skipping live Wrangler e2e suite."
       - uses: actions/checkout@v4
-        if: ${{ env.DATABASE_URL != '' }}
       - uses: actions/setup-node@v4
-        if: ${{ env.DATABASE_URL != '' }}
         with:
           node-version: "22"
           cache: npm
       - run: npm ci
-        if: ${{ env.DATABASE_URL != '' }}
       - run: npx playwright install --with-deps chromium
-        if: ${{ env.DATABASE_URL != '' }}
       - run: npm run build:all
-        if: ${{ env.DATABASE_URL != '' }}
+      - run: bash scripts/ci-db/up.sh
       - name: Run Playwright e2e
-        if: ${{ env.DATABASE_URL != '' }}
         env:
           BETTER_AUTH_SECRET: ci-playwright-test-secret-0123456789abcdef0123456789abcdef
           BETTER_AUTH_URL: http://127.0.0.1:8787
         run: |
-          printf "DATABASE_URL=%s\nBETTER_AUTH_SECRET=%s\nBETTER_AUTH_URL=%s\n" "$DATABASE_URL" "$BETTER_AUTH_SECRET" "$BETTER_AUTH_URL" > .dev.vars
-          npx wrangler dev --port 8787 &
-          WRANGLER_PID=$!
-          for i in $(seq 1 30); do
+          printf "DATABASE_URL=%s\nBETTER_AUTH_SECRET=%s\nBETTER_AUTH_URL=%s\n" "$CI_DB_APP_URL" "$BETTER_AUTH_SECRET" "$BETTER_AUTH_URL" > .dev.vars
+          export DATABASE_URL="$CI_DB_OWNER_URL"
+          npm run auth:create-demo | grep -E "^DEMO_(EMAIL|PASSWORD)=" >> .dev.vars
+          npm run db:import-demo
+          unset DATABASE_URL
+          npx wrangler dev --port 8787 > wrangler.log 2>&1 &
+          for i in $(seq 1 60); do
             curl -sf http://127.0.0.1:8787/api/health && break
             sleep 1
           done
           PLAYWRIGHT_BASE_URL=http://127.0.0.1:8787 npm run test:e2e
-          kill $WRANGLER_PID || true
+      - name: Show the Worker log
+        if: failure()
+        run: tail -n 80 wrangler.log
