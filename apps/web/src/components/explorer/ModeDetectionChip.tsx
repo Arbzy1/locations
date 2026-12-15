@@ -58,7 +58,7 @@ export default function ModeDetectionChip({ activity: a, editable }: { activity:
           variant="ghost"
           size="sm"
           disabled={busy}
-          className="-my-2 px-2 text-[11px]"
+          className="-my-2 px-2 text-xs"
           title={`Change this journey back to ${label(a.google_mode)}, as Google had it`}
           onClick={() => void setMode(a.google_mode!, `Changed back to ${label(a.google_mode)}.`)}
         >
@@ -71,7 +71,7 @@ export default function ModeDetectionChip({ activity: a, editable }: { activity:
           variant="ghost"
           size="sm"
           disabled={busy}
-          className="-my-2 px-2 text-[11px]"
+          className="-my-2 px-2 text-xs"
           title={`Mark this journey as ${label(hint)}`}
           onClick={() => void setMode(hint, `Marked as ${label(hint)}.`)}
         >

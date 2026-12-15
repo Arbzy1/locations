@@ -1686,8 +1686,8 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
         // Desktop already lists the day in the side panel, so the card only covered the route there.
         // Focusable so the arrow keys can scroll it.
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        <div role="region" aria-label="Your day" tabIndex={0} className="pointer-events-auto absolute right-3 bottom-10 z-[400] lg:hidden max-h-[min(140px,28vh)] min-w-0 max-w-[min(12rem,42vw)] overflow-y-auto rounded-lg border border-border bg-surface p-2 text-[11px] text-text lg:max-h-[260px] lg:min-w-[160px] lg:max-w-none lg:p-2.5 lg:text-[11px]">
-          <div className="mb-1.5 text-[11px] font-semibold text-text-muted">YOUR DAY</div>
+        <div role="region" aria-label="Your day" tabIndex={0} className="pointer-events-auto absolute right-3 bottom-10 z-[400] lg:hidden max-h-[min(140px,28vh)] min-w-0 max-w-[min(12rem,42vw)] overflow-y-auto rounded-lg border border-border bg-surface p-2 text-xs text-text lg:max-h-[260px] lg:min-w-[160px] lg:max-w-none lg:p-2.5">
+          <div className="mb-1.5 text-xs font-semibold text-text-muted">YOUR DAY</div>
           {[
             ...visits.map((v) => ({
               time: v.start,
@@ -1720,7 +1720,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
                 <span className="shrink-0 text-text-muted">{item.sub}</span>
               </div>
             ))}
-          <p className="mt-1 text-[11px] text-text-muted opacity-70">
+          <p className="mt-1 text-xs text-text-muted opacity-70">
             {isNarrow ? 'Tap the timeline to focus the map.' : 'Zoom in further for on-map labels. Click the timeline to focus the map.'}
           </p>
         </div>

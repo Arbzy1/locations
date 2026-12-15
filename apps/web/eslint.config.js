@@ -27,6 +27,14 @@ export default defineConfig([
       'locations/control-title': 'error',
       // Use AlertDialog: browser dialogs ignore the theme and some browsers block them.
       'no-alert': 'error',
+      // 12px (text-xs) is the smallest text that stays readable on a phone.
+      'no-restricted-syntax': [
+        'error',
+        ...['Literal[value=', 'TemplateElement[value.raw='].map((node) => ({
+          selector: `${node}/text-\\[([0-9]|1[01])px\\]/]`,
+          message: 'Use text-xs (12px) or larger.',
+        })),
+      ],
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'error',
       'react-hooks/refs': 'error',

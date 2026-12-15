@@ -91,7 +91,7 @@ function AreaDays({ name, code, cells, onClose }: { name: string; code: string; 
             </span>
           ) : null}
         </h4>
-        <button title="Close the list of days" type="button" onClick={onClose} className="min-h-9 px-2 text-xs text-text-muted hover:text-text">
+        <button title="Close the list of days" type="button" onClick={onClose} className="min-h-11 px-2 text-xs text-text-muted hover:text-text">
           Close
         </button>
       </div>
@@ -118,7 +118,7 @@ function AreaDays({ name, code, cells, onClose }: { name: string; code: string; 
         </ul>
       )}
       {days.length > shown.length && (
-        <button title="Show every day you were here" type="button" onClick={() => setAll(true)} className="mt-2 min-h-9 text-xs text-accent hover:underline">
+        <button title="Show every day you were here" type="button" onClick={() => setAll(true)} className="mt-2 min-h-11 text-xs text-accent hover:underline">
           Show all {days.length} days
         </button>
       )}
@@ -188,7 +188,7 @@ function Checklist({
                   aria-expanded={open === i.code}
                   title={label}
                   className={cn(
-                    'min-h-8 rounded-full border px-2.5 py-1 text-xs hover:border-accent',
+                    'min-h-11 rounded-full border px-2.5 py-1 text-xs hover:border-accent',
                     been ? 'border-accent bg-accent/15 text-text' : 'border-dashed border-accent/70 text-text',
                     open === i.code && 'ring-2 ring-accent',
                   )}
@@ -339,7 +339,7 @@ export function VisitedPage() {
                   aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
                   className={cn(
-                    'min-h-9 rounded-full border px-3 text-sm',
+                    'min-h-11 rounded-full border px-3 text-sm',
                     tab === t.id ? 'border-accent bg-accent/15 text-text' : 'border-border text-text-muted hover:text-text',
                   )}
                 >

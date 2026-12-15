@@ -167,7 +167,7 @@ function NavTabButton({
       className={cn(
         'flex items-center rounded-lg transition-colors duration-300 ease-ui',
         compact
-          ? 'h-11 min-w-0 flex-1 flex-col justify-center gap-0.5 px-1 text-[11px]'
+          ? 'h-11 min-w-0 flex-1 flex-col justify-center gap-0.5 px-0.5 text-xs'
           : expanded
             ? 'h-11 w-full justify-start gap-2 px-3'
             : 'h-11 w-11 justify-center',
@@ -656,7 +656,7 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
           </main>
 
           <nav
-            className="absolute inset-x-0 bottom-0 z-[1200] flex items-stretch gap-0.5 border-t border-border bg-surface/95 px-1 pt-1 backdrop-blur-sm safe-pb lg:hidden"
+            className="absolute inset-x-0 bottom-0 z-[1200] flex items-stretch border-t border-border bg-surface/95 px-0.5 pt-1 min-[375px]:gap-0.5 min-[375px]:px-1 backdrop-blur-sm safe-pb lg:hidden"
             aria-label="Main"
           >
             {NAV.map((tab) => (
@@ -668,14 +668,14 @@ function AppContent({ onReplayTour }: { onReplayTour?: () => void }) {
                 compact
               />
             ))}
-            <div className="relative flex flex-1">
+            <div className="relative flex min-w-0 flex-1">
               <button
                 type="button"
                 title="More options"
                 aria-label="More options"
                 aria-expanded={moreOpen}
                 onClick={() => setMoreOpen((v) => !v)}
-                className={`flex h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] transition-colors duration-300 ease-ui ${
+                className={`flex h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-xs transition-colors duration-300 ease-ui ${
                   moreOpen || settingsActive || location.pathname === '/discover'
                     ? 'bg-accent/20 text-accent-strong'
                     : 'text-text-muted hover:bg-bg/50 hover:text-text'

@@ -6,8 +6,8 @@ import { cn } from '../../lib/utils';
 import type { MapMode } from '../../lib/nav/map-mode';
 
 const MODES: { id: MapMode; label: string; title: string; icon: React.ReactNode }[] = [
-  { id: 'heat', label: 'Heat', title: 'Show where you spend time as a heatmap', icon: <Flame size={14} /> },
-  { id: 'lines', label: 'Lines', title: 'Show every journey line for a period', icon: <RouteIcon size={14} /> },
+  { id: 'heat', label: 'Heat', title: 'Show where you spend time as a heatmap', icon: <Flame size={14} className="hidden sm:block" aria-hidden /> },
+  { id: 'lines', label: 'Lines', title: 'Show every journey line for a period', icon: <RouteIcon size={14} className="hidden sm:block" aria-hidden /> },
 ];
 
 /** Heat / Lines toggle for the Map tab, plus a link to the time-lapse. */
@@ -26,7 +26,7 @@ export default function MapModeSwitch({
     <div
       role="radiogroup"
       aria-label="Map view"
-      className={cn('flex gap-0.5 rounded-full border border-border bg-surface/95 p-0.5 shadow-md backdrop-blur-sm', className)}
+      className={cn('flex max-w-full gap-0.5 rounded-full border border-border bg-surface/95 p-0.5 shadow-md backdrop-blur-sm', className)}
     >
       {MODES.map((m) => {
         const active = m.id === mode;
@@ -39,7 +39,7 @@ export default function MapModeSwitch({
             title={m.title}
             onClick={() => onChange(m.id)}
             className={cn(
-              'relative flex h-11 items-center gap-1.5 rounded-full px-4 text-sm transition-colors duration-300 ease-ui',
+              'relative flex h-11 items-center gap-1.5 rounded-full px-2.5 text-sm transition-colors sm:px-4 duration-300 ease-ui',
               active ? 'text-accent' : 'text-text-muted hover:text-text',
             )}
             {...motionProps}
@@ -61,9 +61,9 @@ export default function MapModeSwitch({
       <Link
         to="/replay"
         title="Replay a day on the map"
-        className="flex h-11 items-center gap-1.5 rounded-full px-4 text-sm text-text-muted transition-colors duration-300 ease-ui hover:text-text"
+        className="flex h-11 items-center whitespace-nowrap gap-1.5 rounded-full px-2.5 text-sm sm:px-4 text-text-muted transition-colors duration-300 ease-ui hover:text-text"
       >
-        <History size={14} />
+        <History size={14} className="hidden sm:block" aria-hidden />
         Time-lapse
       </Link>
     </div>

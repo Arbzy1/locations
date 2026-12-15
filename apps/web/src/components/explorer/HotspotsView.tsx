@@ -730,12 +730,12 @@ export default function HotspotsView() {
       )}
       {hiddenLabels.length > 0 && (
         <div className="mt-4 rounded-lg border border-border bg-bg/40 p-2">
-          <p className="mb-1 text-[11px] uppercase tracking-wide text-text-muted">Hidden places</p>
+          <p className="mb-1 text-xs uppercase tracking-wide text-text-muted">Hidden places</p>
           {hiddenLabels.map((row) => (
             <div key={row.placeKey} className="flex items-center gap-2 py-1">
               <span className="min-w-0 flex-1 truncate text-xs text-text">{row.label}</span>
               {isDemo ? (
-                <span className="text-[11px] text-text-muted">Hidden</span>
+                <span className="text-xs text-text-muted">Hidden</span>
               ) : (
                 <Button
                   type="button"

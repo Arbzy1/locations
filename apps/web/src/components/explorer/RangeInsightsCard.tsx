@@ -386,7 +386,7 @@ export default function RangeInsightsCard() {
                 <ul className="space-y-1 text-sm">
                   {newPlaces.map((p) => (
                     <li key={p.key}>
-                      <Link to={placePath(p.key)} title={`Open ${p.label}`} className="min-h-11 truncate text-accent hover:underline">
+                      <Link to={placePath(p.key)} title={`Open ${p.label}`} className="block truncate py-3 text-accent hover:underline">
                         {p.label}
                       </Link>
                     </li>

@@ -87,7 +87,7 @@ export default function DayPhotos({ date, all, placed, unplaced, onLoad, onClear
                         <ImageOff size={18} aria-hidden />
                       </span>
                     )}
-                    <span className="block py-0.5 text-center text-[11px] text-text-muted">{p.time}</span>
+                    <span className="block py-0.5 text-center text-xs text-text-muted">{p.time}</span>
                   </button>
                 </li>
               ))}
@@ -109,7 +109,7 @@ export default function DayPhotos({ date, all, placed, unplaced, onLoad, onClear
                   type="button"
                   onClick={() => onGoToDay(d.date)}
                   aria-current={d.date === date ? 'date' : undefined}
-                  className={`min-h-8 rounded-full border px-2.5 text-xs ${d.date === date ? 'border-accent bg-accent/15 text-text' : 'border-border text-text-muted hover:text-text'}`}
+                  className={`min-h-11 rounded-full border px-2.5 text-xs ${d.date === date ? 'border-accent bg-accent/15 text-text' : 'border-border text-text-muted hover:text-text'}`}
                 >
                   {formatDate(d.date)} ({d.count})
                 </button>

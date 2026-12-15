@@ -513,7 +513,7 @@ export default function Timeline({
                   <div className="rounded-lg px-2.5 py-1.5" style={{ backgroundColor: tint(color, 3), borderLeft: `3px solid ${tint(color, 33)}` }}>
                     <div className="flex items-center gap-2">
                       <span
-                        className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-[11px] font-bold text-on-accent"
+                        className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-xs font-bold text-on-accent"
                         style={{ backgroundColor: color }}
                         title={`Journey ${event.journeyIndex + 1}, numbered the same on the map`}
                       >
