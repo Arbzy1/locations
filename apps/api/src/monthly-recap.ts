@@ -7,12 +7,12 @@ import {
   lte,
   sql,
   tenantForUser,
-  user,
   visits,
   withTenant,
 } from "@locations/db";
 import type { Env } from "./env";
-import { closeDb, getAnalytics, getDb, getUserSettings, upsertUserSettings } from "./services";
+import { closeDb, getAnalytics, getDb, getUserSettings, mapLimit, upsertUserSettings } from "./services";
+import { CRON_CONCURRENCY, recapCandidates } from "./cron-eligibility";
 import { aggregatesStale } from "./import-session";
 import { sendProductEmail } from "./email";
 import { LAST_RECAP_FLAG_KEY, writeInternalFlag } from "./ops-flags";
@@ -121,70 +121,81 @@ export async function queryMonthlyRecapFallback(
   };
 }
 
-export async function runMonthlyRecaps(env: Env, now = new Date()): Promise<{ considered: number; sent: number }> {
+export async function runMonthlyRecaps(
+  env: Env,
+  now = new Date(),
+): Promise<{ considered: number; sent: number; failures: number }> {
   const monthYm = lastCompleteMonthYm(now);
   const db = getDb(env);
   let considered = 0;
   let sent = 0;
+  let failures = 0;
   try {
-    const users = await db
-      .select({ id: user.id, email: user.email, role: user.role })
-      .from(user);
-    for (const u of users) {
-      if (!u.email || u.role === "demo") continue;
+    // One eligibility query: recap enabled and not yet sent this month.
+    // Accounts without the recap on cost no tenant transaction (issue #106).
+    const candidates = await recapCandidates(db, monthYm);
+    considered = candidates.length;
+    await mapLimit(candidates, CRON_CONCURRENCY, async (u) => {
       const tenant = tenantForUser({ id: u.id, role: u.role });
-      if (!tenant || tenant === "demo") continue;
-      considered += 1;
-      const prepared = await withTenant(db, tenant, async (tx) => {
-        const settings = await getUserSettings(tx, tenant);
-        if (
-          !shouldSendMonthlyRecap({
-            enabled: Boolean(settings.monthlyRecapEnabled),
-            lastYm: settings.monthlyRecapLastYm,
-            role: u.role,
-            monthYm,
-          })
-        ) {
-          return null;
+      if (!tenant || tenant === "demo") return;
+      try {
+        const prepared = await withTenant(db, tenant, async (tx) => {
+          const settings = await getUserSettings(tx, tenant);
+          if (
+            !shouldSendMonthlyRecap({
+              enabled: Boolean(settings.monthlyRecapEnabled),
+              lastYm: settings.monthlyRecapLastYm,
+              role: u.role,
+              monthYm,
+            })
+          ) {
+            return null;
+          }
+          const unit = settings.distanceUnit === "km" ? "km" : "mi";
+          const stale = await aggregatesStale(tx, tenant);
+          let vars = !stale
+            ? recapVarsFromMonthly(await getAnalytics(tx, tenant, "monthly"), monthYm, unit)
+            : null;
+          if (!vars) {
+            vars = await queryMonthlyRecapFallback(tx, tenant, monthYm, unit);
+          }
+          return { vars };
+        });
+        if (!prepared) return;
+        if (!prepared.vars) {
+          await withTenant(db, tenant, (tx) =>
+            upsertUserSettings(tx, tenant, { monthlyRecapLastYm: monthYm }),
+          );
+          return;
         }
-        const unit = settings.distanceUnit === "km" ? "km" : "mi";
-        const stale = await aggregatesStale(tx, tenant);
-        let vars = !stale
-          ? recapVarsFromMonthly(await getAnalytics(tx, tenant, "monthly"), monthYm, unit)
-          : null;
-        if (!vars) {
-          vars = await queryMonthlyRecapFallback(tx, tenant, monthYm, unit);
+        const outcome = await sendProductEmail(env, {
+          kind: "monthly_recap",
+          to: u.email,
+          role: u.role,
+          vars: prepared.vars,
+          idempotencyKey: `monthly_recap:${u.id}:${monthYm}`,
+        });
+        if (outcome === "sent") {
+          await withTenant(db, tenant, (tx) =>
+            upsertUserSettings(tx, tenant, { monthlyRecapLastYm: monthYm }),
+          );
+          sent += 1;
         }
-        return { vars };
-      });
-      if (!prepared) continue;
-      if (!prepared.vars) {
-        await withTenant(db, tenant, (tx) =>
-          upsertUserSettings(tx, tenant, { monthlyRecapLastYm: monthYm }),
-        );
-        continue;
+      } catch {
+        // One failing tenant does not stop the others; counts only in logs.
+        failures += 1;
       }
-      const outcome = await sendProductEmail(env, {
-        kind: "monthly_recap",
-        to: u.email,
-        role: u.role,
-        vars: prepared.vars,
-        idempotencyKey: `monthly_recap:${u.id}:${monthYm}`,
-      });
-      if (outcome === "sent") {
-        await withTenant(db, tenant, (tx) =>
-          upsertUserSettings(tx, tenant, { monthlyRecapLastYm: monthYm }),
-        );
-        sent += 1;
-      }
-    }
+    });
   } finally {
     await closeDb(db);
   }
   await writeInternalFlag(
     env,
     LAST_RECAP_FLAG_KEY,
-    JSON.stringify({ considered, sent, at: now.toISOString() }),
+    JSON.stringify({ considered, sent, failures, at: now.toISOString() }),
   ).catch(() => undefined);
-  return { considered, sent };
+  if (failures > 0) {
+    console.log(JSON.stringify({ kind: "monthly_recap", considered, sent, failures }));
+  }
+  return { considered, sent, failures };
 }

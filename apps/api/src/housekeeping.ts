@@ -8,15 +8,14 @@ import {
   lt,
   or,
   session,
-  tenantForUser,
-  user,
   verification,
   withTenant,
 } from "@locations/db";
 import type { Env } from "./env";
 import { discardImportJobRows } from "./import-session";
 import { notifyImportJob } from "./import-notify";
-import { closeDb, getDb } from "./services";
+import { closeDb, getDb, mapLimit } from "./services";
+import { CRON_CONCURRENCY, housekeepingTenants } from "./cron-eligibility";
 
 const READY_EXPORT_TTL_MS = 24 * 60 * 60_000;
 const STUCK_JOB_TTL_MS = 15 * 60_000;
@@ -30,6 +29,7 @@ export type HousekeepingSummary = {
   expiredExports: number;
   failedExports: number;
   failedImports: number;
+  failures: number;
 };
 
 /**
@@ -43,25 +43,25 @@ export async function runHousekeeping(env: Env, now = new Date()): Promise<House
   const db = getDb(env);
   if (!dbQueryable(db)) {
     await closeDb(db);
-    return { expiredExports: 0, failedExports: 0, failedImports: 0 };
+    return { expiredExports: 0, failedExports: 0, failedImports: 0, failures: 0 };
   }
 
   let expiredExports = 0;
   let failedExports = 0;
   let failedImports = 0;
+  let failures = 0;
 
   const readyExportCutoff = new Date(now.getTime() - READY_EXPORT_TTL_MS);
   const stuckCutoff = new Date(now.getTime() - STUCK_JOB_TTL_MS);
   const gridCutoff = new Date(now.getTime() - GRID_INTENSITY_RETENTION_MS);
 
   try {
-    const users = await db.select({ id: user.id, role: user.role }).from(user);
-    const seenTenants = new Set<string>();
-
-    for (const u of users) {
-      const tenant = tenantForUser({ id: u.id, role: u.role });
-      if (!tenant || tenant === "demo" || seenTenants.has(tenant)) continue;
-      seenTenants.add(tenant);
+    // One eligibility query: only tenants with a job old enough to act on
+    // get a tenant transaction (issue #106). Bounded concurrency, and one
+    // failing tenant does not stop the others.
+    const tenants = await housekeepingTenants(db, readyExportCutoff, stuckCutoff);
+    await mapLimit(tenants, CRON_CONCURRENCY, async (tenant) => {
+      try {
 
       const swept = await withTenant(db, tenant, async (tx) => {
         const oldReady = await tx
@@ -155,7 +155,10 @@ export async function runHousekeeping(env: Env, now = new Date()): Promise<House
       for (const job of swept.stuckImports) {
         await notifyImportJob(env, tenant, job.id, db).catch(() => undefined);
       }
-    }
+      } catch {
+        failures += 1;
+      }
+    });
 
     await db.delete(session).where(lt(session.expiresAt, now));
     await db.delete(verification).where(lt(verification.expiresAt, now));
@@ -165,5 +168,8 @@ export async function runHousekeeping(env: Env, now = new Date()): Promise<House
     await closeDb(db);
   }
 
-  return { expiredExports, failedExports, failedImports };
+  if (failures > 0) {
+    console.log(JSON.stringify({ kind: "housekeeping", expiredExports, failedExports, failedImports, failures }));
+  }
+  return { expiredExports, failedExports, failedImports, failures };
 }

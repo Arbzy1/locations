@@ -18,6 +18,18 @@ let currentDb: unknown = {};
 
 vi.mock("@locations/api/services", () => ({
   getDb: () => currentDb,
+  mapLimit: async (items: unknown[], limit: number, fn: (item: never, index: number) => Promise<unknown>) => {
+    const out: unknown[] = new Array(items.length);
+    let next = 0;
+    const worker = async () => {
+      while (next < items.length) {
+        const i = next++;
+        out[i] = await fn(items[i] as never, i);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+    return out;
+  },
   closeDb: (...args: unknown[]) => closeDb(...args),
   updateExportJob: (...args: unknown[]) => updateExportJob(...args),
   getExportJob: (...args: unknown[]) => getExportJob(...args),
@@ -76,12 +88,15 @@ describe("runHousekeeping", () => {
     let exportSelectCall = 0;
 
     currentDb = {
+      selectDistinct: () => ({
+        from: (table: PgTable) => ({
+          where: async () =>
+            getTableName(table) === "export_jobs" ? [{ tenant: "user-a" }] : [],
+        }),
+      }),
       select: () => ({
         from: (table: PgTable) => {
           const name = getTableName(table);
-          if (name === "user") {
-            return Promise.resolve([{ id: "user-a", role: "user" }]);
-          }
           return {
             where: async () => {
               if (name === "export_jobs") {
@@ -128,6 +143,7 @@ describe("runHousekeeping", () => {
       expiredExports: 1,
       failedExports: 1,
       failedImports: 1,
+      failures: 0,
     });
     expect(env.UPLOADS.delete).toHaveBeenCalledWith("exports/user-a/exp-old.zip");
     expect(env.UPLOADS.delete).toHaveBeenCalledWith("exports/user-a/exp-stuck.zip");
