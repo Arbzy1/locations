@@ -28,7 +28,7 @@ export const CORE_TENANT_TABLES_TESTED = [
   "hidden_items",
 ] as const;
 
-describe.skipIf(!url)("FORCE RLS (live DATABASE_URL)", () => {
+describe.skipIf(!url)("FORCE RLS (throwaway database)", () => {
   it("marks tenant tables FORCE ROW LEVEL SECURITY", async () => {
     const sql = rlsSql();
     const rows = await sql`
