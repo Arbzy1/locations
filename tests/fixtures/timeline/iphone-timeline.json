@@ -1,0 +1,45 @@
+[
+  {
+    "startTime": "2024-03-01T08:00:00.000+01:00",
+    "endTime": "2024-03-01T09:00:00.000+01:00",
+    "visit": {
+      "hierarchyLevel": "0",
+      "topCandidate": {
+        "probability": "0.9",
+        "semanticType": "Home",
+        "placeID": "fake-home",
+        "placeLocation": "geo:10.0,20.0"
+      }
+    },
+    "addedByGoogleLater": {
+      "x": [
+        1
+      ]
+    }
+  },
+  {
+    "startTime": "2024-03-01T09:00:00.000+01:00",
+    "endTime": "2024-03-01T09:30:00.000+01:00",
+    "activity": {
+      "start": "geo:10.0,20.0",
+      "end": "geo:10.1,20.0",
+      "distanceMeters": "11000.5",
+      "topCandidate": {
+        "type": "in passenger vehicle",
+        "probability": "0.8"
+      }
+    }
+  },
+  {
+    "startTime": "2024-03-01T08:00:00.000+01:00",
+    "endTime": "2024-03-03T10:00:00.000+01:00",
+    "timelineMemory": {
+      "destinations": [
+        {
+          "identifier": "fake-town"
+        }
+      ],
+      "distanceFromOriginKms": "105"
+    }
+  }
+]

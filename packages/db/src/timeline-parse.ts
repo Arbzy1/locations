@@ -8,6 +8,7 @@ import type { ModeDetection } from "./rail.js";
 import {
   classifyLocation,
   haversineM,
+  isLatLon,
   mapTransportMode,
   parseGeo,
   visitPlaceKey,
@@ -97,8 +98,19 @@ export type ParsedTimeline = {
 };
 
 function latLngFromE7(point: { latE7?: number; lngE7?: number } | null | undefined): [number, number] | null {
-  if (!point || point.latE7 == null || point.lngE7 == null) return null;
-  return [point.latE7 / 1e7, point.lngE7 / 1e7];
+  return point ? fromE7(point.latE7, point.lngE7) : null;
+}
+
+function fromE7(latE7: number | undefined, lngE7: number | undefined): [number, number] | null {
+  if (latE7 == null || lngE7 == null) return null;
+  const lat = Number(latE7) / 1e7;
+  const lon = Number(lngE7) / 1e7;
+  return isLatLon(lat, lon) ? [lat, lon] : null;
+}
+
+/** Entries that can be read at all: a damaged export may hold nulls or plain values. */
+function entries<T>(list: unknown[]): T[] {
+  return list.filter((item) => item !== null && typeof item === "object") as T[];
 }
 
 /** Parse `"51.3667281°, -0.1896562°"` style coordinates from Timeline.json. */
@@ -108,8 +120,7 @@ function parseDegreeLatLng(raw: string | undefined | null): [number, number] | n
   if (!m) return null;
   const lat = Number(m[1]);
   const lon = Number(m[2]);
-  if (Number.isNaN(lat) || Number.isNaN(lon)) return null;
-  return [lat, lon];
+  return isLatLon(lat, lon) ? [lat, lon] : null;
 }
 
 function coordsFromLocation(
@@ -183,6 +194,13 @@ type FlatSemanticSegment = {
   visit?: SemanticVisit;
   activity?: SemanticActivity;
   timelinePath?: Array<{ point?: string; time?: string }>;
+  /** Google's own trips, one level deeper here than in the iPhone export. */
+  timelineMemory?: {
+    trip?: {
+      distanceFromOriginKms?: string | number;
+      destinations?: Array<{ identifier?: { placeId?: string } }>;
+    };
+  };
 };
 
 function pushVisitActivity(
@@ -236,6 +254,17 @@ function fromSemanticSegments(segments: FlatSemanticSegment[]): RawTimelineRecor
     if (!startTime || !endTime) continue;
     if (Array.isArray(seg.timelinePath) && seg.timelinePath.length) {
       records.push({ startTime, endTime, timelinePath: seg.timelinePath });
+    }
+    const trip = seg.timelineMemory?.trip;
+    if (trip) {
+      records.push({
+        startTime,
+        endTime,
+        timelineMemory: {
+          distanceFromOriginKms: trip.distanceFromOriginKms,
+          destinations: (trip.destinations ?? []).map((d) => ({ identifier: d?.identifier?.placeId })),
+        },
+      });
     }
     if (!seg.visit && !seg.activity) continue;
     pushVisitActivity(records, startTime, endTime, seg.visit, seg.activity);
@@ -291,7 +320,7 @@ export function normalizeTimelineInput(raw: unknown): RawTimelineRecord[] {
     throw new Error("Timeline JSON must be an array or a Timeline export object");
   }
 
-  if (Array.isArray(raw)) return raw as RawTimelineRecord[];
+  if (Array.isArray(raw)) return entries(raw);
 
   const obj = raw as Record<string, unknown>;
   if ("timelineEnabled" in obj || "deviceSettings" in obj) {
@@ -301,19 +330,19 @@ export function normalizeTimelineInput(raw: unknown): RawTimelineRecord[] {
   }
 
   if (Array.isArray(obj.semanticSegments)) {
-    return fromSemanticSegments(obj.semanticSegments as FlatSemanticSegment[]);
+    return fromSemanticSegments(entries<FlatSemanticSegment>(obj.semanticSegments));
   }
 
   if (Array.isArray(obj.timelineEdits)) {
-    return fromTimelineEdits(obj.timelineEdits as TimelineEdit[]);
+    return fromTimelineEdits(entries<TimelineEdit>(obj.timelineEdits));
   }
 
   if (Array.isArray(obj.locations)) {
-    return fromRecordsJson(obj.locations as Array<Record<string, unknown>>);
+    return fromRecordsJson(entries<Record<string, unknown>>(obj.locations));
   }
 
   if (Array.isArray(obj.timelineObjects)) {
-    return fromLegacyTimelineObjects(obj.timelineObjects as LegacyTimelineObject[]);
+    return fromLegacyTimelineObjects(entries<LegacyTimelineObject>(obj.timelineObjects));
   }
 
   throw new Error(
@@ -352,10 +381,7 @@ function legacyTime(ts: string | undefined, ms: string | undefined): string {
 }
 
 function legacyCoords(p: E7Point | undefined): [number, number] | null {
-  const lat = p?.latitudeE7 ?? p?.latE7;
-  const lon = p?.longitudeE7 ?? p?.lngE7;
-  if (lat == null || lon == null) return null;
-  return [lat / 1e7, lon / 1e7];
+  return fromE7(p?.latitudeE7 ?? p?.latE7, p?.longitudeE7 ?? p?.lngE7);
 }
 
 /** Older Takeout "Semantic Location History" monthly files (`timelineObjects`). */
@@ -422,7 +448,7 @@ function fromRecordsJson(locations: Array<Record<string, unknown>>): RawTimeline
   for (const loc of locations) {
     const latE7 = Number(loc.latitudeE7 ?? loc.latE7);
     const lngE7 = Number(loc.longitudeE7 ?? loc.lngE7);
-    if (!Number.isFinite(latE7) || !Number.isFinite(lngE7)) continue;
+    if (!isLatLon(latE7 / 1e7, lngE7 / 1e7)) continue;
     const accuracy = Number(loc.accuracy);
     if (Number.isFinite(accuracy) && accuracy > MAX_FIX_ACCURACY_M) continue;
     const ts =
@@ -573,7 +599,8 @@ function parseClassicRecords(raw: RawTimelineRecord[]): ParsedTimeline {
   for (const record of raw) {
     const startTime = record.startTime ?? "";
     const endTime = record.endTime ?? "";
-    if (!startTime || !endTime) continue;
+    // Also false when either time is missing or not a date.
+    if (!(Date.parse(startTime) <= Date.parse(endTime))) continue;
 
     if (record.timelinePath) {
       for (const p of pathPointsFromRecord(record)) pathPoints.push(p);
@@ -723,10 +750,16 @@ export function splitNestedVisits(rows: VisitDraft[], levels: number[]): VisitDr
   return out.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 }
 
-/** Parse Google Timeline JSON (classic array or Timeline Edits export). */
 /** Parse already-normalised records (GPS files build these from tracks). */
 export function parseTimelineRecords(records: RawTimelineRecord[]): ParsedTimeline {
   return parseClassicRecords(records);
+}
+
+/** A readable export with nothing in it to import. */
+export class NoTimelineRecordsError extends Error {
+  constructor() {
+    super("No visit or activity records found in this Timeline export.");
+  }
 }
 
 export function parseTimelineJson(raw: unknown): ParsedTimeline {
@@ -734,9 +767,7 @@ export function parseTimelineJson(raw: unknown): ParsedTimeline {
   const parsed = parseClassicRecords(records);
 
   if (parsed.visits.length === 0 && parsed.activities.length === 0) {
-    throw new Error(
-      "No visit or activity records found. Ensure the file is Timeline Edits.json or a visit/activity JSON array.",
-    );
+    throw new NoTimelineRecordsError();
   }
 
   return parsed;

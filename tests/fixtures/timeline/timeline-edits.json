@@ -1,0 +1,62 @@
+{
+  "timelineEdits": [
+    {
+      "inferredSemanticSegment": {
+        "startTime": "2024-03-01T08:00:00.000Z",
+        "endTime": "2024-03-01T09:00:00.000Z",
+        "segment": {
+          "visit": {
+            "topCandidate": {
+              "placeId": "fake-home",
+              "semanticType": "TYPE_HOME",
+              "placeLocation": {
+                "latE7": 100000000,
+                "lngE7": 200000000
+              }
+            }
+          }
+        }
+      },
+      "addedByGoogleLater": {
+        "x": [
+          1
+        ]
+      }
+    },
+    {
+      "inferredSemanticSegment": {
+        "startTime": "2024-03-01T09:00:00.000Z",
+        "endTime": "2024-03-01T09:30:00.000Z",
+        "segment": {
+          "activity": {
+            "start": {
+              "latE7": 100000000,
+              "lngE7": 200000000
+            },
+            "end": {
+              "latE7": 101000000,
+              "lngE7": 200000000
+            },
+            "distanceMeters": 11000,
+            "topCandidate": {
+              "type": "WALKING"
+            }
+          }
+        }
+      }
+    },
+    {
+      "rawSignal": {
+        "signal": {
+          "position": {
+            "point": {
+              "latE7": 100500000,
+              "lngE7": 200000000
+            },
+            "timestamp": "2024-03-01T09:10:00.000Z"
+          }
+        }
+      }
+    }
+  ]
+}

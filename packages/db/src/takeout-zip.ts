@@ -21,9 +21,12 @@ function listNames(names: string[]): string {
   return names.map(basename).slice(0, 8).join(", ");
 }
 
-/** Older Takeout splits Semantic Location History into one file per month (2019_JANUARY.json). */
+/**
+ * Older Takeout splits Semantic Location History into one file per month. The month, and
+ * maybe the folder, is in the account's language (2019_JANUARY.json, 2019_MÄRZ.json).
+ */
 function isLegacyMonth(name: string): boolean {
-  return /semantic location history/i.test(name) && /\d{4}_[a-z]+\.json$/i.test(name);
+  return /(^|\/)\d{4}_[\p{L}\p{M}]+\.json$/iu.test(name);
 }
 
 function isLocationHistoryExport(name: string): boolean {
