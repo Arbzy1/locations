@@ -1,34 +1,6 @@
 import { toast } from "sonner";
 
-const RELOADED_KEY = "locations-reloaded-for-update";
-const RELOAD_GAP_MS = 60_000;
 const CHECK_GAP_MS = 30 * 60_000;
-
-type Store = Pick<Storage, "getItem" | "setItem">;
-
-/** One automatic reload a minute at most, so a file that is really missing can't loop. */
-export function mayReload(store: Store, now = Date.now()): boolean {
-  const last = Number(store.getItem(RELOADED_KEY) ?? 0);
-  if (now - last < RELOAD_GAP_MS) return false;
-  store.setItem(RELOADED_KEY, String(now));
-  return true;
-}
-
-/**
- * A page left open across a deploy asks for files that no longer exist when it opens a
- * new screen. Loading the page again fetches the new version.
- */
-export function reloadWhenFilesAreGone(win: Window = window) {
-  win.addEventListener("vite:preloadError", (event) => {
-    try {
-      if (!mayReload(win.sessionStorage)) return;
-    } catch {
-      return; // Storage is blocked: show the error screen rather than risk a loop.
-    }
-    event.preventDefault();
-    win.location.reload();
-  });
-}
 
 function buildOf(worker: ServiceWorker): Promise<string> {
   return new Promise((done) => {
