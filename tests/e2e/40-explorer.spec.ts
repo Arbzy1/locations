@@ -8,7 +8,7 @@ test.describe("40 explorer", () => {
 
   test("unauthenticated home shows the landing page", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Locations" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { level: 1, name: /google timeline/i })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
     await expect(page.getByRole("contentinfo").getByRole("link", { name: "Privacy Policy" })).toBeVisible();
   });
