@@ -12,6 +12,7 @@ import GoogleButton from './GoogleButton';
 import { usePublicConfig } from '../../hooks/useApi';
 import TurnstileBox from './TurnstileBox';
 import TwoFactorStep from './TwoFactorStep';
+import { InlineNote } from '../ui/states';
 
 /** Better Auth's answer to a password sign-in when the account has two-step sign-in on. */
 function needsSecondStep(data: unknown): boolean {
@@ -236,7 +237,7 @@ export default function LoginPage() {
           />
         </EjectField>
         {error ? (
-          <p className="mb-4 rounded-lg border border-train/30 bg-train/10 px-3 py-2 text-sm text-train">{error}</p>
+          <InlineNote boxed className="mb-4">{error}</InlineNote>
         ) : null}
         {verifyNeeded ? (
           <div className="mb-4 space-y-2 rounded-lg border border-border bg-bg p-3">

@@ -6,6 +6,7 @@ import { adminJson } from "../../lib/admin/admin-api";
 import { Button } from "../ui/button";
 import { AdminCard, AdminError, AdminSection } from "./AdminSection";
 import { AdminSkeletonList, AdminStat, AdminStatus, AdminTable, jobStatus } from "./AdminUi";
+import { InlineNote } from "../ui/states";
 
 export function AdminMePage() {
   const { data: session } = useSession();
@@ -73,7 +74,7 @@ export function AdminMePage() {
                   <td className="px-3 py-2 tabular-nums">{job.visitCount}</td>
                   <td className="px-3 py-2">
                     <div className="flex flex-col gap-1">
-                      {job.error && <span className="text-xs text-train">{job.error}</span>}
+                      {job.error && <InlineNote className="text-xs" live={false}>{job.error}</InlineNote>}
                       {isAdmin && userId && (
                         <Button
                           type="button"
@@ -92,7 +93,7 @@ export function AdminMePage() {
             })}
           </AdminTable>
         )}
-        {failImport.isError && <p className="mt-2 text-sm text-train">{(failImport.error as Error).message}</p>}
+        {failImport.isError && <InlineNote className="mt-2">{(failImport.error as Error).message}</InlineNote>}
       </AdminCard>
       <AdminCard title="Recent jobs">
         {isPending ? (
@@ -114,7 +115,9 @@ export function AdminMePage() {
                   <td className="px-3 py-2 tabular-nums text-text-muted">{job.ageMinutes} min</td>
                   <td className="px-3 py-2 tabular-nums">{job.parsedCount}</td>
                   <td className="px-3 py-2 tabular-nums">{job.visitCount}</td>
-                  <td className="px-3 py-2 text-xs text-train">{job.error ?? ""}</td>
+                  <td className="px-3 py-2">
+                    {job.error && <InlineNote className="text-xs" live={false}>{job.error}</InlineNote>}
+                  </td>
                 </tr>
               );
             })}

@@ -6,6 +6,7 @@ import { Button } from '../ui/button';
 import { useHotspotDays } from '../../hooks/useApi';
 import { formatDuration, formatTime, type DistanceUnit } from '../../utils/format';
 import { useUnits } from '../../lib/units';
+import { InlineNote } from '../ui/states';
 
 const RADIUS_OPTIONS_M = [50, 150, 500, 1000] as const;
 
@@ -80,7 +81,7 @@ export default function HotspotDays({ point, label, onBack }: Props) {
           <Loader2 size={14} className="animate-spin text-accent" /> Finding your days here...
         </div>
       )}
-      {isError && <p className="p-2 text-sm text-train">Could not load days for this spot.</p>}
+      {isError && <InlineNote className="p-2">Could not load days for this spot.</InlineNote>}
       {data && !data.days.length && <p className="p-2 text-sm text-text-muted">No stays recorded within this radius.</p>}
 
       <ul className="flex flex-col gap-1">

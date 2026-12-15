@@ -9,7 +9,7 @@ import MapView from '../explorer/Map';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { EjectField } from '../ui/eject-field';
-import { EmptyState } from '../ui/states';
+import { EmptyState, InlineNote } from '../ui/states';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -304,7 +304,7 @@ export function TripBuilderPage() {
               {createMut.isPending ? 'Saving...' : 'Save'}
             </Button>
           </div>
-          {formError && <p className="text-xs text-train">{formError}</p>}
+          {formError && <InlineNote className="text-xs">{formError}</InlineNote>}
         </div>
       )}
 
@@ -409,7 +409,7 @@ export function TripBuilderPage() {
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="h-11 w-11 text-train"
+                          className="h-11 w-11 text-destructive"
                           title={`Delete ${t.name}`}
                           aria-label={`Delete ${t.name}`}
                           onClick={() => setDeleteTarget(t)}

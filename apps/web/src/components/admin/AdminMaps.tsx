@@ -3,6 +3,7 @@ import { adminJson } from "../../lib/admin/admin-api";
 import { Button } from "../ui/button";
 import { AdminCard, AdminError, AdminSection } from "./AdminSection";
 import { AdminDl, AdminSkeletonList, AdminStatus, boolStatus } from "./AdminUi";
+import { InlineNote } from "../ui/states";
 
 type Maps = {
   commercialTiles: boolean;
@@ -58,7 +59,7 @@ export function AdminMapsPage() {
         >
           Run probe
         </Button>
-        {probe.isError && <p className="mt-2 text-sm text-train">Probe failed.</p>}
+        {probe.isError && <InlineNote className="mt-2">Probe failed.</InlineNote>}
         {(probe.data?.probes ?? []).length > 0 && (
           <ul className="mt-3 space-y-2">
             {probe.data?.probes.map((row) => (
