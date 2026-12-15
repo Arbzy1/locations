@@ -59,7 +59,7 @@ export default function ColourMoodCatalog() {
                   <span className="h-4 w-4 rounded-full border border-border" style={{ background: swatch.visit }} />
                 </span>
                 <span className="relative font-medium text-text">{item.name}</span>
-                <span className="relative text-xs text-text-muted">{item.blurb}</span>
+                <span className={cn("relative text-xs", selected ? "text-text" : "text-text-muted")}>{item.blurb}</span>
               </motion.button>
             </li>
           );

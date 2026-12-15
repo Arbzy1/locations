@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { KNOWN_ISSUES } from "../helpers/a11y-known";
-import { openDemo, settled, stubMapTiles } from "../helpers/e2e-demo";
+import { goInApp, openDemo, settled, stubMapTiles } from "../helpers/e2e-demo";
 
 const PUBLIC_PAGES = [
   { name: "Landing", path: "/" },
@@ -61,9 +61,11 @@ for (const colorScheme of ["dark", "light"] as const) {
       test.setTimeout(120_000);
       await stubMapTiles(page, baseURL!);
       await openDemo(page);
+      await page.mouse.move(0, 0); // Hovered controls fade slightly.
       const findings: Finding[] = [];
       for (const { name, path, heading } of DEMO_PAGES) {
-        await page.goto(path);
+        await goInApp(page, path);
+        await expect(page.getByRole("dialog").filter({ hasText: /demo tour/i }), "the tour does not cover the page").toHaveCount(0);
         await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible({ timeout: 20_000 });
         await expect(settled(page)).toHaveCount(0, { timeout: 20_000 });
         await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);

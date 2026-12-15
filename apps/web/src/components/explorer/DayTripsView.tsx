@@ -492,8 +492,8 @@ function TripCard({ trip, modeFilter, onSelect }: {
                 key={mode}
                 className="text-[11px] px-1.5 py-0.5 rounded-full font-medium"
                 style={{
-                  backgroundColor: isHighlighted ? `color-mix(in srgb, ${color} 20%, transparent)` : `color-mix(in srgb, ${color} 8%, transparent)`,
-                  color: isHighlighted ? color : `color-mix(in srgb, ${color} 60%, transparent)`,
+                  backgroundColor: isHighlighted ? `color-mix(in srgb, ${color} 13%, transparent)` : `color-mix(in srgb, ${color} 8%, transparent)`,
+                  color,
                   border: isHighlighted ? `1px solid ${color}` : '1px solid transparent',
                 }}
               >
