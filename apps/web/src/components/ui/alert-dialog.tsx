@@ -19,10 +19,15 @@ export function AlertDialogContent({
   title,
   onPointerDownOutside,
   onInteractOutside,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & { title?: string }) {
   const reduce = useReducedMotion();
   const motionProps = reduce ? reducedEnterMotion : enterMotion;
+  // Radix only hands focus back to an AlertDialogTrigger. Most dialogs here are opened
+  // from state instead, which would drop keyboard users at the top of the page.
+  const openedFrom = React.useRef<HTMLElement | null>(null);
 
   return (
     <DialogPrimitive.Portal>
@@ -37,6 +42,17 @@ export function AlertDialogContent({
         onInteractOutside={(e) => {
           onInteractOutside?.(e);
           e.preventDefault();
+        }}
+        onOpenAutoFocus={(e) => {
+          openedFrom.current = document.activeElement as HTMLElement | null;
+          onOpenAutoFocus?.(e);
+        }}
+        onCloseAutoFocus={(e) => {
+          onCloseAutoFocus?.(e);
+          const from = openedFrom.current;
+          if (e.defaultPrevented || !from?.isConnected || from === document.body) return;
+          e.preventDefault();
+          from.focus();
         }}
         {...props}
       >
