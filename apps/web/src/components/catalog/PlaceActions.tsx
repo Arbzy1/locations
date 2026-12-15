@@ -17,6 +17,7 @@ import {
 } from '../ui/alert-dialog';
 import { useInvalidateLocationQueries } from '../../hooks/useApi';
 import { PLACE_COLOR_TOKENS, isPlaceColorToken } from '../../lib/explorer/hotspots';
+import { ApiError, apiFetch } from '../../lib/api-client';
 
 const COLOR_BG: Record<(typeof PLACE_COLOR_TOKENS)[number], string> = {
   accent: 'bg-accent',
@@ -28,14 +29,13 @@ const COLOR_BG: Record<(typeof PLACE_COLOR_TOKENS)[number], string> = {
   cycle: 'bg-cycle',
 };
 
-async function patchLabel(body: Record<string, unknown>) {
-  const res = await fetch('/api/places/labels', {
-    method: 'PATCH',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  return res.ok;
+async function patchLabel(body: Record<string, unknown>): Promise<string | null> {
+  try {
+    await apiFetch('/api/places/labels', { method: 'PATCH', body: JSON.stringify(body) });
+    return null;
+  } catch (error) {
+    return error instanceof ApiError ? (error.serverMessage ?? error.message) : 'Could not save that change.';
+  }
 }
 
 /** Rename, favourite, colour, tag, hide, or delete everything at one real place. */
@@ -73,10 +73,10 @@ export default function PlaceActions({
 
   const save = async (body: Record<string, unknown>, done: string) => {
     setBusy(true);
-    const ok = await patchLabel({ placeKey, ...body });
+    const failure = await patchLabel({ placeKey, ...body });
     setBusy(false);
-    if (!ok) {
-      toast.error('Could not save that change.');
+    if (failure) {
+      toast.error(failure);
       return;
     }
     invalidate();
@@ -97,34 +97,31 @@ export default function PlaceActions({
 
   const split = async () => {
     setBusy(true);
-    const res = await fetch('/api/places/split', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key: placeKey }),
-    });
-    setBusy(false);
-    if (!res.ok) {
-      toast.error('Could not split that place.');
+    try {
+      await apiFetch('/api/places/split', { method: 'POST', body: JSON.stringify({ key: placeKey }) });
+    } catch (error) {
+      setBusy(false);
+      toast.error(error instanceof ApiError ? (error.serverMessage ?? 'Could not split that place.') : 'Could not split that place.');
       return;
     }
+    setBusy(false);
     invalidate();
     toast.success('Split. They count as separate places again.');
   };
 
   const deleteAll = async () => {
     setBusy(true);
-    const res = await fetch(`/api/places/${encodeURIComponent(placeKey)}/data`, {
-      method: 'DELETE',
-      credentials: 'include',
-    });
-    setBusy(false);
-    setConfirmOpen(false);
-    if (!res.ok) {
-      toast.error('Could not delete this place.');
+    let body: { visitCount: number; activityCount: number };
+    try {
+      body = await apiFetch(`/api/places/${encodeURIComponent(placeKey)}/data`, { method: 'DELETE' });
+    } catch (error) {
+      setBusy(false);
+      setConfirmOpen(false);
+      toast.error(error instanceof ApiError ? (error.serverMessage ?? 'Could not delete this place.') : 'Could not delete this place.');
       return;
     }
-    const body = (await res.json()) as { visitCount: number; activityCount: number };
+    setBusy(false);
+    setConfirmOpen(false);
     invalidate();
     toast.success(`Deleted ${body.visitCount} stays and ${body.activityCount} journeys.`);
     void navigate('/places');

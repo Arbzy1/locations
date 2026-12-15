@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useInvalidateLocationQueries, usePublicConfig } from "../../hooks/useApi";
 import { useSession } from "../../lib/auth";
 import { useUnits } from "../../lib/units";
+import { ApiError, apiFetch } from "../../lib/api-client";
 import { browserTimeZone, type DistanceUnit, formatDateTime, formatNumber, isValidIanaTimeZone } from "../../utils/format";
 import { Button } from "../ui/button";
 import { Card, CardTitle } from "../ui/card";
@@ -133,10 +134,8 @@ export default function SettingsDisplay({ onError, onMessage }: Props) {
     }
     setSaving(true);
     try {
-      const res = await fetch("/api/account/settings", {
+      await apiFetch("/api/account/settings", {
         method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           distanceUnit,
           timezone: trimmedTz || null,
@@ -149,13 +148,10 @@ export default function SettingsDisplay({ onError, onMessage }: Props) {
             : {}),
         }),
       });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string };
-        onError(body.error || "Could not save preferences");
-        return;
-      }
       invalidate();
       onMessage(includeTiles ? "Map tiles saved." : "Display preferences saved.");
+    } catch (error) {
+      onError(error instanceof ApiError ? (error.serverMessage ?? "Could not save preferences") : "Could not save preferences");
     } finally {
       setSaving(false);
     }
@@ -166,24 +162,19 @@ export default function SettingsDisplay({ onError, onMessage }: Props) {
     onError("");
     setSaving(true);
     try {
-      const res = await fetch("/api/account/settings", {
+      await apiFetch("/api/account/settings", {
         method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mapTileDarkUrl: null,
           mapTileLightUrl: null,
         }),
       });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string };
-        onError(body.error || "Could not reset custom map tiles");
-        return;
-      }
       setTileDark("");
       setTileLight("");
       invalidate();
       onMessage("Custom map tiles reset to defaults.");
+    } catch (error) {
+      onError(error instanceof ApiError ? (error.serverMessage ?? "Could not reset custom map tiles") : "Could not reset custom map tiles");
     } finally {
       setSaving(false);
     }
