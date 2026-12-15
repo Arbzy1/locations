@@ -267,7 +267,7 @@ export default function PlaceActions({
       </div>
 
       {/* Kept apart from everyday edits, so it is never one slip away. */}
-      <div className="mt-6 rounded-lg border border-train/40 p-3">
+      <div className="mt-6 rounded-lg border border-destructive/40 p-3">
         <h3 className="text-sm font-semibold text-text">Delete this place's history</h3>
         <p className="mt-1 text-xs text-text-muted">
           Removes every stay here, journeys to and from it, and GPS points within 200 m.

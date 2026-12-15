@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePublicConfig } from '../../hooks/useApi';
 import { loadTurnstile, setTurnstileProvider, type TurnstileApi } from '../../lib/turnstile';
 import { useTheme } from '../../lib/theme';
+import { InlineNote } from '../ui/states';
 
 const WAIT_MS = 15_000;
 
@@ -82,9 +83,9 @@ export default function TurnstileBox({ action }: { action: 'signup' | 'login' | 
     <div className="space-y-1">
       <div ref={box} className="min-h-[65px]" />
       {error && (
-        <p role="alert" className="text-xs text-train">
+        <InlineNote className="text-xs">
           {error}
-        </p>
+        </InlineNote>
       )}
     </div>
   );

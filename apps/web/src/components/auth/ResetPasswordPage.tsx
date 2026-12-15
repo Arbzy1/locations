@@ -5,6 +5,7 @@ import PasswordInput from './PasswordInput';
 import { Button } from '../ui/button';
 import { EjectField } from '../ui/eject-field';
 import AuthShell from './AuthShell';
+import { InlineNote } from '../ui/states';
 
 export default function ResetPasswordPage() {
   const [params] = useSearchParams();
@@ -62,7 +63,7 @@ export default function ResetPasswordPage() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </EjectField>
-          {error ? <p className="mb-3 text-sm text-train">{error}</p> : null}
+          {error ? <InlineNote className="mb-3">{error}</InlineNote> : null}
           <Button type="submit" className="w-full" title="Save new password" disabled={loading}>
             {loading ? 'Saving…' : 'Save password'}
           </Button>

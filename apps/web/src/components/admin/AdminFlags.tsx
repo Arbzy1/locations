@@ -7,6 +7,7 @@ import { Button } from "../ui/button";
 import { AlertDialog, AlertDialogContent } from "../ui/alert-dialog";
 import { AdminCard, AdminError, AdminSection } from "./AdminSection";
 import { AdminSkeletonList, AdminStatus, AdminTable, sourceStatus } from "./AdminUi";
+import { InlineNote } from "../ui/states";
 
 type FlagKey = "signup_disabled" | "landing_enabled" | "globe_enabled" | "demo_tour";
 
@@ -167,8 +168,8 @@ export function AdminFlagsPage() {
           </ul>
         )}
         {!isAdmin && <p className="mt-3 text-xs text-text-muted">Read-only for the developer role.</p>}
-        {mutation.isError && <p className="mt-3 text-sm text-train">{(mutation.error as Error).message}</p>}
-        {resetMut.isError && <p className="mt-3 text-sm text-train">{(resetMut.error as Error).message}</p>}
+        {mutation.isError && <InlineNote className="mt-3">{(mutation.error as Error).message}</InlineNote>}
+        {resetMut.isError && <InlineNote className="mt-3">{(resetMut.error as Error).message}</InlineNote>}
       </AdminCard>
       <AdminCard title="Recent flag actions">
         <AdminTable headers={["When", "Action", "Actor"]} empty={auditRows.length === 0} emptyLabel="No flag audits yet.">

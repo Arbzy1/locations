@@ -10,6 +10,7 @@ import AuthShell from './AuthShell';
 import GoogleButton from './GoogleButton';
 import { usePublicConfig } from '../../hooks/useApi';
 import TurnstileBox from './TurnstileBox';
+import { InlineNote } from '../ui/states';
 
 export default function SignupPage() {
   const { data: config } = usePublicConfig();
@@ -143,7 +144,7 @@ export default function SignupPage() {
               onChange={(e) => setOtp(e.target.value)}
             />
           </EjectField>
-          {otpError ? <p className="text-sm text-train">{otpError}</p> : null}
+          {otpError ? <InlineNote>{otpError}</InlineNote> : null}
           {resendMessage ? <p className="text-xs text-walk">{resendMessage}</p> : null}
           <Button
             type="button"
@@ -208,7 +209,7 @@ export default function SignupPage() {
                 onChange={(e) => setPassword(e.target.value)}
               />
             </EjectField>
-            {error ? <p className="mb-3 text-sm text-train">{error}</p> : null}
+            {error ? <InlineNote className="mb-3">{error}</InlineNote> : null}
             <TurnstileBox action="signup" />
             <Button type="submit" className="w-full" title="Create account" disabled={loading || googleLoading}>
               {loading ? 'Creating…' : 'Sign up'}

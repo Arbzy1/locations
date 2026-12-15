@@ -21,6 +21,7 @@ import {
   jobStatus,
   roleStatus,
 } from "./AdminUi";
+import { InlineNote } from "../ui/states";
 
 type UserRow = {
   id: string;
@@ -401,7 +402,7 @@ export function AdminUserDetailPage() {
                     {latestImport && <AdminStatus tone={latestImport.tone}>{latestImport.label}</AdminStatus>}
                     <span className="text-xs text-text-muted">{data.latestImport.ageMinutes} min</span>
                   </span>
-                  {data.latestImport.error && <span className="text-xs text-train">{data.latestImport.error}</span>}
+                  {data.latestImport.error && <InlineNote className="text-xs" live={false}>{data.latestImport.error}</InlineNote>}
                 </span>
               ) : (
                 "None"
@@ -415,7 +416,7 @@ export function AdminUserDetailPage() {
                     <span className="font-mono text-xs">{data.latestExport.id}</span>
                     {latestExport && <AdminStatus tone={latestExport.tone}>{latestExport.label}</AdminStatus>}
                   </span>
-                  {data.latestExport.error && <span className="text-xs text-train">{data.latestExport.error}</span>}
+                  {data.latestExport.error && <InlineNote className="text-xs" live={false}>{data.latestExport.error}</InlineNote>}
                 </span>
               ) : (
                 "None"

@@ -21,6 +21,7 @@ import type {
   Propulsion,
   ViaDraft,
 } from "../../../lib/brim/estimate/types";
+import { InlineNote } from "../../ui/states";
 
 function StopBadge({ label }: { label: string }) {
   return (
@@ -153,9 +154,9 @@ export function TripComposer({
       <>
         <p className="mb-1 text-text-muted">True journey cost</p>
         {stale ? (
-          <p className="mb-3 text-sm text-train">
+          <InlineNote tone="warning" className="mb-3">
             Last estimate on this device. Edit the trip or move a pin to refresh.
-          </p>
+          </InlineNote>
         ) : null}
         <div className="mb-3 flex gap-2">
           <div className="flex flex-col items-center" aria-hidden>
@@ -196,14 +197,14 @@ export function TripComposer({
           <p className="mb-3 text-xs text-text-muted">Sample prices: live fuel and traffic data are off.</p>
         ) : null
       ) : (
-        <p className="mb-3 text-sm text-train">
+        <InlineNote className="mb-3">
           Could not reach the journey cost service. Refresh to try again.
-        </p>
+        </InlineNote>
       )}
       {stale ? (
-        <p className="mb-3 text-sm text-train">
+        <InlineNote tone="warning" className="mb-3">
           Showing a stored snapshot. Move a pin or tap Estimate to refresh live prices and traffic.
-        </p>
+        </InlineNote>
       ) : null}
 
       <Form onSubmit={onSubmit}>
@@ -332,9 +333,9 @@ export function TripComposer({
               </Button>
             </div>
             {geoError ? (
-              <p id="geo-error" className="mt-1 text-xs text-train" role="alert">
+              <InlineNote id="geo-error" className="mt-1 text-xs">
                 {geoError}
-              </p>
+              </InlineNote>
             ) : null}
           </div>
         </div>

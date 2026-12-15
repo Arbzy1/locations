@@ -155,7 +155,7 @@ export default function SettingsTimeline({ onError }: Props) {
       {/* A failed import is shown here, not in the page-wide error bar, so it does not
           follow the user to Account, Display and the other sections. */}
       {latest?.status === "error" && (
-        <Card className="border-train/50" role="status">
+        <Card className="border-destructive/50" role="status">
           <p className="text-sm font-medium text-text">Your last import did not finish</p>
           <p className="mt-1 text-sm text-text-muted">
             {latest.error || "Import failed."}

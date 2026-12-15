@@ -19,6 +19,7 @@
   --color-visit: var(--visit);
   --color-admin: var(--admin);
   --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
   --color-background: var(--bg);
   --color-foreground: var(--text);
   --color-primary: var(--accent);
@@ -57,7 +58,10 @@
   --fly: #79c0ff;
   --visit: #bc8cff;
   --admin: var(--visit);
-  --destructive: #f85149;
+  /* Errors and warnings stay the same in every colour mood, so they always look like
+     what they are. Both read at 4.5:1 or better on all of them (moods.test.ts). */
+  --destructive: #ff7b72;
+  --warning: #d29922;
   /* Transport modes on maps and mode chips: one hue each, apart from each other and from
      stays (--visit) and selection (--accent). */
   --mode-walking: #3fb950;
@@ -97,7 +101,8 @@
   --fly: #0969da;
   --visit: #8250df;
   --admin: var(--visit);
-  --destructive: #cf222e;
+  --destructive: #b91c1c;
+  --warning: #7d4e00;
   --mode-walking: #1a7f37;
   --mode-cycling: #0f766e;
   --mode-car: #1f4fbf;

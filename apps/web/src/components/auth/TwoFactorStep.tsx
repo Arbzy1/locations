@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { authClient } from '../../lib/auth';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
+import { InlineNote } from '../ui/states';
 
 /** The second step of a password sign-in for accounts with two-step sign-in on. */
 export default function TwoFactorStep({ onCancel }: { onCancel: () => void }) {
@@ -53,7 +54,7 @@ export default function TwoFactorStep({ onCancel }: { onCancel: () => void }) {
         <input type="checkbox" className="h-4 w-4" checked={trust} onChange={(e) => setTrust(e.target.checked)} />
         Don&apos;t ask again on this device for 30 days
       </label>
-      {error ? <p className="text-sm text-train">{error}</p> : null}
+      {error ? <InlineNote>{error}</InlineNote> : null}
       <Button type="submit" className="w-full" disabled={loading || !code.trim()}>
         {loading ? 'Checking…' : 'Sign in'}
       </Button>

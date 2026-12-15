@@ -11,6 +11,7 @@ import { Input } from "../../ui/input";
 import { Label } from "../../ui/label";
 import { formatBrimMiles, mpgToL100km, mphToKmh } from "../../../lib/brim/units";
 import { useUnits } from "../../../lib/units";
+import { InlineNote } from "../../ui/states";
 
 export type FuelPlayReport = { result: PlayFuelSuccess | null; engaged: boolean };
 
@@ -174,7 +175,7 @@ export function FuelPlay({
       <p className="mt-1 text-sm text-text-muted">
         The mpg is the economy at the speed on its label. Slower steady driving uses less fuel. Stops are not included.
       </p>
-      {priceNote ? <p className="mt-2 text-sm text-train">{priceNote}</p> : null}
+      {priceNote ? <InlineNote tone="warning" className="mt-2">{priceNote}</InlineNote> : null}
 
       <div className="mt-3 grid gap-3">
         <FormItem>
@@ -298,9 +299,11 @@ export function FuelPlay({
       </div>
 
       {issueList.length > 0 ? (
-        <ul role="alert" className="mt-3 space-y-1 text-sm text-train">
+        <ul role="alert" className="mt-3 space-y-1">
           {issueList.map((issue) => (
-            <li key={`${issue.field}:${issue.message}`}>{issue.message}</li>
+            <li key={`${issue.field}:${issue.message}`}>
+              <InlineNote live={false}>{issue.message}</InlineNote>
+            </li>
           ))}
         </ul>
       ) : null}

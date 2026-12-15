@@ -6,6 +6,7 @@ import { Button } from "../ui/button";
 import { EjectField } from "../ui/eject-field";
 import { AdminCard, AdminError, AdminSection } from "./AdminSection";
 import { AdminLoadMore, AdminSkeletonList, AdminStat, AdminStatus, AdminTable, jobStatus } from "./AdminUi";
+import { InlineNote } from "../ui/states";
 
 type Imports = {
   stuckCount: number;
@@ -101,7 +102,7 @@ export function AdminImportsPage() {
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex flex-col gap-1">
-                        {job.error && <span className="text-xs text-train">{job.error}</span>}
+                        {job.error && <InlineNote className="text-xs" live={false}>{job.error}</InlineNote>}
                         {isAdmin && stuck && (
                           <Button
                             type="button"
@@ -120,7 +121,7 @@ export function AdminImportsPage() {
               })}
             </AdminTable>
             <AdminLoadMore hidden={!list.hasNextPage} disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()} />
-            {fail.isError && <p className="mt-2 text-sm text-train">{(fail.error as Error).message}</p>}
+            {fail.isError && <InlineNote className="mt-2">{(fail.error as Error).message}</InlineNote>}
           </>
         )}
       </AdminCard>

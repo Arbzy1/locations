@@ -7,6 +7,7 @@ import { TIMEZONE_SKEW_COPY } from '../explorer/ImportDropZone';
 import ChangelogList from '../marketing/ChangelogList';
 import GetStarted from '../shell/GetStarted';
 import { useSession } from '../../lib/auth';
+import { InlineNote } from '../ui/states';
 
 /** `/onboarding` is the same first-run screen new accounts land on. */
 export function OnboardingPage() {
@@ -32,7 +33,7 @@ export function ImportsPage() {
         {jobs.map((j) => (
           <li key={j.id} className="rounded-lg border border-border bg-bg px-3 py-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className={`font-medium ${j.status === 'error' ? 'text-train' : 'text-text'}`}>
+              <span className={`font-medium ${j.status === 'error' ? 'text-destructive' : 'text-text'}`}>
                 {IMPORT_STATUS[j.status] ?? j.status}
               </span>
               <span className="text-xs text-text-muted">{formatDate(j.createdAt)}</span>
@@ -43,7 +44,7 @@ export function ImportsPage() {
                 {j.chosenFile ? ` · ${j.chosenFile}` : ''}
               </div>
             )}
-            {j.error && <div className="text-train">{j.error}</div>}
+            {j.error && <InlineNote live={false}>{j.error}</InlineNote>}
           </li>
         ))}
         {jobs.length === 0 && <p className="text-text-muted">No imports yet.</p>}
