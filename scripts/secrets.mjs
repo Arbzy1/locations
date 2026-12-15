@@ -10,14 +10,26 @@
  *   npm run secrets:rotate -- --env staging
  */
 import { randomBytes } from "node:crypto";
+import { pathToFileURL } from "node:url";
 import { expandEnvNames, takeEnvFlag } from "./env-paths.mjs";
 import { isBlankSecret, loadMergedEnv, writeKeyToEnvPair } from "./env-file.mjs";
 import { pushWorkerSecrets } from "./cf-sync.mjs";
 
 const SECRET_KEYS = [
   { key: "BETTER_AUTH_SECRET", generate: () => randomBytes(32).toString("hex"), label: "32-byte hex" },
-  { key: "VRM_ENCRYPTION_KEY", generate: () => randomBytes(32).toString("base64url"), label: "32-byte base64url" },
+  { key: "VRM_ENCRYPTION_KEY", generate: () => randomBytes(32).toString("base64url"), label: "32-byte base64url", keep: true },
 ];
+
+/**
+ * Whether to write a new value. `keep` marks a key that stored data is encrypted with:
+ * replacing it makes that data unreadable for good, so a real one is never overwritten.
+ * @param {{ keep?: boolean }} spec
+ * @param {{ force: boolean, rotate: boolean }} opts
+ * @param {boolean} hasReal
+ */
+export function shouldReplace(spec, opts, hasReal) {
+  return !hasReal || ((opts.rotate || opts.force) && !spec.keep);
+}
 
 /** @param {string[]} argv */
 function parseArgs(argv) {
@@ -59,13 +71,18 @@ function main() {
   for (const name of selected) {
     console.log(`\n[${name}]`);
     const merged = loadMergedEnv(name);
-    for (const { key, generate, label } of SECRET_KEYS) {
+    for (const spec of SECRET_KEYS) {
+      const { key, generate, label } = spec;
       const current = merged[key];
       const hasReal = !isBlankSecret(current);
 
-      if (!opts.rotate && !opts.force && hasReal) {
+      if (!shouldReplace(spec, opts, hasReal)) {
         writeKeyToEnvPair(name, key, current);
-        console.log(`  ${key} already set (use --force or secrets:rotate to replace).`);
+        console.log(
+          spec.keep
+            ? `  ${key} kept: saved number plates are encrypted with it.`
+            : `  ${key} already set (use --force or secrets:rotate to replace).`,
+        );
       } else {
         const secret = generate();
         writeKeyToEnvPair(name, key, secret);
@@ -87,4 +104,4 @@ function main() {
   console.log("");
 }
 
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

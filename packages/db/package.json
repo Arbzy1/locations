@@ -23,6 +23,7 @@
     "create-user": "tsx src/create-user.ts",
     "create-demo": "tsx src/create-demo.ts",
     "promote-user": "tsx src/promote-user.ts",
+    "restore-tenant": "tsx src/restore-tenant.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
