@@ -4,6 +4,8 @@ import { useDayData, useDays, useSources } from '../../hooks/useApi';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
 import MapView from './Map';
 import Timeline from './Timeline';
+import DayTable from './DayTable';
+import { useDayListView } from '../../lib/explorer/day-list';
 import DayEditTools from './DayEditTools';
 import DayPhotos from './DayPhotos';
 import { loadPhotos, photosForDay, type LoadedPhoto } from '../../lib/photos/day-photos';
@@ -42,6 +44,11 @@ const LINE_VARIANTS: { id: LineVariant; label: string; title: string }[] = [
   { id: 'predicted', label: 'Predicted', title: 'A road route through your GPS points, or the rail line for a train' },
   { id: 'points', label: 'Points', title: 'Only the GPS points your phone recorded, with no lines between them' },
 ];
+
+const LIST_VIEWS = [
+  { id: 'timeline', label: 'Timeline', title: 'List the day as a timeline' },
+  { id: 'table', label: 'Table', title: 'List the day as a table' },
+] as const;
 
 function formatMeters(m: number): string {
   return m >= 1000 ? `${formatNumber(m / 1000, 1)} km` : `${Math.round(m)} m`;
@@ -95,6 +102,7 @@ function plainDayStage(stage: string | undefined) {
 }
 
 export default function DayView({ initialDate }: Props) {
+  const [listView, setListView] = useDayListView();
   const navigate = useNavigate();
   const { data: allDays } = useDays();
   const { isDesktop, isPhone, isTablet } = useBreakpoint();
@@ -650,17 +658,43 @@ export default function DayView({ initialDate }: Props) {
           </div>
         ) : dayData && !('error' in dayData) ? (
           <>
-          <Timeline
-            visits={dayData.visits}
-            activities={dayData.activities}
-            connectors={dayData.connectors}
-            date={selectedDate}
-            activeTime={playTime}
-            onVisitClick={handleVisitOnMap}
-            onActivityClick={handleActivityOnMap}
-            onUnknownClick={handleUnknownOnMap}
-            sourceColors={sourceColors}
-          />
+          <div role="group" aria-label="Show this day as" className="grid grid-cols-2 gap-1 border-b border-border p-2">
+            {LIST_VIEWS.map((v) => (
+              <Button
+                key={v.id}
+                variant={listView === v.id ? 'default' : 'ghost'}
+                size="sm"
+                aria-pressed={listView === v.id}
+                title={v.title}
+                onClick={() => setListView(v.id)}
+              >
+                {v.label}
+              </Button>
+            ))}
+          </div>
+          {listView === 'table' ? (
+            <DayTable
+              visits={dayData.visits}
+              activities={dayData.activities}
+              connectors={dayData.connectors}
+              date={selectedDate}
+              onVisitClick={handleVisitOnMap}
+              onActivityClick={handleActivityOnMap}
+              onUnknownClick={handleUnknownOnMap}
+            />
+          ) : (
+            <Timeline
+              visits={dayData.visits}
+              activities={dayData.activities}
+              connectors={dayData.connectors}
+              date={selectedDate}
+              activeTime={playTime}
+              onVisitClick={handleVisitOnMap}
+              onActivityClick={handleActivityOnMap}
+              onUnknownClick={handleUnknownOnMap}
+              sourceColors={sourceColors}
+            />
+          )}
           {selectedDate && (
             <DayPhotos
               date={selectedDate}
@@ -699,7 +733,11 @@ export default function DayView({ initialDate }: Props) {
   );
 
   const mapWithOverlay = (
-    <div className="relative min-h-0 flex-1">
+    <div
+      role="region"
+      aria-label="Map of this day. The Day View panel lists the same stays and journeys, and can show them as a table."
+      className="relative min-h-0 flex-1"
+    >
       <MapView {...mapProps} hideMiniMap={Boolean(!barInPanel && playbackBar)} />
       {!barInPanel && playbackBar && (
         <div className={`pointer-events-none absolute z-[1000] ${overlayClass}`}>
