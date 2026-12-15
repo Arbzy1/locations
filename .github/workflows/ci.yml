@@ -62,10 +62,14 @@ jobs:
         run: |
           printf "DATABASE_URL=%s\nBETTER_AUTH_SECRET=%s\nBETTER_AUTH_URL=%s\n" "$CI_DB_APP_URL" "$BETTER_AUTH_SECRET" "$BETTER_AUTH_URL" > .dev.vars
           export DATABASE_URL="$CI_DB_OWNER_URL"
-          npm run auth:create-demo | grep -E "^DEMO_(EMAIL|PASSWORD)=" >> .dev.vars
+          # Passed as flags below: wrangler only reads the [secrets] keys from .dev.vars.
+          DEMO_LOGIN="$(npm run auth:create-demo)"
+          DEMO_EMAIL="$(sed -n 's/^DEMO_EMAIL=//p' <<< "$DEMO_LOGIN")"
+          DEMO_PASSWORD="$(sed -n 's/^DEMO_PASSWORD=//p' <<< "$DEMO_LOGIN")"
+          echo "::add-mask::$DEMO_PASSWORD"
           npm run db:import-demo
           unset DATABASE_URL
-          npx wrangler dev --port 8787 > wrangler.log 2>&1 &
+          npx wrangler dev --port 8787 --var "DEMO_EMAIL:$DEMO_EMAIL" --var "DEMO_PASSWORD:$DEMO_PASSWORD" > wrangler.log 2>&1 &
           for i in $(seq 1 60); do
             curl -sf http://127.0.0.1:8787/api/health && break
             sleep 1
