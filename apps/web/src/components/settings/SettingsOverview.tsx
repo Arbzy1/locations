@@ -71,7 +71,7 @@ export default function SettingsOverview({ name, email, emailVerified, onSelect 
             <Button type="button" title="Open Timeline import to try again" onClick={() => onSelect("data")}>
               Try again
             </Button>
-            <Button asChild variant="outline">
+            <Button title="See every past import" asChild variant="outline">
               <Link to="/imports" title="See every past import">
                 Import history
               </Link>

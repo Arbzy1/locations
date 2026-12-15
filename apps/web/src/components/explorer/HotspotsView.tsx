@@ -193,7 +193,7 @@ function AreaDetails({
           <p className="text-text">
             {twins.length === 1 ? 'Another place' : `${twins.length} other places`} called “{area.label}” {twins.length === 1 ? 'is' : 'are'} right next to this one.
           </p>
-          <Button type="button" size="sm" className="mt-2" disabled={saving} onClick={() => void mergeTwins()}>
+          <Button title="Merge these places, which share a name" type="button" size="sm" className="mt-2" disabled={saving} onClick={() => void mergeTwins()}>
             Count as one place
           </Button>
         </div>

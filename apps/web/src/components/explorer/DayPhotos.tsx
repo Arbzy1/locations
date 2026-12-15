@@ -42,15 +42,16 @@ export default function DayPhotos({ date, all, placed, unplaced, onLoad, onClear
         </h3>
         <div className="flex gap-1">
           {all.length ? (
-            <Button type="button" size="sm" variant="ghost" onClick={onClear}>
+            <Button title="Remove the photos from the map" type="button" size="sm" variant="ghost" onClick={onClear}>
               Clear
             </Button>
           ) : null}
-          <Button type="button" size="sm" variant="outline" disabled={Boolean(busy)} onClick={() => input.current?.click()}>
+          <Button title="Choose photos from this device. They are never uploaded" type="button" size="sm" variant="outline" disabled={Boolean(busy)} onClick={() => input.current?.click()}>
             {busy ? `Reading ${busy.done} of ${busy.total}…` : all.length ? 'Add more' : 'Add photos'}
           </Button>
         </div>
         <input
+          title="Choose photos to show on the map"
           ref={input}
           type="file"
           accept="image/jpeg,image/heic,image/heif,.jpg,.jpeg,.heic,.heif"
@@ -103,6 +104,7 @@ export default function DayPhotos({ date, all, placed, unplaced, onLoad, onClear
             <div className="mt-2 flex flex-wrap gap-1" aria-label="Days with photos">
               {days.slice(0, 12).map((d) => (
                 <button
+                  title={`Open ${formatDate(d.date)}`}
                   key={d.date}
                   type="button"
                   onClick={() => onGoToDay(d.date)}

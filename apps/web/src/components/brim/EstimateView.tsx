@@ -1724,7 +1724,7 @@ export function EstimateView() {
             {estimate || !playSlot ? null : playOpen ? (
               <Card>
                 {playSlot}
-                <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => setPlayOpen(false)}>
+                <Button title="Hide the fuel price sliders" type="button" variant="ghost" size="sm" className="mt-2" onClick={() => setPlayOpen(false)}>
                   Hide
                 </Button>
               </Card>

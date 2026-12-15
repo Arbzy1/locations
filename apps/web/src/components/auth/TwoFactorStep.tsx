@@ -41,6 +41,7 @@ export default function TwoFactorStep({ onCancel }: { onCancel: () => void }) {
           : 'Enter the 6-digit code from your authenticator app.'}
       </p>
       <Input
+        title={backup ? 'One of your saved backup codes' : 'The 6-digit code from your authenticator app'}
         value={code}
         onChange={(e) => setCode(e.target.value)}
         inputMode={backup ? 'text' : 'numeric'}
@@ -51,15 +52,16 @@ export default function TwoFactorStep({ onCancel }: { onCancel: () => void }) {
         aria-label={backup ? 'Backup code' : 'Authenticator code'}
       />
       <label className="flex min-h-11 items-center gap-2 text-sm text-text-muted">
-        <input type="checkbox" className="h-4 w-4" checked={trust} onChange={(e) => setTrust(e.target.checked)} />
+        <input title="Skip this step on this device for 30 days" type="checkbox" className="h-4 w-4" checked={trust} onChange={(e) => setTrust(e.target.checked)} />
         Don&apos;t ask again on this device for 30 days
       </label>
       {error ? <InlineNote>{error}</InlineNote> : null}
-      <Button type="submit" className="w-full" disabled={loading || !code.trim()}>
+      <Button title="Check the code and sign in" type="submit" className="w-full" disabled={loading || !code.trim()}>
         {loading ? 'Checking…' : 'Sign in'}
       </Button>
       <div className="flex justify-between text-sm">
         <button
+          title={backup ? 'Enter a code from your authenticator app instead' : 'Enter a saved backup code instead'}
           type="button"
           className="text-accent underline"
           onClick={() => {
@@ -70,7 +72,7 @@ export default function TwoFactorStep({ onCancel }: { onCancel: () => void }) {
         >
           {backup ? 'Use the authenticator app' : 'Use a backup code'}
         </button>
-        <button type="button" className="text-text-muted underline" onClick={onCancel}>
+        <button title="Go back to email and password" type="button" className="text-text-muted underline" onClick={onCancel}>
           Back
         </button>
       </div>

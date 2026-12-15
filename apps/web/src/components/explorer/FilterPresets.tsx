@@ -84,13 +84,13 @@ export default function FilterPresets() {
               Delete {p.name}
             </Button>
           ))}
-          <Button type="button" variant="ghost" size="sm" onClick={() => setSaving(false)}>
+          <Button title="Finish editing saved views" type="button" variant="ghost" size="sm" onClick={() => setSaving(false)}>
             Done
           </Button>
         </div>
       )}
       {saving && presets.length === 0 && (
-        <Button type="button" variant="ghost" size="sm" onClick={() => setSaving(false)}>
+        <Button title="Cancel saving this view" type="button" variant="ghost" size="sm" onClick={() => setSaving(false)}>
           Cancel
         </Button>
       )}

@@ -5,6 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
+import controlTitle from './eslint-rules/control-title.js'
 
 export default defineConfig([
   globalIgnores(['dist', 'public/sw.js']),
@@ -21,7 +22,9 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    plugins: { locations: { rules: { 'control-title': controlTitle } } },
     rules: {
+      'locations/control-title': 'error',
       // Use AlertDialog: browser dialogs ignore the theme and some browsers block them.
       'no-alert': 'error',
       'react-hooks/rules-of-hooks': 'error',
@@ -54,6 +57,13 @@ export default defineConfig([
     rules: {
       // shadcn/ui barrels and theme helpers export non-components alongside components.
       'react-refresh/only-export-components': 'off',
+    },
+  },
+  {
+    files: ['src/components/ui/**/*.tsx', 'src/components/auth/PasswordInput.tsx'],
+    rules: {
+      // Wrappers pass on the title their caller gives them.
+      'locations/control-title': ['error', { allowSpread: true }],
     },
   },
   {

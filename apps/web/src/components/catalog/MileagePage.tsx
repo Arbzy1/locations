@@ -249,6 +249,7 @@ export default function MileagePage() {
           )}
           <label className="ml-auto inline-flex min-h-11 items-center gap-2 text-sm text-text-muted">
             <input
+              title="Show only journeys marked as business"
               type="checkbox"
               checked={onlyBusiness}
               onChange={(e) => setOnlyBusiness(e.target.checked)}
@@ -297,7 +298,7 @@ export default function MileagePage() {
         </ul>
       )}
       {visible.length > shown && (
-        <Button type="button" variant="ghost" className="w-full" onClick={() => setShown((n) => n + PAGE)}>
+        <Button title="Show more journeys" type="button" variant="ghost" className="w-full" onClick={() => setShown((n) => n + PAGE)}>
           Show more ({visible.length - shown} left)
         </Button>
       )}
@@ -381,6 +382,7 @@ function Destinations({
   return (
     <section aria-label="Places you drove to" className="rounded-xl border border-border bg-bg">
       <button
+        title="Mark every journey to a place as business or personal"
         type="button"
         className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm font-medium text-text"
         aria-expanded={open}
@@ -425,6 +427,7 @@ function DestinationRow({
       </div>
       {!all && (
         <input
+          title="Why you drove there, printed on the claim"
           className="h-11 w-44 rounded-lg border border-border bg-bg px-3 text-sm text-text"
           value={purpose}
           maxLength={MILEAGE_PURPOSE_MAX}
