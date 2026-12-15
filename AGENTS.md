@@ -108,6 +108,8 @@ Icon-only buttons also need `aria-label` (may match `title`).
 Do not leave controls with only visible text and no `title`.
 
 Forward `title` through wrappers like `PasswordInput` onto the underlying input. Show/hide toggles inside wrappers need their own `title` too.
+
+`npm run lint:web` enforces this (`locations/control-title`, in `apps/web/eslint-rules/`). A new control component needs adding to its list.
 <!-- /sync:cursor-rule -->
 
 ### Motion and transitions

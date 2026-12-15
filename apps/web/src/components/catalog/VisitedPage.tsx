@@ -91,7 +91,7 @@ function AreaDays({ name, code, cells, onClose }: { name: string; code: string; 
             </span>
           ) : null}
         </h4>
-        <button type="button" onClick={onClose} className="min-h-9 px-2 text-xs text-text-muted hover:text-text">
+        <button title="Close the list of days" type="button" onClick={onClose} className="min-h-9 px-2 text-xs text-text-muted hover:text-text">
           Close
         </button>
       </div>
@@ -99,7 +99,7 @@ function AreaDays({ name, code, cells, onClose }: { name: string; code: string; 
       {isError && (
         <p className="mt-2 text-xs text-text-muted">
           Could not load the days.{' '}
-          <button type="button" className="text-accent hover:underline" onClick={() => void refetch()}>
+          <button title="Load the days again" type="button" className="text-accent hover:underline" onClick={() => void refetch()}>
             Try again
           </button>
         </p>
@@ -118,7 +118,7 @@ function AreaDays({ name, code, cells, onClose }: { name: string; code: string; 
         </ul>
       )}
       {days.length > shown.length && (
-        <button type="button" onClick={() => setAll(true)} className="mt-2 min-h-9 text-xs text-accent hover:underline">
+        <button title="Show every day you were here" type="button" onClick={() => setAll(true)} className="mt-2 min-h-9 text-xs text-accent hover:underline">
           Show all {days.length} days
         </button>
       )}
@@ -332,6 +332,7 @@ export function VisitedPage() {
             <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Area type">
               {TABS.map((t) => (
                 <button
+                  title={`Show ${t.label.toLowerCase()}`}
                   key={t.id}
                   type="button"
                   role="tab"

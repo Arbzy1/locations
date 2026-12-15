@@ -310,6 +310,7 @@ export default function RangeInsightsCard() {
                       {!isDemo && (
                         <label className="flex h-11 w-11 shrink-0 items-center justify-center">
                           <input
+                            title={`Select ${p.label} to merge it with another place`}
                             type="checkbox"
                             className="h-5 w-5"
                             checked={selected.includes(p.key)}
@@ -343,7 +344,7 @@ export default function RangeInsightsCard() {
               {!isDemo && selected.length === 1 && (
                 <div className="sticky bottom-0 mt-2 flex items-center justify-between gap-2 rounded-lg border border-border bg-surface p-2 text-sm text-text-muted">
                   <span>Tick one more place to merge.</span>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setSelected([])}>
+                  <Button title="Clear the selected places" type="button" size="sm" variant="ghost" onClick={() => setSelected([])}>
                     Clear
                   </Button>
                 </div>
@@ -371,7 +372,7 @@ export default function RangeInsightsCard() {
                   <Button type="submit" size="sm" disabled={busy || !mergeName.trim()} title="Count the selected places as one">
                     Merge {selected.length}
                   </Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setSelected([])}>
+                  <Button title="Clear the selected places" type="button" size="sm" variant="ghost" onClick={() => setSelected([])}>
                     Clear
                   </Button>
                 </form>

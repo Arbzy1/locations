@@ -114,6 +114,7 @@ export default function SettingsTwoFactor({ onMessage, onError }: Props) {
             ))}
           </ul>
           <Button
+            title="Copy the backup codes"
             type="button"
             variant="outline"
             className="mt-3"
@@ -147,6 +148,7 @@ export default function SettingsTwoFactor({ onMessage, onError }: Props) {
           </ol>
           <EjectField label="Code from the app" htmlFor="two-factor-code" className="max-w-xs">
             <Input
+              title="The 6-digit code from your authenticator app"
               id="two-factor-code"
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -156,10 +158,10 @@ export default function SettingsTwoFactor({ onMessage, onError }: Props) {
             />
           </EjectField>
           <div className="flex gap-2">
-            <Button type="button" disabled={busy || code.replace(/\s+/g, "").length < 6} onClick={() => void confirm()}>
+            <Button title="Check the code and turn on two-step sign-in" type="button" disabled={busy || code.replace(/\s+/g, "").length < 6} onClick={() => void confirm()}>
               Turn on
             </Button>
-            <Button type="button" variant="ghost" onClick={() => setSetup(null)}>
+            <Button title="Cancel setting up two-step sign-in" type="button" variant="ghost" onClick={() => setSetup(null)}>
               Cancel
             </Button>
           </div>
@@ -168,10 +170,10 @@ export default function SettingsTwoFactor({ onMessage, onError }: Props) {
         <>
           {passwordField}
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" disabled={busy || !password} onClick={() => void newCodes()}>
+            <Button title="Make new backup codes. The old ones stop working" type="button" variant="outline" disabled={busy || !password} onClick={() => void newCodes()}>
               New backup codes
             </Button>
-            <Button type="button" variant="outline" disabled={busy || !password} onClick={() => void turnOff()}>
+            <Button title="Turn off two-step sign-in" type="button" variant="outline" disabled={busy || !password} onClick={() => void turnOff()}>
               Turn off
             </Button>
           </div>
@@ -179,7 +181,7 @@ export default function SettingsTwoFactor({ onMessage, onError }: Props) {
       ) : (
         <>
           {passwordField}
-          <Button type="button" variant="outline" disabled={busy || !password} onClick={() => void start()}>
+          <Button title="Set up two-step sign-in with an authenticator app" type="button" variant="outline" disabled={busy || !password} onClick={() => void start()}>
             Set up two-step sign-in
           </Button>
         </>

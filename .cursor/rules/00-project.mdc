@@ -109,6 +109,8 @@ Do not leave controls with only visible text and no `title`.
 
 Forward `title` through wrappers like `PasswordInput` onto the underlying input. Show/hide toggles inside wrappers need their own `title` too.
 
+`npm run lint:web` enforces this (`locations/control-title`, in `apps/web/eslint-rules/`). A new control component needs adding to its list.
+
 ### Motion and transitions
 
 Interactive chrome uses **Motion** (`motion/react`). Do not ship dead controls with only a colour swap.

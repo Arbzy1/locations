@@ -61,7 +61,7 @@ export default function GuidesPage() {
         {GUIDE_BODIES[guide.slug]}
       </article>
       <div className="max-w-2xl space-y-3 border-t border-border pt-6">
-        <Button asChild>
+        <Button title="See your Timeline file on a map, without an account" asChild>
           <Link to="/view">Open the free Timeline viewer</Link>
         </Button>
         <h2 className="pt-2 font-semibold text-text">More guides</h2>

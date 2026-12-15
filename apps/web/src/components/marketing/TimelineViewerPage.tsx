@@ -75,6 +75,7 @@ export default function TimelineViewerPage() {
             Timeline.json from your phone, location-history.json, Records.json, or the Takeout .zip.
           </p>
           <input
+            title="Choose a Timeline JSON or Takeout zip. It stays on this device"
             ref={input}
             type="file"
             accept=".json,.zip,application/json,application/zip"
@@ -82,7 +83,7 @@ export default function TimelineViewerPage() {
             id="timeline-file"
             onChange={(e) => void open(e.target.files?.[0])}
           />
-          <Button asChild disabled={busy}>
+          <Button title="Choose a Timeline JSON or Takeout zip. It stays on this device" asChild disabled={busy}>
             <label htmlFor="timeline-file" className="cursor-pointer">
               {busy ? 'Reading your file…' : 'Choose a file'}
             </label>
@@ -179,10 +180,10 @@ function Preview({ preview: p }: { preview: TimelinePreview }) {
           journey, fixed when Google got it wrong, with year reviews, streaks and the places you have been.
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button asChild>
+          <Button title="Create a free account" asChild>
             <Link to="/signup">Create a free account</Link>
           </Button>
-          <Button asChild variant="outline">
+          <Button title="Compare the free and Pro plans" asChild variant="outline">
             <Link to="/pricing">See what Pro adds</Link>
           </Button>
         </div>
