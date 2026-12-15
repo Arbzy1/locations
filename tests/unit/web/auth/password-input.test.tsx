@@ -14,6 +14,6 @@ describe("PasswordInput", () => {
 
     await user.click(screen.getByRole("button", { name: "Show password" }));
     expect(input).toHaveAttribute("type", "text");
-    expect(screen.getByRole("button", { name: "Hide password" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hide password" })).toHaveAttribute("title", "Hide password");
   });
 });
