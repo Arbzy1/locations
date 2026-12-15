@@ -14,6 +14,8 @@ const IMG_SRC =
 const CONNECT_SRC =
   "connect-src 'self' https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.maptiler.com https://*.mapbox.com https://router.project-osrm.org https://nominatim.openstreetmap.org";
 
+export const CSP_REPORT_PATH = "/api/csp-report";
+
 export function buildCsp(extraCspSources?: string): string {
   const extra = extraCspSources?.trim() ? ` ${extraCspSources.trim()}` : "";
   return [
@@ -21,7 +23,11 @@ export function buildCsp(extraCspSources?: string): string {
     // Turnstile's widget script and frame (sign-in pages, when configured).
     "script-src 'self' https://challenges.cloudflare.com",
     "frame-src https://challenges.cloudflare.com",
+    // No style attributes in HTML. <style> tags stay allowed: Radix, Sonner, Motion and the
+    // colour moods add them at run time. The first line is for browsers without the other two.
     "style-src 'self' 'unsafe-inline'",
+    "style-src-elem 'self' 'unsafe-inline'",
+    "style-src-attr 'none'",
     `${IMG_SRC}${extra}`,
     `${CONNECT_SRC}${extra}`,
     "font-src 'self' data:",
@@ -30,6 +36,7 @@ export function buildCsp(extraCspSources?: string): string {
     "base-uri 'none'",
     "frame-ancestors 'none'",
     "form-action 'self'",
+    `report-uri ${CSP_REPORT_PATH}`,
   ].join("; ");
 }
 

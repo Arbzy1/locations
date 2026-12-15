@@ -20,6 +20,15 @@ describe("applySecurityHeaders", () => {
     expect(headers.get("Content-Security-Policy-Report-Only")).toBeNull();
   });
 
+  it.each([true, false])("blocks style attributes and asks for reports (enforced: %s)", (enforceCsp) => {
+    const headers = new Headers();
+    applySecurityHeaders(headers, { isProductionHttps: false, noStore: false, enforceCsp });
+    const csp = headers.get(enforceCsp ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only") ?? "";
+    expect(csp).toContain("style-src-attr 'none'");
+    expect(csp).toContain("report-uri /api/csp-report");
+    expect(csp).toContain("script-src 'self' https://challenges.cloudflare.com;");
+  });
+
   it("appends extra tile hosts to img-src and connect-src", () => {
     const headers = new Headers();
     applySecurityHeaders(headers, {

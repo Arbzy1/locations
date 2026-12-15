@@ -33,11 +33,14 @@ const BUILDERS: Record<string, (s: string) => string> = {
   areaPopupHtml: (s) => markers.areaPopupHtml({ ...at, label: s, visits: 2 }),
   homeWorkPopupHtml: (s) => markers.homeWorkPopupHtml(s, { ...at, label: s }),
   gpsFixPopupHtml: (s) => markers.gpsFixPopupHtml({ time: s, mode: s, index: 1, total: 2, gapMin: 3 }),
-  photoMarkerHtml: (s) => markers.photoMarkerHtml(photo(s, THUMB), "#000", "#fff") + markers.photoMarkerHtml(photo(s, s), "#000", "#fff"),
+  photoMarkerHtml: (s) => markers.photoMarkerHtml(photo(s, THUMB)) + markers.photoMarkerHtml(photo(s, s)),
   photoPopupHtml: (s) => markers.photoPopupHtml(photo(s, THUMB)) + markers.photoPopupHtml(photo(s, `${THUMB}${s}`)),
   hotspotLabelHtml: (s) => markers.hotspotLabelHtml({ label: s, badge: s, rank: 1, color: s }),
-  journeyBadgeHtml: (s) => markers.journeyBadgeHtml({ label: s, number: 1, color: "#123456", onAccent: "#fff", surface: "#000", dim: false }),
+  journeyBadgeHtml: (s) => markers.journeyBadgeHtml({ label: s, number: 1, color: "#123456", dim: false }),
   stopLabelHtml: (s) => markers.stopLabelHtml({ number: 1, place: s, stay: s }),
+  homeWorkPinHtml: (s) => markers.homeWorkPinHtml({ label: s, color: s }),
+  stopNumberHtml: (s) => markers.stopNumberHtml({ number: 1, color: s }),
+  arrowHtml: (s) => markers.arrowHtml({ angle: 90, color: s, dim: true }),
   journeyLabelHtml: (s) => markers.journeyLabelHtml({ time: s, mode: s, color: "#123456" }),
 };
 
@@ -49,6 +52,10 @@ describe("map HTML with hostile text", () => {
 
   it.each(Object.entries(BUILDERS))("%s lets nothing through", (_name, build) => {
     for (const hostile of HOSTILE_STRINGS) expect(htmlProblems(build(hostile)), hostile.slice(0, 60)).toEqual([]);
+  });
+
+  it.each(Object.entries(BUILDERS))("%s has no style attribute, which the CSP would drop", (_name, build) => {
+    expect(build("Tea room")).not.toMatch(/\sstyle=/);
   });
 
   it("still shows ordinary names as written", () => {

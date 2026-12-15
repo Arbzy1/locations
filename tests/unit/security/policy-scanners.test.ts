@@ -65,7 +65,6 @@ describe("policy scanners", { timeout: 20_000 }, () => {
       "apps/web/src/components/catalog/MileagePage.tsx: frame.srcdoc = doc;",
       "apps/web/src/components/explorer/Map.tsx: el.innerHTML = html;",
       "apps/web/src/components/explorer/Map.tsx: .setHTML(html)",
-      "apps/web/src/components/explorer/Map.tsx: el.innerHTML = `<div sty",
     ]);
   });
 

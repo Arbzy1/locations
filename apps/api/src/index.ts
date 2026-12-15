@@ -45,6 +45,7 @@ import { corsOriginFor } from "./cors";
 import { blockDemo, isDemoBlockedAuthPath } from "./guards";
 import { clientIp, networkOf, rateLimit } from "./rate-limit";
 import { authLimits, sharedRateLimit } from "./limits/shared";
+import { readCspReport } from "./csp-report";
 import { applySecurityHeaders, isProductionHttps } from "./security-headers";
 import { registerAdminRoutes } from "./admin";
 import { registerBrimRoutes } from "./brim/routes";
@@ -314,6 +315,23 @@ app.post("/api/client-errors", async (c) => {
   return c.body(null, 204);
 });
 
+// Content Security Policy violations, sent by the browser itself.
+app.post("/api/csp-report", async (c) => {
+  const ip = networkOf(clientIp(c.req.raw.headers));
+  if (!rateLimit({ key: `csp-report:${ip}`, limit: 10, windowMs: 60_000 }).ok) return c.body(null, 204);
+  const raw = await c.req.text();
+  if (raw.length > 10_000) return c.body(null, 413);
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    /* ignored below */
+  }
+  const violation = readCspReport(parsed);
+  if (violation) console.warn(JSON.stringify({ kind: "csp_violation", ...violation }));
+  return c.body(null, 204);
+});
+
 app.post("/api/auth/demo", async (c) => {
   const ip = clientIp(c.req.raw.headers);
   const limited = await sharedRateLimit(c.env, { key: `demo:${networkOf(ip)}`, limit: 10, windowMs: 60_000 });
@@ -418,7 +436,8 @@ app.use("/api/*", async (c, next) => {
     c.req.path === "/api/config" ||
     c.req.path === "/api/billing/webhook" ||
     c.req.path === "/api/live/ingest" ||
-    c.req.path === "/api/client-errors"
+    c.req.path === "/api/client-errors" ||
+    c.req.path === "/api/csp-report"
   ) {
     return next();
   }
