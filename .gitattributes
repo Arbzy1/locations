@@ -1,0 +1,2 @@
+scripts/ci-db/*.sh text eol=lf
+scripts/ci-db/Caddyfile text eol=lf

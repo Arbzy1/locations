@@ -108,10 +108,9 @@ test("export instructions stay available while upload needs email verification",
   await expect(page.getByRole("region", { name: "Android instructions" })).toContainText("Export Timeline data");
 });
 
-test("onboarding links verified users to the plan required for import", async ({ page }) => {
+test("onboarding lets a verified user without a paid plan import", async ({ page }) => {
   await mockImportAccount(page, { entitled: false });
   await page.goto("/onboarding");
-  await expect(page.getByText("Complete the billing step above to choose a file.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Choose file" })).toBeDisabled();
-  await expect(page.getByRole("link", { name: "Subscribe in Billing Settings" })).toHaveAttribute("href", "/settings?section=billing");
+  await expect(page.getByRole("button", { name: "Choose file" })).toBeEnabled();
+  await expect(page.getByRole("link", { name: /subscribe/i })).toHaveCount(0);
 });
