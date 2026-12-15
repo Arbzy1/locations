@@ -141,8 +141,9 @@ test("an account can export its data, then delete everything", async ({ page }) 
 
   await test.step("sign-in no longer works", async () => {
     expect((await page.request.get("/api/overview")).status()).toBe(401);
+    const refused = page.waitForResponse("**/api/auth/sign-in/email");
     await signIn();
-    await expect(page.getByRole("alert").first()).toBeVisible();
+    expect((await refused).status()).toBe(401);
     await expect(page).toHaveURL(/\/login/);
   });
 });
