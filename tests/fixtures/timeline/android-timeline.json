@@ -1,0 +1,77 @@
+{
+  "semanticSegments": [
+    {
+      "startTime": "2024-03-01T08:00:00.000Z",
+      "endTime": "2024-03-01T10:00:00.000Z",
+      "timelinePath": [
+        {
+          "point": "10.0\u00b0, 20.0\u00b0",
+          "time": "2024-03-01T09:05:00.000Z"
+        },
+        {
+          "point": "10.05\u00b0, 20.0\u00b0",
+          "time": "2024-03-01T09:15:00.000Z"
+        }
+      ]
+    },
+    {
+      "startTime": "2024-03-01T08:00:00.000Z",
+      "endTime": "2024-03-01T09:00:00.000Z",
+      "visit": {
+        "hierarchyLevel": 0,
+        "probability": 0.9,
+        "topCandidate": {
+          "placeId": "fake-home",
+          "semanticType": "HOME",
+          "placeLocation": {
+            "latLng": "10.0\u00b0, 20.0\u00b0"
+          }
+        }
+      },
+      "addedByGoogleLater": {
+        "x": [
+          1
+        ]
+      }
+    },
+    {
+      "startTime": "2024-03-01T09:00:00.000Z",
+      "endTime": "2024-03-01T09:30:00.000Z",
+      "activity": {
+        "start": {
+          "latLng": "10.0\u00b0, 20.0\u00b0"
+        },
+        "end": {
+          "latLng": "10.1\u00b0, 20.0\u00b0"
+        },
+        "distanceMeters": 11000.5,
+        "topCandidate": {
+          "type": "IN_PASSENGER_VEHICLE"
+        }
+      }
+    },
+    {
+      "startTime": "2024-03-01T08:00:00.000Z",
+      "endTime": "2024-03-03T10:00:00.000Z",
+      "timelineMemory": {
+        "trip": {
+          "distanceFromOriginKms": 105,
+          "destinations": [
+            {
+              "identifier": {
+                "placeId": "fake-town"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "rawSignals": [],
+  "userLocationProfile": {},
+  "addedByGoogleLater": {
+    "x": [
+      1
+    ]
+  }
+}

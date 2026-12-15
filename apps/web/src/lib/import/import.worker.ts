@@ -10,14 +10,10 @@ import {
   detectedModeFields,
   journeyPoints,
   loadRailIndex,
-  countTimelineRecords,
-  detectTimelineFormat,
-  extractTimelineJsonFromZip,
-  isZipMagic,
-  parseTimelineJson,
   parseGpsFiles,
   liveDayResults,
   parseTimelineRecords,
+  readTimelineExport,
   type ActivityRow,
   type DetectableJourney,
   type RailCoverage,
@@ -75,33 +71,7 @@ async function handle(req: WorkerRequest): Promise<WorkerResponse> {
     };
   }
   if (req.type === 'parse') {
-    const bytes = await req.file.arrayBuffer();
-    let text: string;
-    let chosenPath: string | null = null;
-    let candidates: string[] = [];
-    if (req.file.name.toLowerCase().endsWith('.zip') || isZipMagic(bytes)) {
-      const zip = await extractTimelineJsonFromZip(bytes);
-      text = zip.text;
-      chosenPath = zip.chosenPath;
-      candidates = zip.candidates;
-    } else {
-      text = new TextDecoder().decode(bytes);
-    }
-    let raw: unknown;
-    try {
-      // Strip a UTF-8 byte-order mark, which some exports start with.
-      raw = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
-    } catch {
-      throw new Error('This file could not be read as JSON. Choose the original .json from your phone, or download the Takeout .zip again.');
-    }
-    let format: ReturnType<typeof detectTimelineFormat>;
-    try {
-      format = detectTimelineFormat(raw);
-    } catch {
-      throw new Error('This JSON does not contain Timeline history. Choose the file from Export Timeline data, or a Takeout ZIP containing Location History.');
-    }
-    const parsedCount = countTimelineRecords(raw);
-    const parsed = parseTimelineJson(raw);
+    const { format, parsedCount, chosenPath, candidates, parsed } = await readTimelineExport(req.file.name, await req.file.arrayBuffer());
     // Trains Google labelled as driving (and similar): fixed before upload.
     const activities = applyModeDetection(parsed.activities, await railFor(parsed.activities));
     return {
