@@ -24,6 +24,7 @@ jobs:
       - run: npm ci
       - run: npm run rules:check
       - run: npm run test:placement
+      - run: npm run check:file-size
       - run: node scripts/brim/verify-zones.mjs
       - run: npm run lint:web
       - run: npm run typecheck:all
