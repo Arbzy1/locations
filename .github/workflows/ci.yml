@@ -88,7 +88,7 @@ jobs:
         run: grep -v "GET /assets/" wrangler.log | tail -n 150
       - name: Keep the failure screenshots
         if: failure()
-        uses: actions/upload-artifact@{"message":"No commit found for SHA: ","documentation_url":"https://docs.github.com/rest/commits/commits#get-a-commit","status":"422"} # 
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: e2e-failures
           path: test-results/
