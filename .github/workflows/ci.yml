@@ -73,4 +73,4 @@ jobs:
           PLAYWRIGHT_BASE_URL=http://127.0.0.1:8787 npm run test:e2e
       - name: Show the Worker log
         if: failure()
-        run: tail -n 80 wrangler.log
+        run: grep -v "GET /assets/" wrangler.log | tail -n 150
