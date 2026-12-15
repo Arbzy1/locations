@@ -79,7 +79,8 @@ export default function DayPhotos({ date, all, placed, unplaced, onLoad, onClear
                     className="block w-full overflow-hidden rounded-md border border-border hover:border-accent focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     {p.thumb ? (
-                      <img src={p.thumb} alt={`Photo taken at ${p.time}`} className="aspect-square w-full object-cover" />
+                      <img src={p.thumb} alt={`Taken at ${p.time}`} className="aspect-square w-full object-cover" />
+
                     ) : (
                       <span className="flex aspect-square w-full items-center justify-center bg-bg text-text-muted">
                         <ImageOff size={18} aria-hidden />

@@ -376,19 +376,21 @@ Keep local start, first authed paint, and later tab switches fast. Do not trade 
 
 ### Testing
 
-All tests live under [`tests/`](tests/README.md). Do not colocate `*.test.ts` / `*.spec.ts` next to source.
+All tests live under [`tests/`](tests/README.md). Do not colocate `*.test.ts` / `*.test.tsx` / `*.spec.ts` next to source.
 
 Placement (directory is the classifier):
 
 1. Playwright against a running app -> `tests/e2e/*.spec.ts`
 2. Live Postgres FORCE RLS -> `tests/rls/{isolation,with-check,empty-guc}/`
 3. `app.request()` or webhook HTTP (mocked Stripe/R2/auth) -> `tests/integration/{layer}/{domain}/`
-4. Pure helpers / mocked Drizzle, no HTTP app -> `tests/unit/{api,db,web,scripts}/{domain}/`
+4. Pure helpers / mocked Drizzle, no HTTP app -> `tests/unit/{api,db,web,scripts}/{domain}/` (`*.test.ts`)
+5. React components (jsdom + Testing Library) -> `tests/unit/web/{domain}/*.test.tsx` (`npm run test:dom`)
 
 Invent a new leaf under the matching kind/layer. Never next to source. Shared harness: `tests/helpers/` (no test files). Synthetic Timeline JSON: `tests/fixtures/timeline/` (never real Takeout; never name a file `Records.json`).
 
 - `npm run test:placement` fails if a test file is outside this tree or in the wrong kind folder. Run it before adding tests.
-- `npm run test:unit` is the default (no network, no DB).
+- `npm run test:unit` is the default for helpers (no network, no DB).
+- `npm run test:dom` runs the Vitest `web-dom` project (`tests/unit/web/**/*.test.tsx` with `renderWithProviders`).
 - `test:integration` covers `app.request()` routes (401, owner 200, cross-tenant 404, demo 403).
 - `test:admin` is the dense `/api/admin` matrix (401, user/demo 404, developer GET vs mutate, last-admin, wipe email, PII scanner).
 - `test:rls` needs `DATABASE_URL` and asserts FORCE RLS even without Drizzle filters. Skip locally if unset; CI must run it.
@@ -441,7 +443,7 @@ Public scripts live on the **root** `package.json`. Name every new script `domai
 | `setup:project` | Interactive first-time setup |
 | `typecheck:all` / `lint:web` | Quality gates |
 | `rules:sync` / `rules:check` | Regenerate or verify tool-specific rule files from `AGENTS.md` |
-| `test:placement` / `test:unit` / `test:integration` / `test:admin` / `test:rls` / `test:security` / `test:watch` / `test:e2e` / `test:all` / `test:report` | Placement lint, Vitest (including operator admin matrix), security catalog, Playwright, markdown report |
+| `test:placement` / `test:unit` / `test:dom` / `test:integration` / `test:admin` / `test:rls` / `test:security` / `test:watch` / `test:e2e` / `test:all` / `test:report` | Placement lint, Vitest (including jsdom component tests and operator admin matrix), security catalog, Playwright, markdown report |
 | `loc` / `loc:report` | Lines-of-code summary / write `reports/loc.md` |
 | `deps:audit` | `npm audit` (high/critical) |
 
@@ -464,13 +466,14 @@ Non-negotiables:
 
 - **Home:** [`tests/`](tests/README.md) is the only legal location. `npm run test:placement` enforces it.
 - **Unit:** `npm run test:unit` (`tests/unit/**/*.test.ts`; no external services).
+- **DOM / components:** `npm run test:dom` (`tests/unit/web/**/*.test.tsx`; jsdom + Testing Library via `renderWithProviders`).
 - **Integration:** `npm run test:integration` (`tests/integration/**/*.test.ts`; `app.request()`, mocked Stripe/R2).
 - **Admin:** `npm run test:admin` (Vitest project `admin`; operator route matrix).
 - **RLS:** `npm run test:rls` (`tests/rls/**/*.test.ts`; real Postgres). Isolation is app-level **and** FORCE RLS.
 - **Security catalog:** `npm run test:security` (scanners, route matrix, RLS, `deps:audit`). Not a live pentest.
 - **E2E:** Playwright (`npm run test:e2e`) against `PLAYWRIGHT_BASE_URL` (default `http://127.0.0.1:8787`); files in `tests/e2e/`.
 - Prioritize auth/tenant boundaries, billing webhooks, imports, and data-mutating routes.
-- CI runs placement, unit, integration, `test:admin`, `test:security`, RLS, e2e, and `deps:audit`.
+- CI runs placement, unit, dom, integration, `test:admin`, `test:security`, RLS, e2e, and `deps:audit`.
 
 ## Things not to do
 
