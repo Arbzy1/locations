@@ -14,6 +14,7 @@ import {
   liveDayResults,
   parseTimelineRecords,
   readTimelineExport,
+  readTimelineExportStream,
   type ActivityRow,
   type DetectableJourney,
   type RailCoverage,
@@ -54,6 +55,38 @@ async function railFor(rows: DetectableJourney[]): Promise<RailIndex | null> {
   return cov ? loadRailIndex(cov, journeyPoints(rows), (key) => railTile(cov.z, key)) : null;
 }
 
+/**
+ * Plain JSON exports stream in slices (issue #104): the file is never held
+ * whole, so a multi-year Records.json cannot hit the string size limit.
+ * Zips keep the capped whole-file path (uncompressed cap in takeout-zip.ts).
+ */
+async function parseExportFile(file: File) {
+  const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+  const isZip =
+    file.name.toLowerCase().endsWith('.zip') ||
+    (head.length >= 4 && head[0] === 0x50 && head[1] === 0x4b && (head[2] === 0x03 || head[2] === 0x05 || head[2] === 0x07));
+  if (isZip) return readTimelineExport(file.name, await file.arrayBuffer());
+  async function* textChunks(): AsyncGenerator<string> {
+    if (typeof file.stream === 'function' && typeof TextDecoderStream !== 'undefined') {
+      const reader = file.stream().pipeThrough(new TextDecoderStream()).getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) yield value;
+      }
+      return;
+    }
+    const decoder = new TextDecoder();
+    const SLICE = 4 * 1024 * 1024;
+    for (let offset = 0; offset < file.size; offset += SLICE) {
+      const bytes = await file.slice(offset, offset + SLICE).arrayBuffer();
+      const text = decoder.decode(bytes, { stream: offset + SLICE < file.size });
+      if (text) yield text;
+    }
+  }
+  return readTimelineExportStream(textChunks());
+}
+
 async function handle(req: WorkerRequest): Promise<WorkerResponse> {
   if (req.type === 'parse-gps') {
     const files = await Promise.all(req.files.map(async (f) => ({ name: f.name, bytes: await f.arrayBuffer() })));
@@ -71,7 +104,7 @@ async function handle(req: WorkerRequest): Promise<WorkerResponse> {
     };
   }
   if (req.type === 'parse') {
-    const { format, parsedCount, chosenPath, candidates, parsed } = await readTimelineExport(req.file.name, await req.file.arrayBuffer());
+    const { format, parsedCount, chosenPath, candidates, parsed } = await parseExportFile(req.file);
     // Trains Google labelled as driving (and similar): fixed before upload.
     const activities = applyModeDetection(parsed.activities, await railFor(parsed.activities));
     return {

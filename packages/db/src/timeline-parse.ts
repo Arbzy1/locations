@@ -589,25 +589,35 @@ export function attachVisitFixes(
   return fixed;
 }
 
-function parseClassicRecords(raw: RawTimelineRecord[]): ParsedTimeline {
-  const visitRows: VisitDraft[] = [];
-  const visitLevels: number[] = [];
-  const activityRows: ActivityDraft[] = [];
-  const pathPoints: PathPoint[] = [];
-  const memories: TimelineMemory[] = [];
+/**
+ * Incremental form of parseClassicRecords for streaming import (issue #104):
+ * records are folded into drafts as they arrive, so the raw export never has
+ * to exist in memory all at once. finish() does the whole-history steps
+ * (nested-visit splitting, path and fix attachment) exactly as before.
+ */
+export class TimelineCollector {
+  private visitRows: VisitDraft[] = [];
+  private visitLevels: number[] = [];
+  private activityRows: ActivityDraft[] = [];
+  private pathPoints: PathPoint[] = [];
+  private memories: TimelineMemory[] = [];
 
-  for (const record of raw) {
+  addAll(records: RawTimelineRecord[]): void {
+    for (const record of records) this.add(record);
+  }
+
+  add(record: RawTimelineRecord): void {
     const startTime = record.startTime ?? "";
     const endTime = record.endTime ?? "";
     // Also false when either time is missing or not a date.
-    if (!(Date.parse(startTime) <= Date.parse(endTime))) continue;
+    if (!(Date.parse(startTime) <= Date.parse(endTime))) return;
 
     if (record.timelinePath) {
-      for (const p of pathPointsFromRecord(record)) pathPoints.push(p);
+      for (const p of pathPointsFromRecord(record)) this.pathPoints.push(p);
     }
     if (record.timelineMemory) {
       const km = Number(record.timelineMemory.distanceFromOriginKms);
-      memories.push({
+      this.memories.push({
         start: startTime,
         end: endTime,
         destinations: (record.timelineMemory.destinations ?? [])
@@ -620,11 +630,11 @@ function parseClassicRecords(raw: RawTimelineRecord[]): ParsedTimeline {
     if (record.visit) {
       const top = record.visit.topCandidate ?? {};
       const coords = parseGeo(top.placeLocation);
-      if (!coords) continue;
+      if (!coords) return;
       const startDt = new Date(startTime);
       const endDt = new Date(endTime);
       const duration = (endDt.getTime() - startDt.getTime()) / 60000;
-      visitRows.push({
+      this.visitRows.push({
         start: startTime,
         end: endTime,
         date: startTime.slice(0, 10),
@@ -640,17 +650,17 @@ function parseClassicRecords(raw: RawTimelineRecord[]): ParsedTimeline {
         placeKey: visitPlaceKey(top.placeID, coords[0], coords[1]),
         googleName: top.name?.trim().slice(0, 200) || null,
       });
-      visitLevels.push(Number(record.visit.hierarchyLevel ?? 0) || 0);
+      this.visitLevels.push(Number(record.visit.hierarchyLevel ?? 0) || 0);
     } else if (record.activity) {
       const act = record.activity;
       const top = act.topCandidate ?? {};
       const startCoords = parseGeo(act.start);
       const endCoords = parseGeo(act.end);
-      if (!startCoords || !endCoords) continue;
+      if (!startCoords || !endCoords) return;
       const startDt = new Date(startTime);
       const endDt = new Date(endTime);
       const duration = (endDt.getTime() - startDt.getTime()) / 60000;
-      activityRows.push({
+      this.activityRows.push({
         start: startTime,
         end: endTime,
         date: startTime.slice(0, 10),
@@ -666,11 +676,18 @@ function parseClassicRecords(raw: RawTimelineRecord[]): ParsedTimeline {
     }
   }
 
-  const leafVisits = splitNestedVisits(visitRows, visitLevels);
-  attachPathPoints(activityRows, pathPoints);
-  attachVisitFixes(leafVisits, pathPoints);
+  finish(): ParsedTimeline {
+    const leafVisits = splitNestedVisits(this.visitRows, this.visitLevels);
+    attachPathPoints(this.activityRows, this.pathPoints);
+    attachVisitFixes(leafVisits, this.pathPoints);
+    return { visits: leafVisits, activities: this.activityRows, memories: this.memories };
+  }
+}
 
-  return { visits: leafVisits, activities: activityRows, memories };
+function parseClassicRecords(raw: RawTimelineRecord[]): ParsedTimeline {
+  const collector = new TimelineCollector();
+  collector.addAll(raw);
+  return collector.finish();
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -866,5 +883,82 @@ export function localCalendarDate(iso: string, timeZone: string): string | null 
     return `${y}-${m}-${day}`;
   } catch {
     return iso.slice(0, 10);
+  }
+}
+
+/**
+ * Per-element form of normalizeTimelineInput for streaming import: feed one
+ * parsed array element at a time (semantic segment, location fix, edit,
+ * legacy object, or classic record) and finish() for the same result
+ * parseTimelineJson would give for the whole document.
+ *
+ * Records.json fixes and Timeline Edits are the two shapes whose meaning is
+ * whole-file (stay detection, edited-beats-inferred dedupe), so those keep
+ * compact intermediate state: fix tuples for Records, normalised records
+ * for Edits. Both are far smaller than the raw JSON they came from.
+ */
+export class TimelineElementParser {
+  private collector = new TimelineCollector();
+  private fixes: PathPoint[] = [];
+  private edits: TimelineEdit[] = [];
+  count = 0;
+  looksLikeTimeline = false;
+
+  readonly format: TimelineFormat;
+  constructor(format: TimelineFormat) {
+    this.format = format;
+  }
+
+  add(element: unknown): void {
+    this.count += 1;
+    if (element === null || typeof element !== "object") return;
+    if ("startTime" in element && "endTime" in element) this.looksLikeTimeline = true;
+    switch (this.format) {
+      case "classic":
+        this.collector.add(element as RawTimelineRecord);
+        break;
+      case "semantic":
+        this.collector.addAll(fromSemanticSegments([element as FlatSemanticSegment]));
+        break;
+      case "legacy":
+        this.collector.addAll(fromLegacyTimelineObjects([element as LegacyTimelineObject]));
+        break;
+      case "records": {
+        const loc = element as Record<string, unknown>;
+        const latE7 = Number(loc.latitudeE7 ?? loc.latE7);
+        const lngE7 = Number(loc.longitudeE7 ?? loc.lngE7);
+        if (!isLatLon(latE7 / 1e7, lngE7 / 1e7)) break;
+        const accuracy = Number(loc.accuracy);
+        if (Number.isFinite(accuracy) && accuracy > MAX_FIX_ACCURACY_M) break;
+        const ts =
+          (typeof loc.timestamp === "string" && loc.timestamp) ||
+          (typeof loc.timestampMs === "string" && loc.timestampMs) ||
+          (typeof loc.timestampMs === "number" && String(loc.timestampMs)) ||
+          "";
+        if (!ts) break;
+        const ms = /^\d+$/.test(ts) ? Number(ts) : Date.parse(ts);
+        if (!Number.isFinite(ms)) break;
+        this.fixes.push([round6(latE7 / 1e7), round6(lngE7 / 1e7), Math.round(ms / 1000)]);
+        break;
+      }
+      case "edits":
+        this.edits.push(element as TimelineEdit);
+        break;
+    }
+  }
+
+  finish(): ParsedTimeline {
+    if (this.format === "records") {
+      this.collector.addAll(detectStaysAndMoves(this.fixes));
+      this.fixes = [];
+    } else if (this.format === "edits") {
+      this.collector.addAll(fromTimelineEdits(this.edits));
+      this.edits = [];
+    }
+    const parsed = this.collector.finish();
+    if (parsed.visits.length === 0 && parsed.activities.length === 0) {
+      throw new NoTimelineRecordsError();
+    }
+    return parsed;
   }
 }
