@@ -25,6 +25,6 @@ test.describe("40 explorer", () => {
     const skipTour = page.getByRole("button", { name: "Skip" });
     await skipTour.click();
     await search.click();
-    await expect(page.getByPlaceholder(/search places/i)).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Search" }).getByRole("textbox").or(page.getByRole("dialog", { name: "Search" }).getByRole("combobox")).first()).toBeVisible();
   });
 });
