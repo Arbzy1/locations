@@ -43,7 +43,8 @@ import { googleAuthEnabled, type Env } from "./env";
 import { createAuth, decodeVerifyTokenPayload } from "./auth";
 import { corsOriginFor } from "./cors";
 import { blockDemo, isDemoBlockedAuthPath } from "./guards";
-import { clientIp, rateLimit } from "./rate-limit";
+import { clientIp, networkOf, rateLimit } from "./rate-limit";
+import { authLimits, sharedRateLimit } from "./limits/shared";
 import { applySecurityHeaders, isProductionHttps } from "./security-headers";
 import { registerAdminRoutes } from "./admin";
 import { registerBrimRoutes } from "./brim/routes";
@@ -315,7 +316,7 @@ app.post("/api/client-errors", async (c) => {
 
 app.post("/api/auth/demo", async (c) => {
   const ip = clientIp(c.req.raw.headers);
-  const limited = rateLimit({ key: `demo:${ip}`, limit: 10, windowMs: 60_000 });
+  const limited = await sharedRateLimit(c.env, { key: `demo:${networkOf(ip)}`, limit: 10, windowMs: 60_000 });
   if (!limited.ok) {
     c.header("Retry-After", String(limited.retryAfterSec));
     return c.json({ error: "Too many demo requests" }, 429);
@@ -343,6 +344,13 @@ app.all("/api/auth/*", async (c) => {
   if (!limited.ok) {
     c.header("Retry-After", String(limited.retryAfterSec));
     return c.json({ error: "Too many auth requests" }, 429);
+  }
+  for (const limit of authLimits(c.req.method, c.req.path, networkOf(ip))) {
+    const shared = await sharedRateLimit(c.env, limit);
+    if (!shared.ok) {
+      c.header("Retry-After", String(shared.retryAfterSec));
+      return c.json({ error: "Too many auth requests" }, 429);
+    }
   }
   const blocked = await turnstileGate(c.env, c.req.raw, ip);
   if (blocked) return blocked;
@@ -445,12 +453,12 @@ app.use("/api/*", async (c, next) => {
 });
 
 async function rejectIfLimited(
-  c: { header: (name: string, value: string) => void; json: (body: unknown, status: 429) => Response },
+  c: { env: Env; header: (name: string, value: string) => void; json: (body: unknown, status: 429) => Response },
   key: string,
   limit: number,
   windowMs: number,
 ) {
-  const limited = rateLimit({ key, limit, windowMs });
+  const limited = await sharedRateLimit(c.env, { key, limit, windowMs });
   if (limited.ok) return null;
   c.header("Retry-After", String(limited.retryAfterSec));
   return c.json({ error: "Too many requests. Try again later." }, 429);
@@ -917,7 +925,7 @@ app.post("/api/import/start", async (c) => {
   const user = c.get("user")!;
   const tenant = c.get("tenant");
   const ip = clientIp(c.req.raw.headers);
-  const limited = rateLimit({ key: `import:${user.id}:${ip}`, limit: 5, windowMs: 60 * 60_000 });
+  const limited = await sharedRateLimit(c.env, { key: `import:${user.id}`, limit: 5, windowMs: 60 * 60_000 });
   if (!limited.ok) {
     c.header("Retry-After", String(limited.retryAfterSec));
     return c.json({ error: "Too many import requests. Try again later." }, 429);
@@ -1733,7 +1741,7 @@ app.post("/api/account/export-pack", async (c) => {
   }
   const tenant = c.get("tenant");
   const ip = clientIp(c.req.raw.headers);
-  const limited = rateLimit({ key: `export-pack:${tenant}:${ip}`, limit: 3, windowMs: 10 * 60_000 });
+  const limited = await sharedRateLimit(c.env, { key: `export-pack:${tenant}`, limit: 3, windowMs: 10 * 60_000 });
   if (!limited.ok) {
     c.header("Retry-After", String(limited.retryAfterSec));
     return c.json({ error: "Too many export requests" }, 429);
@@ -2102,6 +2110,7 @@ import { checkClientError, parseSentryDsn, reportError } from "./error-report";
 import { turnstileGate, turnstileSiteKey } from "./turnstile";
 import { dbTwoFactorLookup, twoFactorBlocksEmailSignIn } from "./two-factor-guard";
 export { LiveBuffer } from "./live/buffer";
+export { RateCounter } from "./limits/counter";
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {

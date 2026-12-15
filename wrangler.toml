@@ -47,16 +47,25 @@ binding = "UPLOADS"
 bucket_name = "locations-uploads-preview"
 preview_bucket_name = "locations-uploads-preview"
 
-# Phone sync buffers: one SQLite Durable Object per user (apps/api/src/live/buffer.ts).
+# LIVE: phone sync buffers, one SQLite Durable Object per user (apps/api/src/live/buffer.ts).
+# LIMITS: rate limit counters shared by every instance (apps/api/src/limits/).
 # Bindings are not inherited by environments, so each env repeats them. The free plan
 # allows only SQLite-backed classes. Migrations apply per Worker (each env is its own).
 [[durable_objects.bindings]]
 name = "LIVE"
 class_name = "LiveBuffer"
 
+[[durable_objects.bindings]]
+name = "LIMITS"
+class_name = "RateCounter"
+
 [[migrations]]
 tag = "v1-live-buffer"
 new_sqlite_classes = ["LiveBuffer"]
+
+[[migrations]]
+tag = "v2-rate-counter"
+new_sqlite_classes = ["RateCounter"]
 
 # ----- staging -----
 [env.staging]
@@ -100,9 +109,17 @@ max_batch_size = 1
 name = "LIVE"
 class_name = "LiveBuffer"
 
+[[env.staging.durable_objects.bindings]]
+name = "LIMITS"
+class_name = "RateCounter"
+
 [[env.staging.migrations]]
 tag = "v1-live-buffer"
 new_sqlite_classes = ["LiveBuffer"]
+
+[[env.staging.migrations]]
+tag = "v2-rate-counter"
+new_sqlite_classes = ["RateCounter"]
 
 [env.staging.triggers]
 crons = ["0 2,8,14,20 * * *"]
@@ -149,9 +166,17 @@ max_batch_size = 1
 name = "LIVE"
 class_name = "LiveBuffer"
 
+[[env.production.durable_objects.bindings]]
+name = "LIMITS"
+class_name = "RateCounter"
+
 [[env.production.migrations]]
 tag = "v1-live-buffer"
 new_sqlite_classes = ["LiveBuffer"]
+
+[[env.production.migrations]]
+tag = "v2-rate-counter"
+new_sqlite_classes = ["RateCounter"]
 
 [env.production.triggers]
 crons = ["0 2,8,14,20 * * *"]

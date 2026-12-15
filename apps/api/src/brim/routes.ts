@@ -1,7 +1,8 @@
 import type { Hono, MiddlewareHandler } from "hono";
 import { isFixtureMode } from "@locations/brim/shared";
 import type { Env } from "../env";
-import { rateLimit } from "../rate-limit";
+import { clientIp } from "../rate-limit";
+import { sharedRateLimit } from "../limits/shared";
 import { cacheStats, handleEstimate, handleFromMapsUrl } from "./estimate";
 import { handlePlaceResolve, handlePlaceReverse, handlePlaces } from "./places";
 import {
@@ -62,8 +63,10 @@ const blockDemoWrites: BrimMiddleware = async (c, next) => {
 /** Per-tenant limit for routes that call paid routing, geocoding, DVLA, or corridor queries. */
 function limitPerTenant(bucket: string, limit: number): BrimMiddleware {
   return async (c, next) => {
-    const limited = rateLimit({
-      key: `brim:${bucket}:${c.get("tenant")}`,
+    // Every demo visitor shares one tenant, so there the limit is per visitor.
+    const who = c.get("user")?.role === "demo" ? `demo:${clientIp(c.req.raw.headers)}` : c.get("tenant");
+    const limited = await sharedRateLimit(c.env, {
+      key: `brim:${bucket}:${who}`,
       limit,
       windowMs: 60_000,
     });

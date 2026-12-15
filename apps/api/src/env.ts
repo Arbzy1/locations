@@ -9,6 +9,8 @@ export type Env = {
   IMPORT_QUEUE?: Queue;
   /** Phone sync buffers, one Durable Object per user (apps/api/src/live/buffer.ts). */
   LIVE?: DurableObjectNamespace;
+  /** Shared rate limit counters (apps/api/src/limits/counter.ts). */
+  LIMITS?: DurableObjectNamespace;
   /** "true" turns on phone sync (token creation and the ingest route). */
   LIVE_INGEST_ENABLED?: string;
   DISABLE_SIGNUP?: string;
