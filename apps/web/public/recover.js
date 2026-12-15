@@ -4,7 +4,7 @@
 // before giving up. Separate from the app, because the app may not start at all.
 (function () {
   var KEY = 'locations-recover';
-  var WAITS = [0, 5000, 10000, 20000];
+  var WAITS = [0, 5000, 10000, 20000, 20000];
   var WINDOW_MS = 120000;
   var waiting = false;
 

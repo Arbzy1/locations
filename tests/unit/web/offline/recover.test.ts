@@ -35,13 +35,13 @@ const missingMain = { target: { tagName: "SCRIPT", type: "module" } };
 describe("recovering from a missing script", () => {
   it("reloads once per page load, waits longer each time, then stops", () => {
     const saved = new Map<string, string>();
-    const waits = [0, 1, 2, 3, 4].map((i) => {
+    const waits = [0, 1, 2, 3, 4, 5].map((i) => {
       const page = pageLoad(saved, 1_000_000 + i * 1000);
       page.fire("error", missingMain);
       page.fire("vite:preloadError");
       return page.reloads;
     });
-    expect(waits).toEqual([[0], [5000], [10000], [20000], []]);
+    expect(waits).toEqual([[0], [5000], [10000], [20000], [20000], []]);
     const later = pageLoad(saved, 2_000_000);
     later.fire("vite:preloadError");
     expect(later.reloads).toEqual([0]);
