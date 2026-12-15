@@ -3,6 +3,8 @@
 # Prints the environment to use; in GitHub Actions it is exported to the later steps.
 set -euo pipefail
 cd "$(dirname "$0")"
+# Git Bash on Windows would turn "/CN=..." into a file path.
+export MSYS_NO_PATHCONV=1
 
 # A fresh certificate authority per run. Its key is deleted as soon as it has signed.
 mkdir -p .certs
@@ -22,7 +24,8 @@ docker compose pull -q
 docker compose up -d --wait postgres
 docker compose up -d neon-proxy tls
 
-export NODE_EXTRA_CA_CERTS="$PWD/.certs/ca.crt"
+# On Windows, Node needs C:/... rather than /c/...
+export NODE_EXTRA_CA_CERTS="$(pwd -W 2>/dev/null || pwd)/.certs/ca.crt"
 OWNER_URL="postgres://postgres:ci-only-password@db.localtest.me/main"
 APP_URL="postgres://locations_app:ci-only-password@db.localtest.me/main"
 

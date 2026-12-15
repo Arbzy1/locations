@@ -433,6 +433,7 @@ Public scripts live on the **root** `package.json`. Name every new script `domai
 
 | Script | Purpose |
 |--------|---------|
+| `dev:local` | The whole app on a throwaway Docker database with demo data; never reads `.env` or `.dev.vars`. `-- --stop` deletes it |
 | `dev:all` | Vite :5173 + Wrangler :8787 concurrently (no production SPA build) |
 | `dev:web` / `dev:api` | Single workspace dev server |
 | `dev:e2e` | Production SPA build, then Wrangler on :8787 (Playwright, OAuth, Stripe) |

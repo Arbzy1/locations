@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "dev:all": "node scripts/ensure-web-dist.mjs && concurrently -n web,api -c cyan,magenta \"npm run dev -w @locations/web\" \"npm run dev -w @locations/api\"",
+    "dev:local": "node scripts/dev-local.mjs",
     "dev:web": "npm run dev -w @locations/web",
     "dev:api": "npm run dev -w @locations/api",
     "dev:e2e": "npm run build:web && npm run dev:api",
