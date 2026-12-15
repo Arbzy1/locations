@@ -78,3 +78,10 @@ jobs:
       - name: Show the Worker log
         if: failure()
         run: grep -v "GET /assets/" wrangler.log | tail -n 150
+      - name: Keep the failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failures
+          path: test-results/
+          retention-days: 7
