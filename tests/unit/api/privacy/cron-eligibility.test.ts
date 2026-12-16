@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   eligible: [] as Array<{ id: string; role: string; retentionYears: number }>,
   tenantTransactions: [] as string[],
   failTenants: new Set<string>(),
+  turnedOff: new Set<string>(),
   inFlight: 0,
   maxInFlight: 0,
 }));
@@ -25,6 +26,9 @@ vi.mock("@locations/api/services", () => ({
         }),
       }),
     }),
+  }),
+  getUserSettings: async (_tx: unknown, tenant: string) => ({
+    retentionYears: state.turnedOff.has(tenant) ? null : 2,
   }),
   applyRetention: async (_tx: unknown, tenant: string) => {
     state.tenantTransactions.push(tenant);
@@ -80,5 +84,18 @@ describe("cron eligibility (issue #106)", () => {
     // Bounded concurrency, not one at a time and not unbounded.
     expect(state.maxInFlight).toBeGreaterThan(1);
     expect(state.maxInFlight).toBeLessThanOrEqual(4);
+  });
+
+  it("deletes nothing for someone who turned retention off after the list was made", async () => {
+    state.eligible = [
+      { id: "user-1", role: "user", retentionYears: 2 },
+      { id: "user-2", role: "user", retentionYears: 2 },
+    ];
+    state.tenantTransactions = [];
+    state.failTenants = new Set();
+    state.turnedOff = new Set(["user-1"]);
+
+    expect(await runRetention(testEnv(), new Date("2026-12-15T08:00:00Z"))).toEqual({ trimmed: 1, failures: 0 });
+    expect(state.tenantTransactions).toEqual(["user-2"]);
   });
 });
