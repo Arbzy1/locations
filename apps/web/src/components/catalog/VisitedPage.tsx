@@ -310,13 +310,15 @@ export function VisitedPage() {
           </Card>
 
           <div id="checklists" className="grid gap-4 lg:grid-cols-2">
-            <Checklist
-              title="London boroughs"
-              items={stats.allBoroughs}
-              visited={visitedBoroughs}
-              passed={passedBoroughs}
-              cells={stats.cells}
-            />
+            {stats.allBoroughs.length > 0 && (
+              <Checklist
+                title="London boroughs"
+                items={stats.allBoroughs}
+                visited={visitedBoroughs}
+                passed={passedBoroughs}
+                cells={stats.cells}
+              />
+            )}
             <Checklist
               title="UK cities"
               note="Cities and large towns with 100,000+ people, largest first."

@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   cityRadiusKm,
   computeAreaStats,
+  hasUkPoints,
   indexBoundaries,
   locate,
   nearestCity,
@@ -135,5 +138,49 @@ describe('computeAreaStats with journeys', () => {
   it('keeps the map cells of each area for the days list', () => {
     expect(stats.cells.get('E09000002')).toEqual({ stays: [[51.5, 0.1]], passes: [[51.5, 0.15]] });
     expect(stats.cells.get('E09000003')).toEqual({ stays: [], passes: [[51.5, -0.3]] });
+  });
+});
+
+describe('hasUkPoints (UK boundary files load only when needed)', () => {
+  const point = (lat: number, lon: number): AreaPoint => [lat, lon, 1, 1, 10, '2024-01-01'];
+
+  it('is false for a history with no UK-box points', () => {
+    expect(hasUkPoints([point(40.7, -74), point(-33.9, 151.2)])).toBe(false);
+    expect(hasUkPoints([])).toBe(false);
+  });
+
+  it('is true when a stay, journey end or GPS pass touches the UK box', () => {
+    expect(hasUkPoints([point(51.5, -0.1)])).toBe(true);
+    expect(hasUkPoints([point(40.7, -74)], { ends: [[53.5, -2.2, 1, '2024-01-01']] })).toBe(true);
+    expect(hasUkPoints([point(40.7, -74)], { passes: [[55.9, -3.2, 1, '2024-01-01']] })).toBe(true);
+  });
+
+  it('stats still compute with empty UK layers (files never fetched)', () => {
+    const layers = {
+      countries: indexBoundaries(file(square('AAA', 'Alpha', -75, 40, -73, 41))),
+      nations: [],
+      counties: [],
+      councils: [],
+      cities: [] as CityRow[],
+    };
+    const stats = computeAreaStats([point(40.7, -74)], layers);
+    expect(stats.countries.map((c) => c.name)).toEqual(['Alpha']);
+    expect(stats.councils).toEqual([]);
+    expect(stats.allBoroughs).toEqual([]);
+  });
+});
+
+describe('shipped boundary files stay quantised', () => {
+  it('coordinates carry at most 3 decimal places and total size stays in budget', () => {
+    const names = ['countries.json', 'cities.json', 'uk-nations.json', 'uk-counties.json', 'uk-councils.json'];
+    let total = 0;
+    for (const name of names) {
+      const raw = readFileSync(resolve(process.cwd(), 'apps/web/public/geo', name), 'utf8');
+      total += raw.length;
+      // No coordinate-like number with 4+ decimal places anywhere in the file.
+      expect(raw.match(/-?\d+\.\d{4,}/g) ?? [], name).toEqual([]);
+    }
+    // 917,573 bytes after quantising (was 944,964); budget leaves headroom for data updates.
+    expect(total).toBeLessThan(930_000);
   });
 });
