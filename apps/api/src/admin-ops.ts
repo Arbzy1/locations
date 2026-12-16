@@ -1,4 +1,5 @@
 import { hashPassword } from "better-auth/crypto";
+import { providerBreakerSnapshots } from "./circuit-breaker";
 import {
   account,
   and,
@@ -877,6 +878,9 @@ export async function getOpsDiagnostics(env: Env) {
     routingCeilingUsd: Number(env.ROUTING_CEILING_USD || 50),
     fuelFinderWatermark: brimState.fuelFinderWatermark,
     carbonWatermark: brimState.carbonWatermark,
+    // Per-isolate breaker state for the live routing/geocode providers:
+    // counts and error class only, never coordinates or place names.
+    providers: providerBreakerSnapshots(),
   };
 }
 

@@ -21,7 +21,36 @@ type Diagnostics = {
   routingCeilingUsd?: number;
   fuelFinderWatermark?: string | null;
   carbonWatermark?: string | null;
+  providers?: {
+    routing: ProviderBreaker;
+    geocode: ProviderBreaker;
+  };
 };
+
+type ProviderBreaker = {
+  state: "closed" | "open" | "half-open";
+  successes: number;
+  failures: number;
+  successRate: number | null;
+  lastErrorClass: string | null;
+  retryAt: string | null;
+};
+
+function breakerStatus(breaker: ProviderBreaker | undefined) {
+  if (!breaker) return { tone: "neutral" as const, label: "No data yet" };
+  const rate =
+    breaker.successRate === null ? "no calls yet" : `${Math.round(breaker.successRate * 100)}% ok (${breaker.successes}/${breaker.successes + breaker.failures})`;
+  if (breaker.state === "open") {
+    return {
+      tone: "warn" as const,
+      label: `Open, skipping live calls (${breaker.lastErrorClass ?? "failures"}; ${rate})`,
+    };
+  }
+  if (breaker.state === "half-open") {
+    return { tone: "warn" as const, label: `Half-open, probing (${rate})` };
+  }
+  return { tone: "ok" as const, label: `Closed (${rate})` };
+}
 
 export function AdminDiagnosticsPage() {
   const { data, isError, isPending } = useQuery({
@@ -65,6 +94,8 @@ export function AdminDiagnosticsPage() {
         label: data?.fuelFinderWatermark ?? "Not synced yet",
       },
     },
+    { label: "Routing provider (OSRM) circuit breaker", value: breakerStatus(data?.providers?.routing) },
+    { label: "Place-name provider (Nominatim) circuit breaker", value: breakerStatus(data?.providers?.geocode) },
     {
       label: "Carbon intensity watermark",
       value: {
