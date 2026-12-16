@@ -46,6 +46,7 @@ export default defineConfig({
           // No forced recharts chunk: it would also capture clsx (used by cn() in the
           // shell), so every page preloaded the chart library. Recharts is only imported
           // by lazy Insights views, so normal splitting keeps it off the entry.
+          // Enforced in CI by `npm run check:bundle` (`scripts/bundle-budget.mjs`).
         },
       },
     },

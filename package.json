@@ -63,6 +63,7 @@
     "agents:sync": "node scripts/sync-agents.mjs",
     "test:placement": "node scripts/test-placement.mjs",
     "check:file-size": "node scripts/check-file-size.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs",
     "test:unit": "vitest run --project unit",
     "test:dom": "vitest run --project web-dom",
     "test:integration": "vitest run --project integration",

@@ -59,6 +59,7 @@ Keep local start, first authed paint, and later tab switches fast. Do not trade 
 
 - Route-level `lazy()` for anything that is not the first screen (marketing, legal, admin, heavy views). Landing and the auth pages stay eager for signed-out visitors.
 - Do not force a library into a named `manualChunks` group unless it is only used by lazy code: Rolldown pulls the group's dependencies in with it (that is how `recharts` ended up preloaded on every page). Check `dist/index.html` modulepreloads after bundle changes.
+- Bundle size and modulepreload checks are enforced by `npm run check:bundle` (`scripts/check-bundle.mjs`) against `scripts/bundle-budget.mjs`. To raise a budget on purpose after verifying a legitimate change with `npm run build:web && npm run check:bundle`, update `scripts/bundle-budget.mjs` (both the limit and the baseline comment) and explain the reason in your PR.
 
 **Do not**
 
