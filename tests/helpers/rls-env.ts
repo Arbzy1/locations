@@ -67,7 +67,8 @@ export async function rlsTransaction(sql: NeonSql, queries: NeonQuery[]) {
     throw new Error("NOBYPASSRLS role is unavailable for RLS leak tests");
   }
   if (mode === "set-role") {
-    return sql.transaction([sql`SET LOCAL ROLE locations_app`, ...queries]);
+    const results = await sql.transaction([sql`SET LOCAL ROLE locations_app`, ...queries]);
+    return results.slice(1);
   }
   return sql.transaction(queries);
 }
