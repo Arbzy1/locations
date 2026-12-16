@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { usePublicConfig } from './hooks/useApi';
+import { isUnauthorized } from './lib/api-client';
 import { useDocumentTitle } from './hooks/useDocumentTitle';
 import { installErrorReporting, setErrorReportsEnabled } from './lib/error-reports';
 import { useSession } from './lib/auth';
@@ -19,7 +20,7 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: (failureCount, error) => {
-        if (error instanceof Error && error.message.includes('401')) return false;
+        if (isUnauthorized(error)) return false;
         return failureCount < 2;
       },
     },

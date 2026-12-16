@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "../ui/alert-dialog";
 import { useUnits } from "../../lib/units";
+import { ApiError, apiFetch } from "../../lib/api-client";
 import { useInvalidateLocationQueries } from "../../hooks/useApi";
 
 const OPTIONS = [
@@ -43,15 +44,13 @@ export default function RetentionCard({
 
   const save = async () => {
     onError("");
-    const res = await fetch("/api/account/settings", {
-      method: "PATCH",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ retentionYears: selected ? Number(selected) : null }),
-    });
-    if (!res.ok) {
-      const body = (await res.json().catch(() => ({}))) as { error?: string };
-      onError(body.error || "Could not save");
+    try {
+      await apiFetch("/api/account/settings", {
+        method: "PATCH",
+        body: JSON.stringify({ retentionYears: selected ? Number(selected) : null }),
+      });
+    } catch (error) {
+      onError(error instanceof ApiError ? (error.serverMessage ?? "Could not save") : "Could not save");
       return;
     }
     setChoice(null);

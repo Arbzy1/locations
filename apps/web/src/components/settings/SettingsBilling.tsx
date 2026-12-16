@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { LegalFooter } from "../legal/LegalFooter";
 import { usePublicConfig } from "../../hooks/useApi";
 import { useUnits } from "../../lib/units";
+import { ApiError, apiFetch } from "../../lib/api-client";
 import { formatDate } from "../../utils/format";
 import { Button } from "../ui/button";
 import { Card, CardTitle } from "../ui/card";
@@ -88,21 +89,18 @@ export default function SettingsBilling({ onError }: Props) {
     onError("");
     setBusy(interval);
     try {
-      const res = await fetch("/api/billing/checkout", {
+      const body = await apiFetch<{ url?: string }>("/api/billing/checkout", {
         method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ interval }),
       });
-      const body = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!res.ok || !body.url) {
-        onError(body.error || "Billing is not available");
+      if (!body.url) {
+        onError("Billing is not available");
         setBusy(null);
         return;
       }
       window.location.assign(body.url);
-    } catch {
-      onError("Unable to start checkout right now.");
+    } catch (error) {
+      onError(error instanceof ApiError && error.serverMessage ? error.serverMessage : "Unable to start checkout right now.");
       setBusy(null);
     }
   };
@@ -111,19 +109,15 @@ export default function SettingsBilling({ onError }: Props) {
     onError("");
     setBusy("portal");
     try {
-      const res = await fetch("/api/billing/portal", {
-        method: "POST",
-        credentials: "include",
-      });
-      const body = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!res.ok || !body.url) {
-        onError(body.error || "No billing account");
+      const body = await apiFetch<{ url?: string }>("/api/billing/portal", { method: "POST" });
+      if (!body.url) {
+        onError("No billing account");
         setBusy(null);
         return;
       }
       window.location.assign(body.url);
-    } catch {
-      onError("Unable to open the billing portal right now.");
+    } catch (error) {
+      onError(error instanceof ApiError && error.serverMessage ? error.serverMessage : "Unable to open the billing portal right now.");
       setBusy(null);
     }
   };

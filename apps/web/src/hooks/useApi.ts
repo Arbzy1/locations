@@ -26,16 +26,10 @@ import type {
 } from '../types';
 import { useSession } from '../lib/auth';
 import { pickLatestYearReview } from '../lib/explorer/year-review';
+import { ApiError, apiFetch } from '../lib/api-client';
 
 async function fetchJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { credentials: 'include' });
-  if (res.status === 401) {
-    throw new Error('401 Unauthorized');
-  }
-  if (!res.ok) {
-    throw new Error(`Request failed: ${res.status}`);
-  }
-  return res.json() as Promise<T>;
+  return apiFetch<T>(url);
 }
 
 function useTenantKey() {
@@ -90,9 +84,9 @@ async function fetchDayStreaming(
     credentials: 'include',
     signal,
   });
-  if (res.status === 401) throw new Error('401 Unauthorized');
   if (!res.ok || !res.body) {
-    throw new Error(`Request failed: ${res.status}`);
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new ApiError(res.status, body.error || 'That day could not be loaded. Try again in a moment.');
   }
 
   const reader = res.body.getReader();
@@ -589,16 +583,7 @@ export function useTripRange(start: string, end: string) {
 }
 
 async function mutateJson<T>(url: string, init: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...init.headers },
-    ...init,
-  });
-  const body = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) {
-    throw new Error(body.error || `Request failed: ${res.status}`);
-  }
-  return body;
+  return apiFetch<T>(url, init);
 }
 
 export type NamedTripRecord = {
@@ -896,15 +881,8 @@ export function useRangeInsights(range: { from: string; to: string }) {
   const qs = new URLSearchParams(range).toString();
   return useQuery<RangeInsights>({
     queryKey: ['insights-range', tenantKey, qs],
-    queryFn: async () => {
-      const res = await fetch(`/api/insights/range?${qs}`, { credentials: 'include' });
-      // Keep the server's reason (e.g. a bad date) so the card can say what went wrong.
-      if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(res.status === 401 ? '401 Unauthorized' : body.error || `Request failed: ${res.status}`);
-      }
-      return res.json() as Promise<RangeInsights>;
-    },
+    // apiFetch keeps the server's reason (e.g. a bad date) so the card can say what went wrong.
+    queryFn: () => apiFetch<RangeInsights>(`/api/insights/range?${qs}`),
     enabled: tenantKey !== 'anon' && Boolean(range.from && range.to && range.from <= range.to),
     staleTime: Infinity,
     placeholderData: (prev) => prev,

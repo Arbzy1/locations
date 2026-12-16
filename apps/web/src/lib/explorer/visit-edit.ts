@@ -3,6 +3,7 @@
  * (local to where you were), keeping the item's own date and UTC offset.
  */
 import { useQueryClient } from '@tanstack/react-query';
+import { apiFetch } from '../api-client';
 
 const OFFSET = /(Z|[+-]\d{2}:\d{2})$/;
 
@@ -57,15 +58,7 @@ export function placeChoice(hit: { cluster: string; lat: number; lon: number }) 
 }
 
 export async function postEdit<T = Record<string, unknown>>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(path, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const json = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) throw new Error(json.error || `Request failed: ${res.status}`);
-  return json;
+  return apiFetch<T>(path, { method: 'POST', body: JSON.stringify(body) });
 }
 
 /** Refresh everything an edit can change: the day, routes, statistics and hidden items. */
