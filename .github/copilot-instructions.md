@@ -370,6 +370,7 @@ Keep local start, first authed paint, and later tab switches fast. Do not trade 
 
 - Route-level `lazy()` for anything that is not the first screen (marketing, legal, admin, heavy views). Landing and the auth pages stay eager for signed-out visitors.
 - Do not force a library into a named `manualChunks` group unless it is only used by lazy code: Rolldown pulls the group's dependencies in with it (that is how `recharts` ended up preloaded on every page). Check `dist/index.html` modulepreloads after bundle changes.
+- Bundle size and modulepreload checks are enforced by `npm run check:bundle` (`scripts/check-bundle.mjs`) against `scripts/bundle-budget.mjs`. To raise a budget on purpose after verifying a legitimate change with `npm run build:web && npm run check:bundle`, update `scripts/bundle-budget.mjs` (both the limit and the baseline comment) and explain the reason in your PR.
 
 **Do not**
 
@@ -454,6 +455,7 @@ Public scripts live on the **root** `package.json`. Name every new script `domai
 | `rules:sync` / `rules:check` | Regenerate or verify tool-specific rule files from `AGENTS.md` |
 | `test:placement` / `test:unit` / `test:dom` / `test:integration` / `test:admin` / `test:rls` / `test:security` / `test:watch` / `test:e2e` / `test:all` / `test:coverage` / `test:report` | Placement lint, Vitest (including jsdom component tests and operator admin matrix), security catalog, Playwright, coverage floor, markdown report |
 | `check:file-size` | Fail if a tracked file is over 1 MB and not on the allow-list in `scripts/check-file-size.mjs` |
+| `check:bundle` | Print web chunk gzip sizes and fail if entry, `maplibre`, or modulepreloads exceed `scripts/bundle-budget.mjs` |
 | `loc` / `loc:report` | Lines-of-code summary / write `reports/loc.md` |
 | `deps:audit` | `npm audit` (high/critical) |
 

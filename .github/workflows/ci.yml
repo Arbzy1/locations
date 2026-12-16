@@ -32,6 +32,7 @@ jobs:
       - run: npm run test:coverage
       - run: npm run test:security
       - run: npm run build:all
+      - run: npm run check:bundle
 
   # One account must never see another's data: runs against a throwaway Postgres on
   # every PR, with no secrets (scripts/ci-db).
