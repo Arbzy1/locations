@@ -1,7 +1,7 @@
 import { tenantForUser, withTenant } from "@locations/db";
 import type { Env } from "./env";
 import { CRON_CONCURRENCY, retentionCandidates } from "./cron-eligibility";
-import { applyRetention, getDb, mapLimit } from "./services";
+import { applyRetention, getDb, getUserSettings, mapLimit } from "./services";
 
 /**
  * Monthly cron: for every account that chose to keep only the last N years, delete
@@ -26,7 +26,10 @@ export async function runRetention(
       if (!tenant || tenant === "demo") return;
       try {
         const removed = await withTenant(db, tenant, async (tx) => {
-          const result = await applyRetention(tx, tenant, u.retentionYears, now);
+          // Deleting is final: read the choice again in case it changed since the list was made.
+          const { retentionYears } = await getUserSettings(tx, tenant);
+          if (!retentionYears) return 0;
+          const result = await applyRetention(tx, tenant, retentionYears, now);
           return result.visitCount + result.activityCount;
         });
         if (removed > 0) trimmed += 1;

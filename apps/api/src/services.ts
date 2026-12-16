@@ -122,11 +122,14 @@ let OSRM_BASE = OSRM_BASE_DEFAULT;
 let NOMINATIM = NOMINATIM_DEFAULT;
 
 export function configureGeoEndpoints(env: { OSRM_BASE?: string; GEOCODE_BASE?: string }) {
-  // A different provider endpoint starts with a clean breaker.
-  resetProviderBreakers();
   const root = osrmRoot(env.OSRM_BASE);
-  OSRM_BASE = root ? `${root}/route/v1` : OSRM_BASE_DEFAULT;
-  NOMINATIM = env.GEOCODE_BASE || NOMINATIM_DEFAULT;
+  const osrm = root ? `${root}/route/v1` : OSRM_BASE_DEFAULT;
+  const nominatim = env.GEOCODE_BASE || NOMINATIM_DEFAULT;
+  // This runs on every signed-in request, so only a changed endpoint may clear the
+  // breakers: clearing them each time would stop them ever opening.
+  if (osrm !== OSRM_BASE || nominatim !== NOMINATIM) resetProviderBreakers();
+  OSRM_BASE = osrm;
+  NOMINATIM = nominatim;
 }
 
 const MODE_TO_PROFILE: Record<string, string> = {

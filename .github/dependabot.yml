@@ -9,10 +9,20 @@ updates:
         update-types:
           - minor
           - patch
+      # These two must always be the same version.
+      vitest:
+        patterns:
+          - "vitest"
+          - "@vitest/*"
     ignore:
       # typescript-eslint 8.x does not support TypeScript >= 7.0 yet (typescript-eslint#10940).
       - dependency-name: "typescript"
         versions: [">=7.0.0"]
+      # eslint-plugin-jsx-a11y supports ESLint up to 9, so 10 breaks npm ci.
+      - dependency-name: "eslint"
+        versions: [">=10.0.0"]
+      - dependency-name: "@eslint/js"
+        versions: [">=10.0.0"]
 
   - package-ecosystem: github-actions
     directory: /

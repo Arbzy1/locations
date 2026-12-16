@@ -35,6 +35,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("configureGeoEndpoints", () => {
+  it("keeps an open breaker open between requests, and clears it for a new provider", () => {
+    for (let i = 0; i < 5; i++) routingBreaker.recordFailure("http-5xx");
+    configureGeoEndpoints({});
+    expect(routingBreaker.snapshot().state).toBe("open");
+    configureGeoEndpoints({ OSRM_BASE: "https://osrm.example" });
+    expect(routingBreaker.snapshot().state).toBe("closed");
+  });
+});
+
 describe("CircuitBreaker", () => {
   it("opens after the failure threshold inside the window, then skips calls", () => {
     let now = 1_000_000;

@@ -7,6 +7,7 @@ import {
   type ActivityRow,
   type VisitRow,
 } from "@locations/db";
+import { resetProviderBreakers } from "@locations/api/circuit-breaker";
 import { getDay } from "@locations/api/services";
 
 const DATE = "2024-06-01";
@@ -104,6 +105,8 @@ type DayResult = {
 };
 
 beforeEach(() => {
+  // Each test starts with routing "just gone down", not already given up on.
+  resetProviderBreakers();
   // Routing is down: journeys fall back to straight lines, no network needed.
   vi.stubGlobal("fetch", vi.fn(async () => new Response("down", { status: 503 })));
 });
