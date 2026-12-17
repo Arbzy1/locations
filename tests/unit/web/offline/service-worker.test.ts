@@ -90,7 +90,7 @@ describe("service worker", () => {
     await sw.get("/geo/countries.json?v=1");
     expect(sw.fetchMock).toHaveBeenCalledTimes(2);
     expect(sw.cacheNames()).toEqual(["locations-static-v1"]);
-    const headers = readFileSync("apps/web/public/_headers", "utf8");
+    const headers = readFileSync("apps/web/public/_headers", "utf8").replaceAll("\r\n", "\n");
     expect(headers).toContain("/geo/*\n  Cache-Control: public, max-age=31536000, immutable");
     expect(headers).toContain("/assets/rail/*\n  Cache-Control: public, max-age=31536000, immutable");
     expect(headers).not.toContain("/api/");

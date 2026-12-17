@@ -2103,11 +2103,20 @@ function withAssetSecurityHeaders(
   env: Env,
   requestUrl: string,
 ): Response {
+  const isGeo = new URL(requestUrl).pathname.startsWith("/geo/");
+  // A missing file is answered with the app's page. Sent as a boundary file it would be
+  // cached for a year (public/_headers), so say it is missing instead.
+  if (isGeo && response.headers.get("content-type")?.includes("text/html")) {
+    void response.body?.cancel();
+    response = new Response("Not found", {
+      status: 404,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
   const headers = new Headers(response.headers);
-  // Versioned static data (boundary files use ?v=, rail tiles live under
-  // /assets/rail/v1) can be cached for a year; bump the version to change it.
-  const path = new URL(requestUrl).pathname;
-  if (response.ok && (path.startsWith("/geo/") || path.startsWith("/assets/rail/"))) {
+  // Boundary files carry ?v=, so they can be cached for a year; bump the version to
+  // change one. Rail tiles under /assets/ skip the Worker and get theirs from _headers.
+  if (isGeo && response.ok) {
     headers.set("cache-control", "public, max-age=31536000, immutable");
   }
   applySecurityHeaders(headers, {

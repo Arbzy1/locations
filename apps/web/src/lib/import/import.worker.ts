@@ -22,6 +22,7 @@ import {
   type RailTile,
   type VisitRow,
 } from '@locations/db/pure';
+import { fetchStaticJson } from './static-json';
 import type { LiveDayRows, ModeUpdate, WorkerRequest, WorkerResponse } from './import-types';
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
@@ -32,18 +33,14 @@ let coverage: Promise<RailCoverage | null> | null = null;
 const tileCache = new Map<string, Promise<RailTile | null>>();
 
 function railCoverage(): Promise<RailCoverage | null> {
-  coverage ??= fetch(`${RAIL_BASE}/index.json`)
-    .then((r) => (r.ok ? (r.json() as Promise<RailCoverage>) : null))
-    .catch(() => null);
+  coverage ??= fetchStaticJson<RailCoverage>(`${RAIL_BASE}/index.json`);
   return coverage;
 }
 
 function railTile(z: number, key: string): Promise<RailTile | null> {
   let tile = tileCache.get(key);
   if (!tile) {
-    tile = fetch(`${RAIL_BASE}/${z}/${key}.json`)
-      .then((r) => (r.ok ? (r.json() as Promise<RailTile>) : null))
-      .catch(() => null);
+    tile = fetchStaticJson<RailTile>(`${RAIL_BASE}/${z}/${key}.json`);
     tileCache.set(key, tile);
   }
   return tile;

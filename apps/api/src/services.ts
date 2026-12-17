@@ -1,3 +1,4 @@
+import type { SQLWrapper } from "drizzle-orm";
 import { cleanGoogleName } from "./place-name";
 import { overrideKey } from "./timeline-edits";
 import {
@@ -977,12 +978,24 @@ export async function getDays(db: ReturnType<typeof createDb>, tenant: TenantId)
 export type HeatmapBand = "morning" | "daytime" | "evening" | "night";
 export type HeatmapSeason = "spring" | "summer" | "autumn" | "winter";
 
-/** Local hours in each band; night wraps past midnight. */
-export function bandForHour(hour: number): HeatmapBand {
-  if (hour >= 5 && hour < 12) return "morning";
-  if (hour >= 12 && hour < 17) return "daytime";
-  if (hour >= 17 && hour < 22) return "evening";
-  return "night";
+/** Local hours in each band, as [from, to). Night runs to 05:00 the next day, so 29. */
+export const BAND_HOURS: Record<HeatmapBand, [number, number]> = {
+  morning: [5, 12],
+  daytime: [12, 17],
+  evening: [17, 22],
+  night: [22, 29],
+};
+
+/**
+ * True when any part of a stay falls in the band, not only its start: a night at home
+ * usually begins in the evening. Finds the first day whose band ends after the stay
+ * starts, then checks that day's band begins before the stay ends.
+ */
+export function stayInBand(start: SQLWrapper, end: SQLWrapper, timezone: string, band: HeatmapBand) {
+  const [from, to] = BAND_HOURS[band];
+  const local = (at: SQLWrapper) => sql`(${at}::timestamptz at time zone ${timezone}::text)`;
+  const bandStart = sql`(date_trunc('day', ${local(start)} - make_interval(hours => ${to}::int)) + make_interval(days => 1, hours => ${from}::int))`;
+  return sql`(${bandStart} < ${local(end)} or ${bandStart} <= ${local(start)})`;
 }
 
 export function seasonMonths(season: HeatmapSeason): number[] {
@@ -1003,18 +1016,10 @@ export async function getHeatmap(
     // One statement still: the band and season filters ride along in SQL,
     // in the user's timezone so DST is Postgres' problem, not ours.
     const { timezone } = await getUserSettings(db, tenant);
-    const localStart = sql`(${visits.start}::timestamptz at time zone ${timezone || "UTC"})`;
-    if (opts.band) {
-      const hour = sql`extract(hour from ${localStart})`;
-      const ranges: Record<HeatmapBand, ReturnType<typeof sql>> = {
-        morning: sql`${hour} >= 5 and ${hour} < 12`,
-        daytime: sql`${hour} >= 12 and ${hour} < 17`,
-        evening: sql`${hour} >= 17 and ${hour} < 22`,
-        night: sql`(${hour} >= 22 or ${hour} < 5)`,
-      };
-      filters.push(ranges[opts.band]);
-    }
+    const zone = timezone || "UTC";
+    if (opts.band) filters.push(stayInBand(visits.start, visits.end, zone, opts.band));
     if (opts.season) {
+      const localStart = sql`(${visits.start}::timestamptz at time zone ${zone}::text)`;
       const months = seasonMonths(opts.season).map((m) => sql`${m}`);
       filters.push(sql`extract(month from ${localStart}) in (${sql.join(months, sql`, `)})`);
     }

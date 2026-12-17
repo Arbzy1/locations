@@ -27,6 +27,12 @@ describe("hotspots query params", () => {
     expect(out.get("season")).toBe("winter");
   });
 
+  it("asks for no place when the address has none", () => {
+    const q = parseHotspotsQuery(new URLSearchParams("band=night"));
+    expect([q.lat, q.lon]).toEqual([null, null]);
+    expect(serializeHotspotsQuery(q).toString()).toBe("band=night");
+  });
+
   it("omits defaults", () => {
     const out = serializeHotspotsQuery({
       from: "",
