@@ -150,7 +150,7 @@ export default function RoutesView() {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <RouteIcon size={20} className="text-accent" />
-            <h2 className="text-lg font-semibold">Routes</h2>
+            <h1 className="text-lg font-semibold">Routes</h1>
           </div>
           {period !== 'range' && (
             <div className="flex items-center gap-1">

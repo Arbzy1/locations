@@ -176,10 +176,10 @@ export function InsightsStory({
     <>
       {streaks && (
         <div className="rounded-lg border border-border bg-bg p-4">
-          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-muted">
+          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-muted">
             <Flame size={14} />
             Streaks
-          </h3>
+          </h2>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             <StatCard label="Current streak" value={`${streaks.current} days`} />
             <StatCard label="Longest streak" value={`${streaks.longest} days`} />
@@ -190,7 +190,7 @@ export function InsightsStory({
 
       {(thisDelta || prevDelta) && (
         <div className="rounded-lg border border-border bg-bg p-4">
-          <h3 className="mb-3 text-sm font-semibold text-text-muted">New places this month vs last</h3>
+          <h2 className="mb-3 text-sm font-semibold text-text-muted">New places this month vs last</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <PlaceDeltaCol title={monthYm} clusters={visibleThisNew} />
             <PlaceDeltaCol title={prevYm || 'Previous'} clusters={visiblePrevNew} />
@@ -200,7 +200,7 @@ export function InsightsStory({
 
       {visibleLapsed.length > 0 && (
         <div className="rounded-lg border border-border bg-bg p-4">
-          <h3 className="mb-3 text-sm font-semibold text-text-muted">Places you have not been to lately</h3>
+          <h2 className="mb-3 text-sm font-semibold text-text-muted">Places you have not been to lately</h2>
           <ul className="space-y-1 text-sm">
             {visibleLapsed.slice(0, 8).map((p) => (
               <li key={p.cluster} className="flex justify-between gap-2">
@@ -216,7 +216,7 @@ export function InsightsStory({
 
       {years.length >= 1 && (
         <div className="rounded-lg border border-border bg-bg p-4">
-          <h3 className="mb-3 text-sm font-semibold text-text-muted">Compare two years</h3>
+          <h2 className="mb-3 text-sm font-semibold text-text-muted">Compare two years</h2>
           <div className="mb-3 flex flex-wrap gap-2">
             <EjectField label="First year" htmlFor="compare-year-a">
               <select
@@ -254,9 +254,9 @@ export function InsightsStory({
 
       {areaData.length > 0 && areaModes.length > 0 && (
         <div className="rounded-lg border border-border bg-bg p-4">
-          <h3 className="mb-4 text-sm font-semibold text-text-muted">
+          <h2 className="mb-4 text-sm font-semibold text-text-muted">
             Modes by year ({hasModeMiles ? unit : 'journeys'})
-          </h3>
+          </h2>
           <ResponsiveContainer width="100%" height={250}>
             <AreaChart data={areaData}>
               <XAxis dataKey="year" tick={{ fill: chart.muted, fontSize: 11 }} />
@@ -348,7 +348,7 @@ function HourHeatmap({ grid, accent }: { grid: number[][]; accent: string }) {
   return (
     <div className="rounded-lg border border-border bg-bg p-4">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm font-semibold text-text-muted">Hour of week</h3>
+        <h2 className="text-sm font-semibold text-text-muted">Hour of week</h2>
         {selected && (
           <span className="font-mono text-xs text-text-muted">
             {WEEKDAYS[selected.d]} {formatHour(selected.h)} · {grid[selected.d]?.[selected.h] ?? 0} visits
@@ -402,10 +402,10 @@ function PersonalityBlock({ tags }: { tags: PersonalityTag[] }) {
       {visible.map((tag) => (
         <div key={tag.id} className="rounded-lg border border-border bg-bg p-4">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-text">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-text">
               <Sparkles size={14} className="text-accent" />
               {labelForTag(tag.id)}
-            </h3>
+            </h2>
             <Button
               type="button"
               variant="ghost"
@@ -472,10 +472,10 @@ function WalkGoalCard({
 
   return (
     <div className="rounded-lg border border-border bg-bg p-4">
-      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-muted">
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-muted">
         <Footprints size={14} />
         Walk goal this month
-      </h3>
+      </h2>
       <div className="mb-3 flex flex-wrap items-end gap-2">
         <EjectField label={`Target (${unit})`} htmlFor="walk-goal" className="w-28">
           <Input

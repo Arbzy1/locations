@@ -577,10 +577,10 @@ export default function HotspotsView() {
         !filtersOpen && 'sticky top-0 z-10',
       )}
     >
-      <h2 className="flex items-center gap-2 text-lg font-semibold">
+      <h1 className="flex items-center gap-2 text-lg font-semibold">
         <Flame size={20} className="text-train" />
         Hotspots
-      </h2>
+      </h1>
       <p className="mt-1 text-sm text-text-muted">
         {heatmapPoints
           ? `${listAreas.length} of ${placeAreas.length} places`

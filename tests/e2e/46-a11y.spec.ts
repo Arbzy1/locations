@@ -31,10 +31,13 @@ async function scan(page: Page, name: string): Promise<Finding[]> {
   }));
 }
 
-/** Serious and critical problems fail the test; the rest are printed for triage. */
+/** Only "moderate" to axe, but headings are how screen reader users find their way around a page. */
+const HEADING_RULES = ["page-has-heading-one", "heading-order"];
+
+/** Serious, critical and heading problems fail the test; the rest are printed for triage. */
 function check(findings: Finding[]) {
   const isKnown = (f: Finding) => KNOWN_ISSUES.some((k) => k.page === f.page && k.rule === f.rule);
-  const blocking = findings.filter((f) => ["serious", "critical"].includes(f.impact) && !isKnown(f));
+  const blocking = findings.filter((f) => (["serious", "critical"].includes(f.impact) || HEADING_RULES.includes(f.rule)) && !isKnown(f));
   for (const f of findings.filter((other) => !blocking.includes(other))) {
     console.log(`axe ${f.impact}: ${f.page}, ${f.rule} (${f.where.length}): ${f.help}. ${f.where[0]}`);
   }

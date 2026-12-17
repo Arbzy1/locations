@@ -136,7 +136,7 @@ export function HistoryView() {
 
   return (
     <div className="mx-auto w-[min(720px,calc(100%-1.5rem))] py-6">
-      <h1 className="font-display mb-2 text-3xl md:text-4xl">Journeys</h1>
+      <h2 className="font-display mb-2 text-3xl md:text-4xl">Journeys</h2>
       <p className="mb-6 text-text-muted">Snapshots. The number will not move if constants change.</p>
       {summary ? (
         <p className="tabular-nums font-mono mb-4 text-sm text-text-muted">

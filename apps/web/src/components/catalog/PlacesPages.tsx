@@ -130,9 +130,9 @@ export function PlacesDirectory() {
 
       {showHidden && (
         <div className="rounded-lg border border-border bg-bg p-3">
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
             Hidden places
-          </h3>
+          </h2>
           {hiddenPlaces.length === 0 ? (
             <p className="text-sm text-text-muted">No hidden places right now.</p>
           ) : (
@@ -326,7 +326,7 @@ export function PlacePage() {
       </div>
       <div>
         <div className="mb-2 flex items-baseline justify-between gap-2">
-          <h3 className="text-sm font-semibold text-text-muted">Time of day ({tzLabel})</h3>
+          <h2 className="text-sm font-semibold text-text-muted">Time of day ({tzLabel})</h2>
           <span className="font-mono text-xs text-text-muted">
             {String(activeHour).padStart(2, '0')}:00 · {data.hour_histogram[activeHour] ?? 0} visits
           </span>

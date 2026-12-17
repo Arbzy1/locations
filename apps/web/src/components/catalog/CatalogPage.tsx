@@ -41,7 +41,7 @@ export default function CatalogPage({
               <span className="truncate text-text">{title}</span>
             </nav>
           )}
-          <h2 className="text-xl font-semibold text-text">{title}</h2>
+          <h1 className="text-xl font-semibold text-text">{title}</h1>
           {description && <p className="mt-1 text-sm text-text-muted">{description}</p>}
         </div>
         {children}

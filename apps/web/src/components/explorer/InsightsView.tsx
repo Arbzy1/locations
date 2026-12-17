@@ -182,10 +182,10 @@ export default function InsightsView() {
     <div className="h-full overflow-y-auto bg-surface">
       <div id="insights-export" className="mx-auto max-w-5xl space-y-6 bg-surface p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="flex items-center gap-2 text-xl font-semibold">
+          <h1 className="flex items-center gap-2 text-xl font-semibold">
             <TrendingUp size={22} className="text-accent" />
             Insights
-          </h2>
+          </h1>
           <div className="ml-auto flex flex-wrap gap-2">
             <Button
               type="button"
@@ -265,7 +265,7 @@ export default function InsightsView() {
         {Array.isArray(guesses) && guesses.length > 0 && (
           <div className="rounded-lg border border-border bg-bg p-4">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-text-muted">Activity guesses</h3>
+              <h2 className="text-sm font-semibold text-text-muted">Activity guesses</h2>
             </div>
             <ul className="space-y-1 text-sm">
               {guesses.slice(0, 5).map((g) => (
@@ -284,9 +284,9 @@ export default function InsightsView() {
         {/* Monthly distance chart */}
         {monthly && monthly.length > 0 && (
           <div className="bg-bg border border-border rounded-lg p-4">
-            <h3 className="text-sm font-semibold text-text-muted mb-4">
+            <h2 className="text-sm font-semibold text-text-muted mb-4">
               Monthly Distance ({unit})
-            </h3>
+            </h2>
             <ResponsiveContainer width="100%" height={250}>
               <BarChart data={monthlyChartData}>
                 <XAxis
@@ -341,9 +341,9 @@ export default function InsightsView() {
           {/* Transport mode pie chart */}
           {modeData.length > 0 && (
             <div className="bg-bg border border-border rounded-lg p-4">
-              <h3 className="text-sm font-semibold text-text-muted mb-4">
+              <h2 className="text-sm font-semibold text-text-muted mb-4">
                 Transport Modes
-              </h3>
+              </h2>
               <ResponsiveContainer width="100%" height={250}>
                 <PieChart>
                   <Pie
@@ -372,10 +372,10 @@ export default function InsightsView() {
           {/* Top corridors */}
           {visibleCorridors.length > 0 && (
             <div className="bg-bg border border-border rounded-lg p-4">
-              <h3 className="text-sm font-semibold text-text-muted mb-4 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-text-muted mb-4 flex items-center gap-2">
                 <ArrowLeftRight size={14} />
                 Top Travel Corridors
-              </h3>
+              </h2>
               <div className="space-y-2">
                 {visibleCorridors.slice(0, 10).map((c, i) => (
                   <Button
@@ -413,9 +413,9 @@ export default function InsightsView() {
         {/* Yearly summary */}
         {yearly && yearly.length > 0 && (
           <div className="bg-bg border border-border rounded-lg p-4">
-            <h3 className="text-sm font-semibold text-text-muted mb-4">
+            <h2 className="text-sm font-semibold text-text-muted mb-4">
               Yearly Summary
-            </h3>
+            </h2>
             {/* Focusable so the arrow keys can scroll it. */}
             {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
             <div className="overflow-x-auto" role="region" aria-label="Yearly summary table" tabIndex={0}>
@@ -473,7 +473,7 @@ export default function InsightsView() {
 
         {homeWork && (homeWork.home || homeWork.work) && (
           <div className="rounded-lg border border-border bg-bg p-4">
-            <h3 className="mb-3 text-sm font-semibold text-text-muted">Home and work (guessed)</h3>
+            <h2 className="mb-3 text-sm font-semibold text-text-muted">Home and work (guessed)</h2>
             <p className="text-sm text-text">
               Home:{' '}
               {homeWork.home ? (
@@ -494,10 +494,10 @@ export default function InsightsView() {
 
         {flightSummary && (
           <div className="rounded-lg border border-border bg-bg p-4">
-            <h3 className="mb-2 text-sm font-semibold text-text-muted flex items-center gap-2">
+            <h2 className="mb-2 text-sm font-semibold text-text-muted flex items-center gap-2">
               <Plane size={14} />
               Flights
-            </h3>
+            </h2>
             <p className="text-sm text-text">
               {flightSummary.tagged} tagged as flying
               {flightSummary.taggedMiles > 0
@@ -515,10 +515,10 @@ export default function InsightsView() {
 
         {visibleTrainHops.length > 0 && (
           <div className="rounded-lg border border-border bg-bg p-4">
-            <h3 className="mb-3 text-sm font-semibold text-text-muted flex items-center gap-2">
+            <h2 className="mb-3 text-sm font-semibold text-text-muted flex items-center gap-2">
               <TrainFront size={14} />
               Train hops (guess)
-            </h3>
+            </h2>
             <ul className="space-y-1 text-sm">
               {visibleTrainHops.slice(0, 12).map((h) => (
                 <li key={`${h.date}-${h.from}-${h.to}`}>
@@ -539,7 +539,7 @@ export default function InsightsView() {
 
         {visibleLowMovement.length > 0 && (
           <div className="rounded-lg border border-border bg-bg p-4">
-            <h3 className="mb-2 text-sm font-semibold text-text-muted">Low-movement days</h3>
+            <h2 className="mb-2 text-sm font-semibold text-text-muted">Low-movement days</h2>
             <p className="mb-3 text-xs text-text-muted">
               Little range and few places. A guess only, not a diagnosis.
             </p>
@@ -564,10 +564,10 @@ export default function InsightsView() {
         {/* Fun facts */}
         {facts && facts.length > 0 && (
           <div className="bg-bg border border-border rounded-lg p-4">
-            <h3 className="text-sm font-semibold text-text-muted mb-4 flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-text-muted mb-4 flex items-center gap-2">
               <Zap size={14} />
               Fun Facts
-            </h3>
+            </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {facts.map((fact, i) => {
                 const formatted = formatFunFact(fact, unit);

@@ -500,7 +500,7 @@ export default function DayView({ initialDate }: Props) {
         <div className="mb-1 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Calendar size={20} className="text-accent" />
-            <h2 className="text-lg font-semibold">Day View</h2>
+            <h1 className="text-lg font-semibold">Day View</h1>
           </div>
           <div className="flex items-center gap-1">
             <button

@@ -191,7 +191,7 @@ export function TripComposer({
   return (
     <>
       <p className="mb-1 text-text-muted">True journey cost</p>
-      <h1 className="font-display mb-4 text-2xl">Add your car and we will stop guessing.</h1>
+      <h2 className="font-display mb-4 text-2xl">Add your car and we will stop guessing.</h2>
       {health ? (
         health.fixtureMode ? (
           <p className="mb-3 text-xs text-text-muted">Sample prices: live fuel and traffic data are off.</p>

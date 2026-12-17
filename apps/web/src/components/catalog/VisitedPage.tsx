@@ -82,7 +82,7 @@ function AreaDays({ name, code, cells, onClose }: { name: string; code: string; 
   return (
     <div className="mt-3 rounded-lg border border-border bg-bg p-3" aria-live="polite">
       <div className="flex items-baseline justify-between gap-2">
-        <h4 className="text-sm font-semibold text-text">
+        <h3 className="text-sm font-semibold text-text">
           {name}
           {data ? (
             <span className="font-normal text-text-muted">
@@ -90,7 +90,7 @@ function AreaDays({ name, code, cells, onClose }: { name: string; code: string; 
               · {areaDaysSummary(stayed, days.length - stayed)}
             </span>
           ) : null}
-        </h4>
+        </h3>
         <button title="Close the list of days" type="button" onClick={onClose} className="min-h-11 px-2 text-xs text-text-muted hover:text-text">
           Close
         </button>
@@ -157,7 +157,7 @@ function Checklist({
   return (
     <Card>
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-sm font-semibold text-text">{title}</h3>
+        <h2 className="text-sm font-semibold text-text">{title}</h2>
         <span className="text-sm text-text-muted">
           <span className="font-semibold text-text">{done}</span> been
           {through ? (
@@ -263,7 +263,7 @@ export function VisitedPage() {
 
           <Card>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="text-sm font-semibold text-text">World map</h3>
+              <h2 className="text-sm font-semibold text-text">World map</h2>
               {explored ? (
                 <p className="text-sm text-text-muted">
                   Explored <span className="font-semibold text-text">{formatNumber(explored.km2)} km²</span> in{' '}
@@ -330,7 +330,7 @@ export function VisitedPage() {
           </div>
 
           <Card>
-            <h3 className="text-sm font-semibold text-text">Most visited</h3>
+            <h2 className="text-sm font-semibold text-text">Most visited</h2>
             <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Area type">
               {TABS.map((t) => (
                 <button
@@ -357,7 +357,7 @@ export function VisitedPage() {
           <div className="grid gap-4 md:grid-cols-2">
             {stats.extremes && (
               <Card>
-                <h3 className="text-sm font-semibold text-text">Furthest you've been</h3>
+                <h2 className="text-sm font-semibold text-text">Furthest you've been</h2>
                 <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
                   {(['north', 'south', 'east', 'west'] as const).map((dir) => {
                     const e = stats.extremes![dir];
@@ -373,7 +373,7 @@ export function VisitedPage() {
               </Card>
             )}
             <Card>
-              <h3 className="text-sm font-semibold text-text">New each year</h3>
+              <h2 className="text-sm font-semibold text-text">New each year</h2>
               <table className="mt-3 w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-text-muted">

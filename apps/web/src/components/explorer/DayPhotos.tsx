@@ -37,9 +37,9 @@ export default function DayPhotos({ date, all, placed, unplaced, onLoad, onClear
   return (
     <section className="border-t border-border p-4" aria-label="Photos">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-text">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-text">
           <Camera size={16} aria-hidden /> Photos
-        </h3>
+        </h2>
         <div className="flex gap-1">
           {all.length ? (
             <Button title="Remove the photos from the map" type="button" size="sm" variant="ghost" onClick={onClear}>
