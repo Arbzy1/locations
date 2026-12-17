@@ -1,0 +1,7 @@
+# Boundary files and rail tiles change only when their version path or query
+# changes (geo uses ?v= in useGeoFile, rail tiles live under /assets/rail/v1).
+# Bump that version when the files change and the old copy can stay cached.
+/geo/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/rail/*
+  Cache-Control: public, max-age=31536000, immutable

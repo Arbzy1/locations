@@ -2094,6 +2094,12 @@ function withAssetSecurityHeaders(
   requestUrl: string,
 ): Response {
   const headers = new Headers(response.headers);
+  // Versioned static data (boundary files use ?v=, rail tiles live under
+  // /assets/rail/v1) can be cached for a year; bump the version to change it.
+  const path = new URL(requestUrl).pathname;
+  if (response.ok && (path.startsWith("/geo/") || path.startsWith("/assets/rail/"))) {
+    headers.set("cache-control", "public, max-age=31536000, immutable");
+  }
   applySecurityHeaders(headers, {
     isProductionHttps: isProductionHttps(env.BETTER_AUTH_URL, requestUrl),
     noStore: false,

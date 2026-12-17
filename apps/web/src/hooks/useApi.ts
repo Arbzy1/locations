@@ -961,12 +961,14 @@ export function useAreaDays(code: string | null, cells: import('../lib/explorer/
   });
 }
 
-/** Boundary files shipped in public/geo; they never change between deploys. */
+/** Boundary files shipped in public/geo. The version query is the cache buster:
+ * bump GEO_VERSION when a file changes and _headers can cache it for a year. */
+const GEO_VERSION = 1;
 export function useGeoFile<T>(name: string, enabled = true) {
   return useQuery<T>({
     queryKey: ['geo', name],
     queryFn: async () => {
-      const res = await fetch(`/geo/${name}`);
+      const res = await fetch(`/geo/${name}?v=${GEO_VERSION}`);
       if (!res.ok) throw new Error(`Could not load ${name}`);
       return res.json() as Promise<T>;
     },
