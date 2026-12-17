@@ -130,7 +130,8 @@ describe("provider breakers in services", () => {
     const snapshots = providerBreakerSnapshots();
     expect(snapshots.routing.state).toBe("open");
     expect(snapshots.routing.lastErrorClass).toBe("http-5xx");
-    expect(JSON.stringify(snapshots)).not.toContain("41");
+    // Every longitude above is -74 or -73.9. A bare "41" also matches the clock at 14:41.
+    expect(JSON.stringify(snapshots)).not.toMatch(/-7[34]/);
   });
 
   it("an open geocode breaker returns Unknown without fetching or spending budget", async () => {
