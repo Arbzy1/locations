@@ -50,7 +50,7 @@ export function FirstsPage() {
         />
       ) : (
         <>
-          <h3 className="text-sm font-semibold text-text-muted">Places</h3>
+          <h2 className="text-sm font-semibold text-text-muted">Places</h2>
           {clusters.length === 0 ? (
             <p className="text-sm text-text-muted">No place firsts recorded yet.</p>
           ) : (
@@ -74,7 +74,7 @@ export function FirstsPage() {
               ))}
             </ul>
           )}
-          <h3 className="text-sm font-semibold text-text-muted">Types</h3>
+          <h2 className="text-sm font-semibold text-text-muted">Types</h2>
           {types.length === 0 ? (
             <p className="text-sm text-text-muted">No place categories recorded yet.</p>
           ) : (

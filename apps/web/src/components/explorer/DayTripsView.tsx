@@ -300,7 +300,7 @@ export default function DayTripsView({ onSelectDate }: Props) {
       <div className="shrink-0 border-b border-border p-4">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <Compass size={20} className="text-accent" />
-          <h2 className="text-lg font-semibold">Day Trips</h2>
+          <h1 className="text-lg font-semibold">Day Trips</h1>
           <Button asChild variant="outline" size="sm" title="Create or manage named multi-day trips">
             <Link to="/trips/new">Name a trip</Link>
           </Button>
@@ -362,9 +362,9 @@ export default function DayTripsView({ onSelectDate }: Props) {
           <div className="p-2 space-y-1.5">
             {namedMultiDay.length > 0 && (
               <div className="mb-3 space-y-1.5">
-                <h3 className="px-2 pt-1 text-xs font-semibold uppercase tracking-wide text-text-muted">
+                <h2 className="px-2 pt-1 text-xs font-semibold uppercase tracking-wide text-text-muted">
                   Multi-day trips
-                </h3>
+                </h2>
                 {namedMultiDay.map(({ trip: t, name: placeName }) => {
                   const story = stories.get(`${t.start}|${t.end}`);
                   // Place names lead when there are any; otherwise what happened is the title.

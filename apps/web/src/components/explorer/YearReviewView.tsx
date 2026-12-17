@@ -96,7 +96,7 @@ export default function YearReviewView() {
           >
             <ChevronLeft size={16} />
           </Button>
-          <h2 className="flex-1 text-center text-xl font-semibold text-text">{year ? `${year} review` : 'Year review'}</h2>
+          <h1 className="flex-1 text-center text-xl font-semibold text-text">{year ? `${year} review` : 'Year review'}</h1>
           <Button
             type="button"
             variant="outline"
@@ -135,7 +135,7 @@ export default function YearReviewView() {
           <div id="year-review-export" className="space-y-6 bg-surface">
             <AnimatePresence>
               <motion.section key="totals" {...enter} className="rounded-lg border border-border bg-bg p-4">
-                <h3 className="mb-3 text-sm font-semibold text-text-muted">Totals</h3>
+                <h2 className="mb-3 text-sm font-semibold text-text-muted">Totals</h2>
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                   <StatCard label="Distance" value={formatMilesOrKm(chapter.distance_miles, unit)} />
                   <StatCard label="Visits" value={formatNumber(chapter.visits)} />
@@ -147,7 +147,7 @@ export default function YearReviewView() {
               {newAreas.length > 0 && (
                 <motion.section key="new-areas" {...enter} className="rounded-lg border border-border bg-bg p-4">
                   <div className="mb-3 flex items-baseline justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-text-muted">New this year</h3>
+                    <h2 className="text-sm font-semibold text-text-muted">New this year</h2>
                     <Link to="/visited" className="text-xs text-accent hover:underline">
                       Where you've been
                     </Link>
@@ -170,7 +170,7 @@ export default function YearReviewView() {
 
               {places.length > 0 && (
                 <motion.section key="places" {...enter} className="rounded-lg border border-border bg-bg p-4">
-                  <h3 className="mb-3 text-sm font-semibold text-text-muted">Places</h3>
+                  <h2 className="mb-3 text-sm font-semibold text-text-muted">Places</h2>
                   <ul className="space-y-1 text-sm">
                     {places.slice(0, 12).map((place) => {
                       const [name, count] = place;
@@ -187,7 +187,7 @@ export default function YearReviewView() {
 
               {chapter.modes && Object.keys(chapter.modes).length > 0 && (
                 <motion.section key="modes" {...enter} className="rounded-lg border border-border bg-bg p-4">
-                  <h3 className="mb-3 text-sm font-semibold text-text-muted">Modes</h3>
+                  <h2 className="mb-3 text-sm font-semibold text-text-muted">Modes</h2>
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(chapter.modes)
                       .sort((a, b) => b[1] - a[1])
@@ -209,7 +209,7 @@ export default function YearReviewView() {
 
               {trips.length > 0 && (
                 <motion.section key="trips" {...enter} className="rounded-lg border border-border bg-bg p-4">
-                  <h3 className="mb-3 text-sm font-semibold text-text-muted">Trips</h3>
+                  <h2 className="mb-3 text-sm font-semibold text-text-muted">Trips</h2>
                   <ul className="space-y-1">
                     {trips.slice(0, 16).map(({ trip, name }) => (
                       <li key={`${trip.start}-${trip.end}`}>
@@ -231,7 +231,7 @@ export default function YearReviewView() {
 
               {firsts.length > 0 && (
                 <motion.section key="firsts" {...enter} className="rounded-lg border border-border bg-bg p-4">
-                  <h3 className="mb-3 text-sm font-semibold text-text-muted">Firsts</h3>
+                  <h2 className="mb-3 text-sm font-semibold text-text-muted">Firsts</h2>
                   <ul className="space-y-1 text-sm">
                     {firsts.slice(0, 16).map((f) => (
                       <li key={`${f.cluster}-${f.date}`} className="flex justify-between gap-2">
@@ -245,7 +245,7 @@ export default function YearReviewView() {
 
               {chapter.streaks && (
                 <motion.section key="streaks" {...enter} className="rounded-lg border border-border bg-bg p-4">
-                  <h3 className="mb-3 text-sm font-semibold text-text-muted">Streaks</h3>
+                  <h2 className="mb-3 text-sm font-semibold text-text-muted">Streaks</h2>
                   <div className="grid grid-cols-2 gap-3">
                     <StatCard label="Longest streak" value={`${chapter.streaks.longest} days`} />
                     <StatCard label="Ending streak" value={`${chapter.streaks.current} days`} />

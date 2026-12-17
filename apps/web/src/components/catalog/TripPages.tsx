@@ -308,7 +308,7 @@ export function TripBuilderPage() {
         </div>
       )}
 
-      <h3 className="text-sm font-semibold text-text-muted">Saved</h3>
+      <h2 className="text-sm font-semibold text-text-muted">Saved</h2>
       {named.length === 0 ? (
         <p className="text-sm text-text-muted">No named trips saved yet.</p>
       ) : (
@@ -426,7 +426,7 @@ export function TripBuilderPage() {
         </ul>
       )}
 
-      <h3 className="text-sm font-semibold text-text-muted">Trips we spotted (newest first)</h3>
+      <h2 className="text-sm font-semibold text-text-muted">Trips we spotted (newest first)</h2>
       <ul className="space-y-1">
         {[...multi].reverse().slice(0, 20).map((t) => (
           <li key={`${t.start}-${t.end}`}>
@@ -584,7 +584,7 @@ export function CommutePage() {
 
       <div className="rounded-lg border border-border bg-bg p-4">
         <div className="mb-2 flex items-baseline justify-between gap-2">
-          <h3 className="text-sm font-semibold text-text-muted">Departure hours</h3>
+          <h2 className="text-sm font-semibold text-text-muted">Departure hours</h2>
           <span className="font-mono text-xs text-text-muted">
             {String(activeHour).padStart(2, '0')}:00 · {hourBuckets[activeHour] ?? 0}{' '}
             {hourBuckets[activeHour] === 1 ? 'trip' : 'trips'}
@@ -701,7 +701,7 @@ export function WeekdayPage() {
           <div key={key} className="space-y-2 rounded-lg border border-border bg-bg p-4">
             <div aria-hidden className={`h-1 w-10 rounded-full ${barClass}`} />
             <div className="flex items-baseline justify-between gap-2">
-              <h3 className="text-sm font-semibold text-text">{title}</h3>
+              <h2 className="text-sm font-semibold text-text">{title}</h2>
               <span className="font-mono text-xs text-text-muted">{row.days} days</span>
             </div>
             <div className="text-2xl font-semibold text-accent">
@@ -733,7 +733,7 @@ export function WeekdayPage() {
       </div>
 
       <div className="space-y-3 rounded-lg border border-border bg-bg p-4">
-        <h3 className="text-sm font-semibold text-text-muted">Side-by-side daily averages</h3>
+        <h2 className="text-sm font-semibold text-text-muted">Side-by-side daily averages</h2>
         {(
           [
             {

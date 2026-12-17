@@ -9,7 +9,7 @@ export function DiscoverPage() {
     <CatalogPage title="Discover" description="Every view of your history in one place.">
       {groups.map((group) => (
         <section key={group} className="space-y-2">
-          <h3 className="text-sm font-semibold text-text-muted">{group}</h3>
+          <h2 className="text-sm font-semibold text-text-muted">{group}</h2>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {EXPLORE_LINKS.filter((l) => l.group === group).map((l) => (
               <Link
