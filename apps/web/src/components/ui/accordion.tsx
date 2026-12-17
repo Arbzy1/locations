@@ -13,23 +13,26 @@ export const AccordionItem = React.forwardRef<
 ));
 AccordionItem.displayName = "AccordionItem";
 
+/** The title is an h2: Radix picks h3, but these sit straight under the page heading. */
 export const AccordionTrigger = React.forwardRef<
   React.ElementRef<typeof AccordionPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof AccordionPrimitive.Trigger>
 >(({ className, children, title, ...props }, ref) => (
-  <AccordionPrimitive.Header className="flex">
-    <AccordionPrimitive.Trigger
-      ref={ref}
-      title={title ?? (typeof children === "string" ? `Toggle ${children}` : "Toggle section")}
-      className={cn(
-        "flex min-h-11 flex-1 items-center justify-between gap-2 rounded-md py-3 text-left text-sm text-text outline-none transition-colors duration-200 ease-ui hover:text-accent focus-visible:ring-2 focus-visible:ring-accent [&[data-state=open]>svg]:rotate-180",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-      <ChevronDown className="h-4 w-4 shrink-0 text-text-muted transition-transform duration-200 motion-reduce:transition-none" />
-    </AccordionPrimitive.Trigger>
+  <AccordionPrimitive.Header asChild>
+    <h2 className="flex">
+      <AccordionPrimitive.Trigger
+        ref={ref}
+        title={title ?? (typeof children === "string" ? `Toggle ${children}` : "Toggle section")}
+        className={cn(
+          "flex min-h-11 flex-1 items-center justify-between gap-2 rounded-md py-3 text-left text-sm text-text outline-none transition-colors duration-200 ease-ui hover:text-accent focus-visible:ring-2 focus-visible:ring-accent [&[data-state=open]>svg]:rotate-180",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+        <ChevronDown className="h-4 w-4 shrink-0 text-text-muted transition-transform duration-200 motion-reduce:transition-none" />
+      </AccordionPrimitive.Trigger>
+    </h2>
   </AccordionPrimitive.Header>
 ));
 AccordionTrigger.displayName = "AccordionTrigger";
