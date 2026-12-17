@@ -27,6 +27,7 @@ import {
 } from '../../lib/explorer/dayPlayback';
 import { sunTimes } from '../../utils/sunTimes';
 import { isTypingTarget } from '../../lib/nav/command-query';
+import { swipeDirection } from '../../lib/explorer/day-swipe';
 import { sourceTokenVar } from '../../lib/explorer/hotspots';
 import { Button } from '../ui/button';
 import { ErrorState } from '../ui/states';
@@ -350,6 +351,29 @@ export default function DayView({ initialDate }: Props) {
     if (canNext) setDateAndClearFocus(dateList[currentIdx + 1]);
   }, [canNext, currentIdx, dateList, setDateAndClearFocus]);
 
+  // Swipe on the panel (never the map, which pans) moves between days with
+  // data. Mostly-vertical drags belong to the bottom sheet and scrolling.
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const onPanelTouchStart = useCallback((e: React.TouchEvent) => {
+    const t = e.touches[0];
+    touchStart.current = t ? { x: t.clientX, y: t.clientY } : null;
+  }, []);
+  const onPanelTouchEnd = useCallback(
+    (e: React.TouchEvent) => {
+      const start = touchStart.current;
+      touchStart.current = null;
+      const t = e.changedTouches[0];
+      if (!start || !t) return;
+      const dir = swipeDirection(t.clientX - start.x, t.clientY - start.y);
+      if (!dir) return;
+      if (dir === 'next' ? !canNext : !canPrev) return;
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.(10);
+      if (dir === 'next') goToNext();
+      else goToPrev();
+    },
+    [canNext, canPrev, goToNext, goToPrev],
+  );
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey) return;
@@ -461,7 +485,7 @@ export default function DayView({ initialDate }: Props) {
     ) : null;
 
   const sidePanel = (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface" onTouchStart={onPanelTouchStart} onTouchEnd={onPanelTouchEnd}>
       <div className="shrink-0 border-b border-border p-4">
         <div className="mb-1 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">

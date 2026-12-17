@@ -119,8 +119,6 @@ Remaining:
 
 ## 10. Mobile and PWA
 
-- Swipe between days
-- Haptics on day change
 - Large-map / cinema mode
 - Home-screen widget: none without a native app
 
