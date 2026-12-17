@@ -23,6 +23,10 @@ updates:
         versions: [">=10.0.0"]
       - dependency-name: "@eslint/js"
         versions: [">=10.0.0"]
+      # CI and deploys run Node 22 (.nvmrc). Types for a newer Node would let code through
+      # that it cannot run.
+      - dependency-name: "@types/node"
+        versions: [">=25.0.0"]
 
   - package-ecosystem: github-actions
     directory: /
