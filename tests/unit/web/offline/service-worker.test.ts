@@ -75,12 +75,25 @@ describe("service worker", () => {
     const sw = worker((url) => (url.includes("/assets/") ? file() : page()));
     await sw.fire("install");
     for (const path of ["/", "/day?date=2024-01-01", "/insights"]) await sw.get(path, "navigate");
-    for (const path of ["/api/days", "/api/export.json", "/geo/countries.json"]) {
+    for (const path of ["/api/days", "/api/export.json"]) {
       expect(await sw.get(path), `${path} is left to the browser`).toBeUndefined();
     }
     expect(await sw.get("/assets/a.js", "cors", "POST")).toBeUndefined();
     await sw.get("/assets/a.js");
     expect(sw.cached()).toEqual(["/offline", "/theme-boot.js", "/assets/a.js"]);
+  });
+
+  it("keeps versioned boundary files and rail tiles in the long-lived cache", async () => {
+    const sw = worker(() => new Response("{}", { headers: { "content-type": "application/json" } }));
+    await sw.get("/geo/countries.json?v=1");
+    await sw.get("/assets/rail/v1/index.json");
+    await sw.get("/geo/countries.json?v=1");
+    expect(sw.fetchMock).toHaveBeenCalledTimes(2);
+    expect(sw.cacheNames()).toEqual(["locations-static-v1"]);
+    const headers = readFileSync("apps/web/public/_headers", "utf8");
+    expect(headers).toContain("/geo/*\n  Cache-Control: public, max-age=31536000, immutable");
+    expect(headers).toContain("/assets/rail/*\n  Cache-Control: public, max-age=31536000, immutable");
+    expect(headers).not.toContain("/api/");
   });
 
   it("shows the offline page only when there is no connection", async () => {
@@ -121,7 +134,7 @@ describe("service worker", () => {
     await sw.fire("message", { data: "activate" });
     expect(sw.skipWaiting).toHaveBeenCalledOnce();
     await sw.fire("activate");
-    expect(sw.cacheNames()).toEqual(["locations-index-new.js"]);
+    expect(sw.cacheNames().sort()).toEqual(["locations-index-new.js", "locations-static-v1"]);
   });
 });
 
