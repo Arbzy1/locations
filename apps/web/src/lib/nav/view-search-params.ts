@@ -43,8 +43,9 @@ function setCsv(sp: URLSearchParams, key: string, values: string[]) {
 export function parseHotspotsQuery(sp: URLSearchParams): HotspotsQuery {
   const rankRaw = sp.get("rank");
   const rank: PlaceRankBy = rankRaw === "duration" || rankRaw === "dwell" ? "dwell" : "visits";
-  const lat = Number(sp.get("lat"));
-  const lon = Number(sp.get("lon"));
+  // Number(null) and Number("") are 0, which would send the map to 0,0 when no place was asked for.
+  const lat = Number(sp.get("lat") || NaN);
+  const lon = Number(sp.get("lon") || NaN);
   return {
     from: sp.get("from") ?? "",
     to: sp.get("to") ?? "",
