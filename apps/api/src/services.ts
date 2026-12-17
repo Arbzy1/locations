@@ -2870,6 +2870,16 @@ export function searchFallbackLabel(cluster: string, semanticType: string | null
   return type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
 }
 
+/** Escape LIKE wildcards so a search for "100%" or "a_b" stays literal. */
+export function escapeLikeTerm(term: string): string {
+  return term.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
+/** Day rows are keyed by ISO date, so only a date-shaped term can match one. */
+export function isDateLikeTerm(term: string): boolean {
+  return /^[0-9][0-9-]*$/.test(term);
+}
+
 export async function searchTenant(
   db: ReturnType<typeof createDb>,
   tenant: TenantId,
@@ -2877,21 +2887,22 @@ export async function searchTenant(
 ) {
   const term = q.trim().slice(0, 80);
   if (term.length < 2) return { places: [], days: [] };
-  const like = `%${term}%`;
+  const like = `%${escapeLikeTerm(term)}%`;
   const needle = term.toLowerCase();
   const hidden = await hiddenPlaceKeySet(db, tenant);
-  const labels = await listPlaceLabels(db, tenant);
-  const labelByKey = new Map(
-    labels.filter((row) => !row.hidden).map((row) => [row.placeKey, row.label] as const),
-  );
-  const labelKeys = labels
-    .filter((row) => {
-      if (row.hidden) return false;
-      if (row.label.toLowerCase().includes(needle)) return true;
-      return (row.tags ?? []).some((tag) => tag.toLowerCase().includes(needle));
-    })
-    .map((row) => row.placeKey)
-    .slice(0, 30);
+  // Only labels that match come back, not every label the tenant has ever set.
+  const matchedLabels = await db
+    .select({ placeKey: placeLabels.placeKey, label: placeLabels.label })
+    .from(placeLabels)
+    .where(
+      and(
+        eq(placeLabels.tenant, tenant),
+        eq(placeLabels.hidden, false),
+        or(ilike(placeLabels.label, like), sql`${placeLabels.tags}::text ilike ${like}`),
+      ),
+    )
+    .limit(30);
+  const labelKeys = matchedLabels.map((row) => row.placeKey);
   // Google's own place names too: "Main Building" or "The Gym" were not findable by name.
   const clusterMatch = [ilike(visits.cluster, like), ilike(visits.semanticType, like), ilike(visits.googleName, like)];
   if (labelKeys.length) {
@@ -2925,18 +2936,38 @@ export async function searchTenant(
     unique.push(row);
   }
   const visiblePlaces = filterHiddenSearchPlaces(unique, hidden).slice(0, 30);
-  const isoDay = /^\d{4}-\d{2}-\d{2}$/.test(term);
-  const days = isoDay
+  // Labels for the places actually shown, fetched by key.
+  const shownKeys = [...new Set(visiblePlaces.map((p) => p.cluster).filter(Boolean))];
+  const shownLabels = shownKeys.length
     ? await db
-        .select()
-        .from(dayStats)
-        .where(and(eq(dayStats.tenant, tenant), eq(dayStats.date, term)))
-        .limit(5)
-    : await db
-        .select()
-        .from(dayStats)
-        .where(and(eq(dayStats.tenant, tenant), sql`${dayStats.date} like ${`%${term}%`}`))
-        .limit(20);
+        .select({ placeKey: placeLabels.placeKey, label: placeLabels.label })
+        .from(placeLabels)
+        .where(
+          and(
+            eq(placeLabels.tenant, tenant),
+            eq(placeLabels.hidden, false),
+            inArray(placeLabels.placeKey, shownKeys),
+          ),
+        )
+    : [];
+  const labelByKey = new Map(
+    [...matchedLabels, ...shownLabels].map((row) => [row.placeKey, row.label] as const),
+  );
+  const isoDay = /^\d{4}-\d{2}-\d{2}$/.test(term);
+  // A word can never match an ISO date, so skip the day scan for one.
+  const days = !isDateLikeTerm(term)
+    ? []
+    : isoDay
+      ? await db
+          .select()
+          .from(dayStats)
+          .where(and(eq(dayStats.tenant, tenant), eq(dayStats.date, term)))
+          .limit(5)
+      : await db
+          .select()
+          .from(dayStats)
+          .where(and(eq(dayStats.tenant, tenant), sql`${dayStats.date} like ${like}`))
+          .limit(20);
   return {
     places: visiblePlaces.map(({ googleName, semanticType, ...p }) => ({
       ...p,
@@ -3132,8 +3163,11 @@ async function hiddenPlaceKeySet(
   db: ReturnType<typeof createDb>,
   tenant: TenantId,
 ): Promise<Set<string>> {
-  const rows = await listPlaceLabels(db, tenant);
-  return new Set(rows.filter((r) => r.hidden).map((r) => r.placeKey));
+  const rows = await db
+    .select({ placeKey: placeLabels.placeKey })
+    .from(placeLabels)
+    .where(and(eq(placeLabels.tenant, tenant), eq(placeLabels.hidden, true)));
+  return new Set(rows.map((r) => r.placeKey));
 }
 
 export async function wipeTenantData(
