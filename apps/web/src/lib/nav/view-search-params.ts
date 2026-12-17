@@ -1,8 +1,13 @@
 import type { PlaceRankBy } from "../explorer/hotspots";
 
+export type HeatmapBand = "" | "morning" | "daytime" | "evening" | "night";
+export type HeatmapSeason = "" | "spring" | "summer" | "autumn" | "winter";
+
 export type HotspotsQuery = {
   from: string;
   to: string;
+  band: HeatmapBand;
+  season: HeatmapSeason;
   sources: string[];
   types: string[];
   tags: string[];
@@ -43,6 +48,12 @@ export function parseHotspotsQuery(sp: URLSearchParams): HotspotsQuery {
   return {
     from: sp.get("from") ?? "",
     to: sp.get("to") ?? "",
+    band: (["morning", "daytime", "evening", "night"].includes(sp.get("band") ?? "")
+      ? sp.get("band")
+      : "") as HeatmapBand,
+    season: (["spring", "summer", "autumn", "winter"].includes(sp.get("season") ?? "")
+      ? sp.get("season")
+      : "") as HeatmapSeason,
     sources: csv(sp.get("sources")),
     types: csv(sp.get("types")),
     tags: csv(sp.get("tags")),
@@ -57,6 +68,8 @@ export function serializeHotspotsQuery(q: HotspotsQuery): URLSearchParams {
   const sp = new URLSearchParams();
   if (q.from) sp.set("from", q.from);
   if (q.to) sp.set("to", q.to);
+  if (q.band) sp.set("band", q.band);
+  if (q.season) sp.set("season", q.season);
   setCsv(sp, "sources", q.sources);
   setCsv(sp, "types", q.types);
   setCsv(sp, "tags", q.tags);
@@ -107,7 +120,7 @@ export function hasSavableFilters(pathname: string, search: string): boolean {
   const sp = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   if (pathname === "/hotspots") {
     const q = parseHotspotsQuery(sp);
-    return Boolean(q.from || q.to || q.sources.length || q.types.length || q.tags.length || q.fav || q.rank === "dwell");
+    return Boolean(q.from || q.to || q.band || q.season || q.sources.length || q.types.length || q.tags.length || q.fav || q.rank === "dwell");
   }
   const q = parseDayTripsQuery(sp);
   return Boolean(q.year !== "all" || q.modes.length || q.min !== DEFAULT_MIN || q.q.trim());

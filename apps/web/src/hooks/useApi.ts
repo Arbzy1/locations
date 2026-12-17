@@ -196,12 +196,14 @@ export function useDayData(date: string, sourceIds?: string[], opts?: { compare?
   return { ...query, progress };
 }
 
-export function useHeatmap(opts?: { sources?: string[]; from?: string; to?: string }) {
+export function useHeatmap(opts?: { sources?: string[]; from?: string; to?: string; band?: string; season?: string }) {
   const tenantKey = useTenantKey();
   const params = new URLSearchParams();
   if (opts?.sources?.length) params.set('sources', opts.sources.join(','));
   if (opts?.from) params.set('from', opts.from);
   if (opts?.to) params.set('to', opts.to);
+  if (opts?.band) params.set('band', opts.band);
+  if (opts?.season) params.set('season', opts.season);
   const qs = params.toString();
   return useQuery<HeatmapPoint[]>({
     queryKey: ['heatmap', tenantKey, qs],
@@ -213,7 +215,7 @@ export function useHeatmap(opts?: { sources?: string[]; from?: string; to?: stri
 
 export function useHeatmapLayers(
   sourceIds: string[] | undefined,
-  opts?: { from?: string; to?: string },
+  opts?: { from?: string; to?: string; band?: string; season?: string },
 ) {
   const tenantKey = useTenantKey();
   const ids = sourceIds ?? [];
@@ -223,6 +225,8 @@ export function useHeatmapLayers(
       params.set('sources', id);
       if (opts?.from) params.set('from', opts.from);
       if (opts?.to) params.set('to', opts.to);
+      if (opts?.band) params.set('band', opts.band);
+      if (opts?.season) params.set('season', opts.season);
       const qs = params.toString();
       return {
         queryKey: ['heatmap', tenantKey, qs],
