@@ -12,7 +12,7 @@ import {
 describe("hotspots query params", () => {
   it("round-trips filters and maps duration to dwell", () => {
     const sp = new URLSearchParams(
-      "from=2024-01-01&to=2024-12-31&sources=a,b&types=Home&tags=fav&fav=1&rank=duration&lat=51.5&lon=-0.1",
+      "from=2024-01-01&to=2024-12-31&band=night&season=winter&sources=a,b&types=Home&tags=fav&fav=1&rank=duration&lat=51.5&lon=-0.1",
     );
     const q = parseHotspotsQuery(sp);
     expect(q.rank).toBe("dwell");
@@ -23,12 +23,16 @@ describe("hotspots query params", () => {
     expect(out.get("rank")).toBe("duration");
     expect(out.get("from")).toBe("2024-01-01");
     expect(out.get("fav")).toBe("1");
+    expect(out.get("band")).toBe("night");
+    expect(out.get("season")).toBe("winter");
   });
 
   it("omits defaults", () => {
     const out = serializeHotspotsQuery({
       from: "",
       to: "",
+      band: "",
+      season: "",
       sources: [],
       types: [],
       tags: [],

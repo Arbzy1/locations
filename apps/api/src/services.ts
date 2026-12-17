@@ -974,16 +974,51 @@ export async function getDays(db: ReturnType<typeof createDb>, tenant: TenantId)
   }));
 }
 
+export type HeatmapBand = "morning" | "daytime" | "evening" | "night";
+export type HeatmapSeason = "spring" | "summer" | "autumn" | "winter";
+
+/** Local hours in each band; night wraps past midnight. */
+export function bandForHour(hour: number): HeatmapBand {
+  if (hour >= 5 && hour < 12) return "morning";
+  if (hour >= 12 && hour < 17) return "daytime";
+  if (hour >= 17 && hour < 22) return "evening";
+  return "night";
+}
+
+export function seasonMonths(season: HeatmapSeason): number[] {
+  return { spring: [3, 4, 5], summer: [6, 7, 8], autumn: [9, 10, 11], winter: [12, 1, 2] }[season];
+}
+
 export async function getHeatmap(
   db: ReturnType<typeof createDb>,
   tenant: TenantId,
-  opts?: { sourceIds?: string[]; from?: string; to?: string },
+  opts?: { sourceIds?: string[]; from?: string; to?: string; band?: HeatmapBand; season?: HeatmapSeason },
 ) {
   const hidden = await hiddenPlaceKeySet(db, tenant);
   const filters = [eq(visits.tenant, tenant)];
   if (opts?.sourceIds?.length) filters.push(inArray(visits.sourceId, opts.sourceIds));
   if (opts?.from) filters.push(gte(visits.date, opts.from));
   if (opts?.to) filters.push(lte(visits.date, opts.to));
+  if (opts?.band || opts?.season) {
+    // One statement still: the band and season filters ride along in SQL,
+    // in the user's timezone so DST is Postgres' problem, not ours.
+    const { timezone } = await getUserSettings(db, tenant);
+    const localStart = sql`(${visits.start}::timestamptz at time zone ${timezone || "UTC"})`;
+    if (opts.band) {
+      const hour = sql`extract(hour from ${localStart})`;
+      const ranges: Record<HeatmapBand, ReturnType<typeof sql>> = {
+        morning: sql`${hour} >= 5 and ${hour} < 12`,
+        daytime: sql`${hour} >= 12 and ${hour} < 17`,
+        evening: sql`${hour} >= 17 and ${hour} < 22`,
+        night: sql`(${hour} >= 22 or ${hour} < 5)`,
+      };
+      filters.push(ranges[opts.band]);
+    }
+    if (opts.season) {
+      const months = seasonMonths(opts.season).map((m) => sql`${m}`);
+      filters.push(sql`extract(month from ${localStart}) in (${sql.join(months, sql`, `)})`);
+    }
+  }
   // A place hidden in the directory drops out of the heatmap entirely.
   if (hidden.size) {
     filters.push(or(sql`${visits.placeKey} is null`, sql`not ${inArray(visits.placeKey, [...hidden])}`)!);

@@ -716,12 +716,22 @@ app.get("/api/heatmap", async (c) => {
   if ((from && !ISO_DATE.test(from)) || (to && !ISO_DATE.test(to))) {
     return c.json({ error: "from and to must be YYYY-MM-DD" }, 400);
   }
+  const band = c.req.query("band") || undefined;
+  const season = c.req.query("season") || undefined;
+  if (band && !["morning", "daytime", "evening", "night"].includes(band)) {
+    return c.json({ error: "band must be morning, daytime, evening or night" }, 400);
+  }
+  if (season && !["spring", "summer", "autumn", "winter"].includes(season)) {
+    return c.json({ error: "season must be spring, summer, autumn or winter" }, 400);
+  }
   const points = await timed(c, "db", () =>
     withTenant(db, tenant, (tx) =>
       getHeatmap(tx, tenant, {
         sourceIds: sources ? sources.split(",").filter(Boolean) : undefined,
         from,
         to,
+        band: band as never,
+        season: season as never,
       }),
     ),
   );

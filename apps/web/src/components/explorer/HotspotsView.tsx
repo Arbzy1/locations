@@ -375,6 +375,8 @@ export default function HotspotsView() {
   const filters = parseHotspotsQuery(params);
   const from = filters.from;
   const to = filters.to;
+  const band = filters.band;
+  const season = filters.season;
   const sourceIds = filters.sources;
   const selectedTypes = filters.types;
   const selectedTags = filters.tags;
@@ -384,6 +386,8 @@ export default function HotspotsView() {
   const activeFilterCount =
     (from ? 1 : 0) +
     (to ? 1 : 0) +
+    (band ? 1 : 0) +
+    (season ? 1 : 0) +
     (favouritesOnly ? 1 : 0) +
     selectedTypes.length +
     selectedTags.length +
@@ -409,13 +413,15 @@ export default function HotspotsView() {
   const { data: heatmapPoints, isLoading, isError, refetch } = useHeatmap({
     from: from || undefined,
     to: to || undefined,
+    band: band || undefined,
+    season: season || undefined,
     sources: sourceIds.length ? sourceIds : undefined,
   });
   const activeSourceIds =
     sourceIds.length ? sourceIds : (sources ?? []).map((s) => s.id);
   const layerQueries = useHeatmapLayers(
     activeSourceIds.length > 1 ? activeSourceIds : undefined,
-    { from: from || undefined, to: to || undefined },
+    { from: from || undefined, to: to || undefined, band: band || undefined, season: season || undefined },
   );
   const { isDesktop, isPhone } = useBreakpoint();
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
@@ -635,6 +641,40 @@ export default function HotspotsView() {
             className="h-11 w-full rounded-lg border border-border bg-bg px-2 text-xs text-text"
           />
         </EjectField>
+      </div>
+      <div className="mt-3">
+        <p className="mb-1 text-xs font-medium text-text-muted">Time of day</p>
+        <div className="flex flex-wrap gap-1">
+          {(['morning', 'daytime', 'evening', 'night'] as const).map((b) => (
+            <Button
+              key={b}
+              type="button"
+              variant={band === b ? 'default' : 'outline'}
+              size="sm"
+              aria-pressed={band === b}
+              title={band === b ? `Show all times of day` : `Show only ${b} visits`}
+              onClick={() => patchFilters({ band: band === b ? '' : b })}
+            >
+              {b[0].toUpperCase() + b.slice(1)}
+            </Button>
+          ))}
+        </div>
+        <p className="mb-1 mt-2 text-xs font-medium text-text-muted">Season</p>
+        <div className="flex flex-wrap gap-1">
+          {(['spring', 'summer', 'autumn', 'winter'] as const).map((b) => (
+            <Button
+              key={b}
+              type="button"
+              variant={season === b ? 'default' : 'outline'}
+              size="sm"
+              aria-pressed={season === b}
+              title={season === b ? `Show all seasons` : `Show only ${b} visits`}
+              onClick={() => patchFilters({ season: season === b ? '' : b })}
+            >
+              {b[0].toUpperCase() + b.slice(1)}
+            </Button>
+          ))}
+        </div>
       </div>
       <FilterPresets />
       <Button
