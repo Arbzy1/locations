@@ -27,7 +27,7 @@ import {
 } from '../../lib/explorer/dayPlayback';
 import { sunTimes } from '../../utils/sunTimes';
 import { isTypingTarget } from '../../lib/nav/command-query';
-import { swipeDirection } from '../../lib/explorer/day-swipe';
+import { canStartDaySwipe, swipeDirection } from '../../lib/explorer/day-swipe';
 import { sourceTokenVar } from '../../lib/explorer/hotspots';
 import { Button } from '../ui/button';
 import { ErrorState } from '../ui/states';
@@ -356,7 +356,12 @@ export default function DayView({ initialDate }: Props) {
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const onPanelTouchStart = useCallback((e: React.TouchEvent) => {
     const t = e.touches[0];
-    touchStart.current = t ? { x: t.clientX, y: t.clientY } : null;
+    // A second finger is a pinch, not a swipe.
+    const ok = t && e.touches.length === 1 && canStartDaySwipe(e.target, e.currentTarget);
+    touchStart.current = ok ? { x: t.clientX, y: t.clientY } : null;
+  }, []);
+  const onPanelTouchCancel = useCallback(() => {
+    touchStart.current = null;
   }, []);
   const onPanelTouchEnd = useCallback(
     (e: React.TouchEvent) => {
@@ -485,7 +490,12 @@ export default function DayView({ initialDate }: Props) {
     ) : null;
 
   const sidePanel = (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface" onTouchStart={onPanelTouchStart} onTouchEnd={onPanelTouchEnd}>
+    <div
+      className="flex h-full min-h-0 flex-col overflow-hidden bg-surface"
+      onTouchStart={onPanelTouchStart}
+      onTouchEnd={onPanelTouchEnd}
+      onTouchCancel={onPanelTouchCancel}
+    >
       <div className="shrink-0 border-b border-border p-4">
         <div className="mb-1 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">

@@ -363,6 +363,13 @@ function readableTypes(types: readonly string[]): string[] {
   return [...new Set(out)];
 }
 
+const BAND_TITLES = {
+  morning: 'Show places you were at between 5am and noon',
+  daytime: 'Show places you were at between noon and 5pm',
+  evening: 'Show places you were at between 5pm and 10pm',
+  night: 'Show places you were at between 10pm and 5am',
+} as const;
+
 export default function HotspotsView() {
   const { data: session } = useSession();
   const isDemo = (session?.user as { role?: string } | undefined)?.role === 'demo';
@@ -652,7 +659,7 @@ export default function HotspotsView() {
               variant={band === b ? 'default' : 'outline'}
               size="sm"
               aria-pressed={band === b}
-              title={band === b ? `Show all times of day` : `Show only ${b} visits`}
+              title={band === b ? 'Show all times of day' : BAND_TITLES[b]}
               onClick={() => patchFilters({ band: band === b ? '' : b })}
             >
               {b[0].toUpperCase() + b.slice(1)}
@@ -668,7 +675,7 @@ export default function HotspotsView() {
               variant={season === b ? 'default' : 'outline'}
               size="sm"
               aria-pressed={season === b}
-              title={season === b ? `Show all seasons` : `Show only ${b} visits`}
+              title={season === b ? 'Show all seasons' : `Show only ${b} visits`}
               onClick={() => patchFilters({ season: season === b ? '' : b })}
             >
               {b[0].toUpperCase() + b.slice(1)}

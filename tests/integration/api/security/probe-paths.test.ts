@@ -33,4 +33,18 @@ describe("Worker fetch for non-API paths", () => {
     expect(res.status).toBe(200);
     expect(assets).toHaveBeenCalledTimes(1);
   });
+
+  it("says a missing boundary file is missing, and never lets browsers keep that answer", async () => {
+    const res = await worker.fetch(new Request("https://example.test/geo/nope.json?v=1"), env, ctx);
+    expect(res.status).toBe(404);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.text()).toBe("Not found");
+  });
+
+  it("lets browsers keep a real boundary file for a year", async () => {
+    assets.mockResolvedValueOnce(new Response("{}", { headers: { "Content-Type": "application/json" } }));
+    const res = await worker.fetch(new Request("https://example.test/geo/countries.json?v=1"), env, ctx);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+  });
 });

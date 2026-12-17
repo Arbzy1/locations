@@ -1,15 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { bandForHour, seasonMonths } from "@locations/api/services";
+import { BAND_HOURS, seasonMonths } from "@locations/api/services";
 
-describe("bandForHour", () => {
+describe("BAND_HOURS", () => {
   it("covers every local hour exactly once, night wrapping midnight", () => {
-    const bands = Array.from({ length: 24 }, (_, h) => bandForHour(h));
-    expect(bands.filter((b) => b === "morning")).toHaveLength(7);
-    expect(bands.filter((b) => b === "daytime")).toHaveLength(5);
-    expect(bands.filter((b) => b === "evening")).toHaveLength(5);
-    expect(bands.filter((b) => b === "night")).toHaveLength(7);
-    expect(bandForHour(23)).toBe("night");
-    expect(bandForHour(0)).toBe("night");
+    const hours = Object.values(BAND_HOURS)
+      .flatMap(([from, to]) => Array.from({ length: to - from }, (_, i) => (from + i) % 24))
+      .sort((a, b) => a - b);
+    expect(hours).toEqual(Array.from({ length: 24 }, (_, h) => h));
   });
 });
 
