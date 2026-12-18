@@ -72,6 +72,11 @@ npm run db:migrate:dev
 npm run brim:load-zones
 npm run brim:sync-vca
 npm run brim:check
+npm run brim:check-ref
 ```
 
 Add `-- --env staging` or `-- --env production` to target another environment.
+
+## Scheduled reference data check
+
+The GitHub Action [`.github/workflows/brim-reference-check.yml`](../../.github/workflows/brim-reference-check.yml) runs on the 1st of each month (and on demand via `workflow_dispatch`) with no user secrets required. It runs `scripts/brim/verify-zones.mjs`, `npm run brim:sync-carbon -- --dry-run`, and `node scripts/brim/check-reference-data.mjs --fetch`, writing a per-file report to [`brim-reference-report.md`](brim-reference-report.md). If the report changes or findings are detected, it opens or updates a PR (or falls back to an issue) and never auto-merges.
