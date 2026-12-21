@@ -1,0 +1,121 @@
+name: Brim Reference Data Check
+
+on:
+  schedule:
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Skip opening a PR or issue (summary only)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-reference-data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+
+      - run: npm ci
+
+      - name: Run existing Brim verify and dry-run sync checks
+        id: scripts
+        run: |
+          set +e
+          ZONES_OUT=$(node scripts/brim/verify-zones.mjs 2>&1)
+          ZONES_CODE=$?
+          echo "zones_code=$ZONES_CODE" >> "$GITHUB_OUTPUT"
+          echo "zones_out=$(printf '%s' "$ZONES_OUT" | tr '\n' ' ' | cut -c1-200)" >> "$GITHUB_OUTPUT"
+
+          CARBON_OUT=$(npm run brim:sync-carbon -- --dry-run 2>&1)
+          CARBON_CODE=$?
+          echo "carbon_code=$CARBON_CODE" >> "$GITHUB_OUTPUT"
+          echo "carbon_out=$(printf '%s' "$CARBON_OUT" | tr '\n' ' ' | cut -c1-200)" >> "$GITHUB_OUTPUT"
+
+      - name: Compare reference files against public sources
+        id: check
+        run: |
+          node scripts/brim/check-reference-data.mjs \
+            --fetch \
+            --out docs/architecture/brim-reference-report.md \
+            --summary-json reports/brim-check-summary.json \
+            --extra-check="brim:verify-zones|${{ steps.scripts.outputs.zones_code }}|${{ steps.scripts.outputs.zones_out }}" \
+            --extra-check="brim:sync-carbon --dry-run|${{ steps.scripts.outputs.carbon_code }}|${{ steps.scripts.outputs.carbon_out }}"
+
+          cat docs/architecture/brim-reference-report.md >> "$GITHUB_STEP_SUMMARY"
+
+          FINDINGS=$(node -e "const s=JSON.parse(require('fs').readFileSync('reports/brim-check-summary.json','utf8')); console.log(s.findingCount)")
+          echo "findings=$FINDINGS" >> "$GITHUB_OUTPUT"
+
+          if [ -n "$(git status --porcelain docs/architecture/brim-reference-report.md)" ]; then
+            echo "report_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "report_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update pull request for reference data report
+        id: open_pr
+        if: ${{ !inputs.dry_run && (steps.check.outputs.report_changed == 'true' || steps.check.outputs.findings != '0' || steps.scripts.outputs.zones_code != '0') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          BRANCH="chore/brim-reference-check"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ "${{ steps.check.outputs.report_changed }}" = "true" ]; then
+            git checkout -B "$BRANCH"
+            git add docs/architecture/brim-reference-report.md
+            git commit -m "chore(brim): update journey cost reference check report"
+            git push -f origin "$BRANCH"
+            PUSH_CODE=$?
+            if [ "$PUSH_CODE" -eq 0 ]; then
+              EXISTING_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+              if [ -n "$EXISTING_PR" ]; then
+                gh pr edit "$EXISTING_PR" --body-file docs/architecture/brim-reference-report.md
+                echo "pr_opened=true" >> "$GITHUB_OUTPUT"
+              else
+                gh pr create \
+                  --base master \
+                  --head "$BRANCH" \
+                  --title "chore(brim): Journey cost reference data check report" \
+                  --body-file docs/architecture/brim-reference-report.md
+                if [ $? -eq 0 ]; then
+                  echo "pr_opened=true" >> "$GITHUB_OUTPUT"
+                else
+                  echo "pr_opened=false" >> "$GITHUB_OUTPUT"
+                fi
+              fi
+              exit 0
+            fi
+          fi
+          echo "pr_opened=false" >> "$GITHUB_OUTPUT"
+
+      - name: Fallback to issue if findings exist and no PR was opened
+        if: ${{ !inputs.dry_run && steps.open_pr.outputs.pr_opened != 'true' && (steps.check.outputs.findings != '0' || steps.scripts.outputs.zones_code != '0') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="Journey cost reference data check findings"
+          EXISTING_ISSUE=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number')
+          if [ -n "$EXISTING_ISSUE" ]; then
+            gh issue comment "$EXISTING_ISSUE" --body-file docs/architecture/brim-reference-report.md
+          else
+            gh issue create --title "$TITLE" --body-file docs/architecture/brim-reference-report.md
+          fi
