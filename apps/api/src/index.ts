@@ -25,6 +25,7 @@ import { handleLiveIngest } from "./live/ingest";
 import { cors } from "hono/cors";
 import { stream } from "hono/streaming";
 import { HTTPException } from "hono/http-exception";
+import { routePath } from "hono/route";
 import { endTime, startTime, timing, type TimingVariables } from "hono/timing";
 import {
   tenantForUser,
@@ -209,14 +210,14 @@ app.onError((err, c) => {
       ok: false,
       requestId,
       method: c.req.method,
-      route: c.req.routePath,
+      route: routePath(c),
       error: err instanceof Error ? err.name : "unknown",
     }),
   );
   c.executionCtx.waitUntil(
     reportError(c.env, err, {
       source: "api",
-      route: c.req.routePath,
+      route: routePath(c),
       method: c.req.method,
       requestId,
       host: new URL(c.req.url).host,
