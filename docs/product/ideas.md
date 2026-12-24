@@ -6,7 +6,7 @@ Privacy default stays: no live sharing, and no sharing maps with strangers unles
 
 Items marked **(API ready)** already have endpoints or schema fields. They need UI, not a new backend.
 
-Highest leverage remaining: seasonal heatmaps, passkeys, sharing (if ever).
+Highest leverage remaining: seasonal heatmaps, sharing (if ever).
 
 Do not start with live sharing, family tenancy, or an LLM that sees coordinates.
 
@@ -110,7 +110,10 @@ Remaining:
 
 ## 9. Account, billing, privacy
 
-- Passkeys
+Shipped: passkeys in Settings > Account (add, list and remove; lock-out guards keep another sign-in method).
+
+Remaining:
+
 - Family plan: conflicts with tenant-per-user; only if you redesign tenancy
 - Referral / gift subscription
 

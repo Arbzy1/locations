@@ -120,9 +120,10 @@ server, and say so.
 - Onboarding at `/onboarding` guides users through export, email verification and import. Empty accounts are sent there from Hotspots.
 - Import history and data-health counts under Explore
 - Verify email with a link or a 6-digit code; resend from Settings
-- Sign in with Google (when `GET /api/config` `googleAuth` is true), password, a one-time email link, or a 6-digit code
+- Sign in with Google (when `GET /api/config` `googleAuth` is true), password, a one-time email link, a 6-digit code, or a passkey on devices/browsers that support WebAuthn
 - Forgot password; choose a new password at `/reset-password`
 - **Two-step sign-in:** a code from an authenticator app after your password, with one-time backup codes; turn it on or off and make new codes in Settings
+- **Passkeys:** add, list and remove passkeys in Settings > Account for a phishing-resistant sign-in on this device; password, Google and emailed sign-in stay available, and removing the last passkey is blocked while no other sign-in method remains
 - Change display name, email (re-verify), and password from Settings
 - List signed-in sessions and revoke one or all other devices from Settings
 - Download a JSON summary of overview, sources, settings, and place labels
@@ -155,4 +156,3 @@ Possible later work (not a roadmap): [Further features and pages](ideas.md).
 - Live Google Location sharing, or a phone app of our own (phone sync uses Overland or OwnTracks)
 - Sharing a map with other people
 - Photo uploads or storage (day photos stay on your device)
-- Passkeys

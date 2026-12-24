@@ -378,12 +378,32 @@ app.all("/api/auth/*", async (c) => {
   if (blocked) return blocked;
   const needsPassword = await twoFactorBlocksEmailSignIn(c.req.raw, dbTwoFactorLookup(c.env));
   if (needsPassword) return needsPassword;
+  const needsPasswordForPasskey = await twoFactorBlocksPasskeySignIn(
+    c.req.raw,
+    dbPasskeyTwoFactorLookup(c.env),
+  );
+  if (needsPasswordForPasskey) return needsPasswordForPasskey;
   const flags = await resolveOpsFlags(c.env);
   const auth = createAuth(c.env, { disableSignUp: flags.signupDisabled });
   if (isDemoBlockedAuthPath(c.req.method, c.req.path)) {
     const current = await auth.api.getSession({ headers: c.req.raw.headers });
     if ((current?.user as { role?: string } | undefined)?.role === "demo") {
       return c.json({ error: "The shared demo account cannot change account settings" }, 403);
+    }
+  }
+  if (
+    c.req.method === "POST" &&
+    c.req.path.replace(/\/+$/, "") === "/api/auth/passkey/delete-passkey"
+  ) {
+    const current = await auth.api.getSession({ headers: c.req.raw.headers });
+    const userId = current?.user?.id;
+    if (userId) {
+      const blocked = await passkeyRemovalGuard(
+        c.req.raw,
+        userId,
+        dbPasskeyRemovalLookup(c.env),
+      );
+      if (blocked) return blocked;
     }
   }
   const res = await auth.handler(c.req.raw);
@@ -2185,7 +2205,14 @@ export function isMonthlyTick(controller: Pick<ScheduledController, "cron" | "sc
 import { rewritePageHead, seoResponse } from "./seo";
 import { checkClientError, parseSentryDsn, reportError } from "./error-report";
 import { turnstileGate, turnstileSiteKey } from "./turnstile";
-import { dbTwoFactorLookup, twoFactorBlocksEmailSignIn } from "./two-factor-guard";
+import {
+  dbPasskeyRemovalLookup,
+  dbPasskeyTwoFactorLookup,
+  dbTwoFactorLookup,
+  passkeyRemovalGuard,
+  twoFactorBlocksEmailSignIn,
+  twoFactorBlocksPasskeySignIn,
+} from "./two-factor-guard";
 export { LiveBuffer } from "./live/buffer";
 export { RateCounter } from "./limits/counter";
 

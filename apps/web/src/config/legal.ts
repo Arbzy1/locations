@@ -74,6 +74,7 @@ export const legalConfig = {
   storage: [
     ['better-auth.session_token', 'Cookie', 'Authentication (essential)', '7 days; renewed by authentication library, or browser session if remember-me is disabled'],
     ['better-auth.dont_remember', 'Cookie', 'Session-only sign-in choice (essential)', 'Browser session'],
+    ['better-auth.passkey', 'Cookie', 'Short-lived signed WebAuthn challenge during passkey sign-in or setup (essential)', 'A few minutes; cleared after the ceremony'],
     ['better-auth.state / better-auth.oauth_state', 'Cookie', 'Optional Google OAuth security (essential)', 'state: 5 minutes; oauth_state: 10 minutes; cleared on callback'],
     ['locations-storage-consent', 'localStorage', 'Remember storage choice (essential)', 'Until changed or browser data cleared'],
     ['locations-theme / locations-mood', 'localStorage', 'Optional saved appearance', 'Until withdrawn or browser data cleared'],

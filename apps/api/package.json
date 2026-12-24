@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@better-auth/passkey": "^1.7.32",
     "@locations/brim": "*",
     "@locations/db": "*",
     "@neondatabase/serverless": "^1.2.2",

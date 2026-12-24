@@ -42,6 +42,7 @@ const LOGIN_TABLES = [
   ["user", "id"],
   ["account", "user_id"],
   ["two_factor", "user_id"],
+  ["passkey", "user_id"],
 ] as const;
 
 const BATCH = 500;

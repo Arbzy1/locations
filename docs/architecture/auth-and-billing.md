@@ -2,7 +2,22 @@
 
 ## Auth
 
-Better Auth 1.6 email/password, plus optional Google OAuth, magic link, and email OTP plugins. Signup is enabled unless `DISABLE_SIGNUP=true`. Email verification is always required (signup kill switch does not turn it off). Verification, reset, magic link, OTP, and change-email use Resend (`RESEND_API_KEY`, `EMAIL_FROM`). If the API key is unset, send is skipped and signup still succeeds. Magic-link `callbackURL` is checked with origin equality against `trustedOrigins` (`BETTER_AUTH_URL`).
+Better Auth 1.7 email/password, plus optional Google OAuth, magic link, email OTP, authenticator two-step and passkey plugins. Signup is enabled unless `DISABLE_SIGNUP=true`. Email verification is always required (signup kill switch does not turn it off). Verification, reset, magic link, OTP, and change-email use Resend (`RESEND_API_KEY`, `EMAIL_FROM`). If the API key is unset, send is skipped and signup still succeeds. Magic-link `callbackURL` is checked with origin equality against `trustedOrigins` (`BETTER_AUTH_URL`).
+
+### Passkeys
+
+Better Auth's passkey plugin (`@better-auth/passkey`) adds WebAuthn passkeys without removing password, Google, magic-link or email-code sign-in. The relying party id is the hostname of `BETTER_AUTH_URL`, the name is Locations, and allowed origins are the same CORS/trusted origin allowlist (`http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:8787`, `http://127.0.0.1:8787` locally, and `BETTER_AUTH_URL` in staging/production). Registration and sign-in fetch short-lived options, run the browser WebAuthn ceremony, then verify on the server against the stored public key and counter. The WebAuthn challenge uses the signed `better-auth.passkey` cookie.
+
+Credentials live in the `passkey` table (migration `0032_passkey`), keyed by user id and with a unique credential id; deleting the user cascades. Settings > Account lists passkeys, adds one with an optional device label, and removes one. The sign-in page shows **Sign in with a passkey** when the browser exposes `PublicKeyCredential`.
+
+Lock-out guards (`apps/api/src/two-factor-guard.ts` and `apps/api/src/guards.ts`):
+
+- Passkey verification is refused with 403 `TWO_FACTOR_PASSWORD_REQUIRED` for accounts with two-factor on, like emailed sign-in, so a passkey cannot skip the authenticator.
+- Removing a passkey is refused with 403 `PASSKEY_LAST_SIGN_IN_METHOD` when it is the account's only passkey and there is no password or Google account left.
+- Demo sessions cannot list, register, update or delete passkeys; demo keeps its shared read-only session.
+- Turnstile gating stays on the existing auth actions; passkey routes are covered by the same auth rate limits and security headers.
+
+Recovery: keep a password or Google sign-in alongside passkeys. If a device is lost, sign in with the other method and remove that passkey. If only the passkey remains, use Forgot password (the account must have an email/password credential) or Google sign-in, then remove the lost passkey. There is no passkey-only account recovery path. Browser passkey managers can also sync or export credentials according to the user's own platform settings. Passkeys still need a review by Humza before merge because this changes auth.
 
 ### Google OAuth
 

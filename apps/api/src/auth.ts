@@ -1,11 +1,13 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { passkey } from "@better-auth/passkey";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import {
   account,
   createHttpDb,
+  passkey as passkeyTable,
   session,
   twoFactor as twoFactorTable,
   user,
@@ -82,11 +84,20 @@ function buildAuth(env: Env, disableSignUp: boolean) {
   const db = createHttpDb(env.DATABASE_URL);
   const secure = env.BETTER_AUTH_URL.startsWith("https://");
   const google = googleAuthEnabled(env);
+  const authOrigin = new URL(env.BETTER_AUTH_URL);
+  const origins = allowedOrigins(env);
 
   return betterAuth({
     database: drizzleAdapter(db, {
       provider: "pg",
-      schema: { user, session, account, verification, twoFactor: twoFactorTable },
+      schema: {
+        user,
+        session,
+        account,
+        verification,
+        twoFactor: twoFactorTable,
+        passkey: passkeyTable,
+      },
     }),
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
@@ -179,6 +190,16 @@ function buildAuth(env: Env, disableSignUp: boolean) {
       twoFactor({
         issuer: "Locations",
         backupCodeOptions: { amount: 10, length: 10 },
+      }),
+      // Passkeys are a separate phishing-resistant sign-in method. Existing password,
+      // Google, magic-link and code sign-in stay available. Accounts with two-step
+      // sign-in on cannot skip the authenticator through a passkey either.
+      passkey({
+        rpID: authOrigin.hostname,
+        rpName: "Locations",
+        origin: origins,
+        authenticatorSelection: { userVerification: "preferred" },
+        advanced: { webAuthnChallengeCookie: "passkey" },
       }),
     ],
     trustedOrigins: allowedOrigins(env),

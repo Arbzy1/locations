@@ -71,6 +71,23 @@ describe("Better Auth 1.6 config", () => {
     expect(JSON.stringify(sendEmail.mock.calls)).not.toContain("new@example.com");
   });
 
+  it("registers the passkey plugin with the site hostname and allowed origins", () => {
+    const auth = createAuth(testEnv());
+    const plugins = (auth.options.plugins ?? []) as Array<{
+      id?: string;
+      options?: { rpID?: string; rpName?: string; origin?: string[] };
+    }>;
+    const passkeyPlugin = plugins.find((p) => p.id === "passkey");
+    expect(passkeyPlugin).toBeDefined();
+    expect(passkeyPlugin?.options).toMatchObject({
+      rpID: "127.0.0.1",
+      rpName: "Locations",
+    });
+    expect(passkeyPlugin?.options?.origin).toEqual(
+      expect.arrayContaining(["http://127.0.0.1:8787"]),
+    );
+  });
+
   it("disables public signup when DISABLE_SIGNUP is true", () => {
     const auth = createAuth(testEnv({ DISABLE_SIGNUP: "true" }));
     expect(auth.options.emailAndPassword?.disableSignUp).toBe(true);

@@ -69,8 +69,12 @@ describe("isDemoBlockedAuthPath", () => {
     }
   });
 
-  it("hides the shared session list", () => {
+  it("hides the shared session list and passkey management", () => {
     expect(isDemoBlockedAuthPath("GET", "/api/auth/list-sessions")).toBe(true);
+    expect(isDemoBlockedAuthPath("GET", "/api/auth/passkey/list-user-passkeys")).toBe(true);
+    expect(isDemoBlockedAuthPath("POST", "/api/auth/passkey/verify-registration")).toBe(true);
+    expect(isDemoBlockedAuthPath("POST", "/api/auth/passkey/delete-passkey")).toBe(true);
+    expect(isDemoBlockedAuthPath("POST", "/api/auth/passkey/update-passkey")).toBe(true);
   });
 
   it("leaves sign-in, sign-out, and the current session alone", () => {
