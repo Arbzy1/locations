@@ -47,7 +47,7 @@ describe.skipIf(!url)("restoring one account (throwaway database)", () => {
       expect(before.visits).toHaveLength(1201);
 
       await to.query(`CREATE SCHEMA ${past}`);
-      for (const t of [...RESTORED_TABLES, "user", "account", "two_factor"]) {
+      for (const t of [...RESTORED_TABLES, "user", "account", "two_factor", "passkey"]) {
         await to.query(`CREATE TABLE ${past}."${t}" AS SELECT * FROM public."${t}" WHERE ${t === "user" ? "id" : t === "account" || t === "two_factor" ? "user_id" : "tenant"} = $1`, [id]);
       }
       await from.query(`SET search_path TO ${past}`);
