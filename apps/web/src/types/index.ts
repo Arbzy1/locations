@@ -174,6 +174,8 @@ export interface HeatmapPoint {
   street?: string | null;
   totalDurationMinutes?: number;
   uniqueDays?: number;
+  /** ISO dates with a stay in this cell, only with GET /api/heatmap?dates=1 (area stats). */
+  dates?: string[];
   /** Totals for the whole place (every cell it spans), when the cell has a placeKey. */
   place?: { count: number; totalDurationMinutes: number; uniqueDays: number } | null;
   /** How many heatmap cells were merged into this row (Hotspots list only). */

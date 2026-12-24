@@ -17,6 +17,10 @@ Custom raster XYZ in Settings is https-only, `{z}` `{x}` `{y}` required, host mu
 
 Viewport and clusters are derived from the tenant's points, not a hardcoded UK bbox.
 
+## Area stats on Hotspots
+
+`AreaDrawCard` and the map overlay draw a circle or polygon over Hotspots. Geometry helpers live in `apps/web/src/lib/explorer/area-draw.ts` (point in circle, point in polygon with edge handling, bounds prefilter, circle outline, stats). Stats use only the heatmap points already loaded: no coordinates are sent for a drawn area and no extra request is made. Counts, time and distinct visited dates come from `GeoJSON` heatmap cells; `GET /api/heatmap?dates=1` adds each cell's sorted distinct `dates` (only Hotspots asks for it) so overlapping cells do not double-count days. First/last dates and matching Day View links are derived from that list. Keyboard users can submit centre latitude/longitude and a radius in their unit. Handles are draggable on desktop and touch, using theme tokens in `map-html.css`.
+
 Street View and Mapillary are external links with latitude and longitude only. No place names in those URLs. No vendor scripts on the page.
 
 ## Journey lines

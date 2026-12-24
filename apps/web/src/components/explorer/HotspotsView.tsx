@@ -24,6 +24,8 @@ import { Input } from '../ui/input';
 import { EjectField } from '../ui/eject-field';
 import { Button } from '../ui/button';
 import FilterPresets from './FilterPresets';
+import { AreaDrawCard, AreaMapOverlay } from './AreaDrawCard';
+import { computeDrawnAreaStats, type DrawnArea } from '../../lib/explorer/area-draw';
 import {
   parseHotspotsQuery,
   serializeHotspotsQuery,
@@ -423,6 +425,7 @@ export default function HotspotsView() {
     band: band || undefined,
     season: season || undefined,
     sources: sourceIds.length ? sourceIds : undefined,
+    withDates: true,
   });
   const activeSourceIds =
     sourceIds.length ? sourceIds : (sources ?? []).map((s) => s.id);
@@ -436,6 +439,8 @@ export default function HotspotsView() {
   const [panelOpen, setPanelOpen] = useState(true);
   const [sheetHeight, setSheetHeight] = useState<MobilePanelHeight>('half');
   const [sizeSignal, setSizeSignal] = useState(0);
+  const [areaSelection, setAreaSelection] = useState<DrawnArea | null>(null);
+  const [areaMode, setAreaMode] = useState<'circle' | 'polygon' | null>(null);
 
   useEffect(() => {
     if (filters.lat == null || filters.lon == null) return;
@@ -500,6 +505,17 @@ export default function HotspotsView() {
       })),
     [filteredAreas, rankBy],
   );
+
+  const areaStats = useMemo(
+    () => (areaSelection ? computeDrawnAreaStats(heatForMap, areaSelection) : null),
+    [heatForMap, areaSelection],
+  );
+
+  const suggestedAreaCenter = useMemo(() => {
+    if (spot) return spot;
+    const first = topAreas[0] ?? allAreas[0];
+    return first ? { lat: first.lat, lon: first.lon } : null;
+  }, [spot, topAreas, allAreas]);
 
   const heatmapLayers = useMemo(() => {
     if (activeSourceIds.length <= 1) return undefined;
@@ -803,6 +819,14 @@ export default function HotspotsView() {
       )}
       </div>
       )}
+      <AreaDrawCard
+        area={areaSelection}
+        mode={areaMode}
+        stats={areaStats}
+        suggestedCenter={suggestedAreaCenter}
+        onAreaChange={setAreaSelection}
+        onModeChange={setAreaMode}
+      />
     </div>
   );
 
@@ -906,6 +930,17 @@ export default function HotspotsView() {
         onHotspotSelect={(p) => setSpot({ lat: p.lat, lon: p.lon })}
         selectedHotspot={spot}
         visitedLayer
+        areaSelection={areaSelection}
+        areaMode={areaMode}
+        onAreaSelectionChange={setAreaSelection}
+        onAreaModeChange={setAreaMode}
+      />
+      <AreaMapOverlay
+        area={areaSelection}
+        mode={areaMode}
+        stats={areaStats}
+        onAreaChange={setAreaSelection}
+        onModeChange={setAreaMode}
       />
       <MobilePanelOpenButton
         label="Show hotspots"
@@ -936,7 +971,7 @@ export default function HotspotsView() {
         <div className="relative min-h-0 flex-1">
           <MapView
             heatmapPoints={heatForMap}
-        heatmapLayers={heatmapLayers}
+            heatmapLayers={heatmapLayers}
             hotspotLabels={hotspotLabels}
             homeWorkPins={homeWorkPins}
             focusTarget={focusTarget}
@@ -944,6 +979,17 @@ export default function HotspotsView() {
             onHotspotSelect={(p) => setSpot({ lat: p.lat, lon: p.lon })}
             selectedHotspot={spot}
             visitedLayer
+            areaSelection={areaSelection}
+            areaMode={areaMode}
+            onAreaSelectionChange={setAreaSelection}
+            onAreaModeChange={setAreaMode}
+          />
+          <AreaMapOverlay
+            area={areaSelection}
+            mode={areaMode}
+            stats={areaStats}
+            onAreaChange={setAreaSelection}
+            onModeChange={setAreaMode}
           />
         </div>
       </div>

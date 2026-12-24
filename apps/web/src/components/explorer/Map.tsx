@@ -43,6 +43,13 @@ import {
 } from '../../lib/map/mapMarkers';
 import { activityPopupHtml, connectorPopupHtml, routeLinePopupHtml, visitPopupHtml } from '../../lib/map/mapPopups';
 import { pathLengthMeters } from '../../lib/map/mapMeasure';
+import {
+  areaPolygonRing,
+  clampAreaRadius,
+  destinationPoint,
+  distanceMeters,
+  type DrawnArea,
+} from '../../lib/explorer/area-draw';
 import { spiderfyOffsets } from '../../lib/map/mapSpiderfy';
 import type { MapBookmark } from '../../lib/map/mapBookmarks';
 import { MAX_MAP_BOOKMARKS } from '../../lib/map/mapBookmarks';
@@ -59,6 +66,7 @@ type FC = {
     geometry:
       | { type: 'Point'; coordinates: [number, number] }
       | { type: 'LineString'; coordinates: [number, number][] }
+      | { type: 'Polygon'; coordinates: [number, number][][] }
       | { type: 'MultiPolygon'; coordinates: number[][][][] };
   }>;
 };
@@ -221,6 +229,11 @@ interface MapProps {
   /** Day View: the journey in focus (its start time); the others fade back. */
   focusedJourney?: string | null;
   onFocusJourney?: (start: string | null) => void;
+  /** Browser-local drawn area for Hotspots stats. */
+  areaSelection?: DrawnArea | null;
+  areaMode?: 'circle' | 'polygon' | null;
+  onAreaSelectionChange?: (area: DrawnArea | null) => void;
+  onAreaModeChange?: (mode: 'circle' | 'polygon' | null) => void;
 }
 
 /** Null when Predicted has no line, so the map does not invent a straight one. */
@@ -265,6 +278,10 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
     selectedHotspot = null,
     focusedJourney = null,
     onFocusJourney,
+    areaSelection = null,
+    areaMode = null,
+    onAreaSelectionChange,
+    onAreaModeChange,
   },
   ref,
 ) {
@@ -367,6 +384,11 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
   const [zoomLevel, setZoomLevel] = useState(zoom);
 
   const measureRef = useLatest(measuring);
+  const areaModeRef = useLatest(areaMode);
+  const areaSelectionRef = useLatest(areaSelection);
+  const onAreaSelectionChangeRef = useLatest(onAreaSelectionChange);
+  const onAreaModeChangeRef = useLatest(onAreaModeChange);
+  const areaHandleMarkersRef = useRef<Marker[]>([]);
   const [coloring, setColoring] = useJourneyColoring();
   // Hidden modes belong to one day: keyed by date so a new day starts clean.
   const [hiddenDay, setHiddenDay] = useState<{ day?: string; modes: string[] }>({ modes: [] });
@@ -968,6 +990,49 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
     [measurePts, theme, mood],
   );
 
+  /** Browser-local drawn area outline and fill. */
+  const syncArea = useCallback(
+    (map: MLMap) => {
+      const accent = cssToken('--accent', 'rgb(76, 154, 255)');
+      const ring = areaSelection ? areaPolygonRing(areaSelection) : [];
+      const features: FC['features'] = [];
+      if (ring.length >= 4) {
+        features.push({
+          type: 'Feature',
+          properties: {},
+          geometry: { type: 'Polygon', coordinates: [ring] },
+        });
+      } else if (areaSelection?.kind === 'polygon' && areaSelection.points.length >= 2) {
+        features.push({
+          type: 'Feature',
+          properties: {},
+          geometry: {
+            type: 'LineString',
+            coordinates: areaSelection.points.map((p) => toLngLat(p.lat, p.lon)),
+          },
+        });
+      }
+      upsertSource(map, 'loc-draw-area', { type: 'FeatureCollection', features });
+      ensureLayer(map, {
+        id: 'loc-draw-area-fill',
+        type: 'fill',
+        source: 'loc-draw-area',
+        filter: ['==', ['geometry-type'], 'Polygon'],
+        paint: { 'fill-color': accent, 'fill-opacity': 0.15 },
+      });
+      ensureLayer(map, {
+        id: 'loc-draw-area-line',
+        type: 'line',
+        source: 'loc-draw-area',
+        paint: { 'line-color': accent, 'line-width': 2.5, 'line-dasharray': [2, 1] },
+      });
+      map.setPaintProperty('loc-draw-area-fill', 'fill-color', accent);
+      map.setPaintProperty('loc-draw-area-line', 'line-color', accent);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [areaSelection, theme, mood],
+  );
+
   /** HTML markers: home/work pins, plus zoom-gated labels, stops and arrows. */
   const syncMarkers = useCallback(
     (map: MLMap) => {
@@ -1111,10 +1176,11 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
       syncHotspotHit(map);
       syncVisits(map);
       syncMeasure(map);
+      syncArea(map);
       syncMarkers(map);
       overlayReady.current = true;
     },
-    [syncVisited, syncHeat, syncAreas, syncActivities, syncPeriod, syncHotspotHit, syncVisits, syncMeasure, syncMarkers],
+    [syncVisited, syncHeat, syncAreas, syncActivities, syncPeriod, syncHotspotHit, syncVisits, syncMeasure, syncArea, syncMarkers],
   );
   const syncOverlaysRef = useLatest(syncOverlays);
   const syncMarkersRef = useLatest(syncMarkers);
@@ -1131,7 +1197,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
   const bindClicks = useCallback(
     (map: MLMap) => {
       const openFrom = (e: maplibregl.MapLayerMouseEvent) => {
-        if (measureRef.current) return;
+        if (measureRef.current || areaModeRef.current) return;
         const f = e.features?.[0];
         const html = f?.properties?.html as string | undefined;
         if (html) showPopup([e.lngLat.lng, e.lngLat.lat], html);
@@ -1140,7 +1206,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
       };
       const journeyLayers = ['loc-act-solid', 'loc-act-walk', 'loc-act-cycle', 'loc-act-bus', 'loc-act-rail', 'loc-act-fly', 'loc-act-unknown', 'loc-act-gap'];
       map.on('click', (e) => {
-        if (measureRef.current) return;
+        if (measureRef.current || areaModeRef.current) return;
         const present = journeyLayers.filter((id) => map.getLayer(id));
         if (present.length && !map.queryRenderedFeatures(e.point, { layers: present }).length) {
           focusJourneyRef.current(null);
@@ -1172,7 +1238,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
         });
       }
       map.on('click', 'loc-heat-hit', (e) => {
-        if (measureRef.current) return;
+        if (measureRef.current || areaModeRef.current) return;
         const i = e.features?.[0]?.properties?.i as number | undefined;
         const pts = hitPointsRef.current;
         if (i != null && pts[i]) onHotspotSelectRef.current?.(pts[i]);
@@ -1184,13 +1250,13 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
         map.getCanvas().style.cursor = '';
       });
       map.on('click', 'loc-visits-unclustered', (e) => {
-        if (measureRef.current) return;
+        if (measureRef.current || areaModeRef.current) return;
         const id = e.features?.[0]?.properties?.id as string | undefined;
         const html = id ? visitPopupById.current.get(id) : undefined;
         if (html) showPopup([e.lngLat.lng, e.lngLat.lat], html);
       });
       map.on('click', 'loc-visits-clusters', (e) => {
-        if (measureRef.current) return;
+        if (measureRef.current || areaModeRef.current) return;
         const f = e.features?.[0];
         if (!f || f.geometry.type !== 'Point') return;
         const clusterId = f.properties?.cluster_id as number;
@@ -1226,6 +1292,23 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
         });
       });
       map.on('click', (e) => {
+        const mode = areaModeRef.current;
+        if (mode && onAreaSelectionChangeRef.current) {
+          const point = { lat: e.lngLat.lat, lon: e.lngLat.lng };
+          if (mode === 'circle') {
+            const current = areaSelectionRef.current;
+            const radiusMeters =
+              current?.kind === 'circle' ? current.radiusMeters : 500;
+            onAreaSelectionChangeRef.current({ kind: 'circle', center: point, radiusMeters });
+            onAreaModeChangeRef.current?.(null);
+          } else {
+            const current = areaSelectionRef.current;
+            const points =
+              current?.kind === 'polygon' ? [...current.points, point] : [point];
+            onAreaSelectionChangeRef.current({ kind: 'polygon', points });
+          }
+          return;
+        }
         if (!measureRef.current) return;
         setMeasurePts((prev) => [...prev, { lat: e.lngLat.lat, lon: e.lngLat.lng }]);
       });
@@ -1237,8 +1320,100 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
         }
       });
     },
-    [showPopup, hitPointsRef, measureRef, onHotspotSelectRef, syncMarkersRef, focusJourneyRef],
+    [
+      showPopup,
+      hitPointsRef,
+      measureRef,
+      onHotspotSelectRef,
+      syncMarkersRef,
+      focusJourneyRef,
+      areaModeRef,
+      areaSelectionRef,
+      onAreaSelectionChangeRef,
+      onAreaModeChangeRef,
+    ],
   );
+
+  // Draggable handles for editing the drawn area (mouse and touch).
+  useEffect(() => {
+    const map = mapRef.current;
+    const clear = () => {
+      for (const marker of areaHandleMarkersRef.current) marker.remove();
+      areaHandleMarkersRef.current = [];
+    };
+    clear();
+    if (!map || !areaSelection || areaMode) return clear;
+    const addHandle = (lat: number, lon: number, title: string, onDragEnd: (next: { lat: number; lon: number }) => void) => {
+      const el = document.createElement('div');
+      el.className = 'mm-area-handle';
+      el.title = title;
+      el.setAttribute('aria-label', title);
+      el.style.pointerEvents = 'auto';
+      const marker = new maplibregl.Marker({ element: el, draggable: true })
+        .setLngLat(toLngLat(lat, lon))
+        .addTo(map);
+      marker.on('dragend', () => {
+        const ll = marker.getLngLat();
+        onDragEnd({ lat: ll.lat, lon: ll.lng });
+      });
+      areaHandleMarkersRef.current.push(marker);
+    };
+    if (areaSelection.kind === 'polygon') {
+      areaSelection.points.forEach((point, index) => {
+        addHandle(
+          point.lat,
+          point.lon,
+          `Drag corner ${index + 1} of the area`,
+          (next) => {
+            const current = areaSelectionRef.current;
+            if (!current || current.kind !== 'polygon') return;
+            onAreaSelectionChangeRef.current?.({
+              kind: 'polygon',
+              points: current.points.map((p, i) => (i === index ? next : p)),
+            });
+          },
+        );
+      });
+    } else {
+      addHandle(
+        areaSelection.center.lat,
+        areaSelection.center.lon,
+        'Drag to move the circle centre',
+        (next) => {
+          const current = areaSelectionRef.current;
+          if (!current || current.kind !== 'circle') return;
+          onAreaSelectionChangeRef.current?.({
+            kind: 'circle',
+            center: next,
+            radiusMeters: current.radiusMeters,
+          });
+        },
+      );
+      const east = destinationPoint(areaSelection.center, areaSelection.radiusMeters, 90);
+      addHandle(east.lat, east.lon, 'Drag to change the circle radius', (next) => {
+        const current = areaSelectionRef.current;
+        if (!current || current.kind !== 'circle') return;
+        onAreaSelectionChangeRef.current?.({
+          kind: 'circle',
+          center: current.center,
+          radiusMeters: clampAreaRadius(distanceMeters(current.center, next)),
+        });
+      });
+    }
+    return clear;
+  }, [areaSelection, areaMode, areaSelectionRef, onAreaSelectionChangeRef]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const canvas = map.getCanvas();
+    if (!areaMode) return;
+    const previous = canvas.style.cursor;
+    canvas.style.cursor = 'crosshair';
+    return () => {
+      canvas.style.cursor = previous;
+    };
+  }, [areaMode, styleKey]);
 
   useEffect(() => {
     const el = hostRef.current;
@@ -1299,6 +1474,8 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
       clearMarkers(markersList);
       clearMarkers(spiderList);
       playheadMarkerRef.current?.remove();
+      for (const marker of areaHandleMarkersRef.current) marker.remove();
+      areaHandleMarkersRef.current = [];
       map.remove();
       mapRef.current = null;
     };
@@ -1323,6 +1500,7 @@ const MapView = forwardRef<MapHandle, MapProps>(function MapView(
   useOverlayGroup(mapRef, overlayReady, syncHotspotHit);
   useOverlayGroup(mapRef, overlayReady, syncVisits);
   useOverlayGroup(mapRef, overlayReady, syncMeasure);
+  useOverlayGroup(mapRef, overlayReady, syncArea);
   useOverlayGroup(mapRef, overlayReady, syncMarkers);
 
   useEffect(() => {

@@ -13,6 +13,7 @@ server, and say so.
 - Favourite, colour, and tags on a place
 - Hide a place from Hotspots, search, Insights lists, and the place directory (discovery only). Day View, place-history rows, cluster detail, and corridors still list those visits. Hide is not a delete.
 - Home and work guess pins on the Hotspots map when those clusters have coordinates
+- Draw a circle or polygon area on Hotspots (mouse or touch, draggable handles) or enter a centre and radius from the keyboard; see visits, days, time spent, first/last date and links to matching days, all worked out in the browser from the loaded heatmap with no extra request
 - **Day View:** one day on a map plus a chronological timeline; optional source chips colour the timeline and journeys
 - **Photos of a day:** choose photos from your device and see them on the day they were taken, as pins on the map at your position then. They are read in the browser, never uploaded or saved, and gone when you reload
 - Calendar of days that have data; previous/next day

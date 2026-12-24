@@ -13,7 +13,7 @@ All other `/api/*` require a session.
 | GET | `/api/days` | |
 | DELETE | `/api/days` | `from`, `to`, optional `sourceId`; not demo; marks aggregates stale |
 | GET | `/api/day/:date` | optional `?stream=1`, optional `?compare=1`, optional `?sources=` |
-| GET | `/api/heatmap` | optional `?sources=`, optional `?from=`, `?to=` |
+| GET | `/api/heatmap` | optional `?sources=`, optional `?from=`, `?to=`, `?band=`, `?season=`; `?dates=1` adds each cell's visited dates for browser area stats |
 | GET | `/api/route-progress` | tenant-scoped cache hits |
 | POST | `/api/routes/rewarm` | not demo; rate-limited; cap 8 uncached journeys per call |
 | GET | `/api/routes` | `from`, `to` (`YYYY-MM-DD`, at most 366 days; `truncated` when capped), optional `sources=`; every journey line in the period as recorded (rail line for trains, else GPS trace, else straight), thinned by span; no OSRM calls |

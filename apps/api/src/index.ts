@@ -742,6 +742,7 @@ app.get("/api/heatmap", async (c) => {
   }
   const band = c.req.query("band") || undefined;
   const season = c.req.query("season") || undefined;
+  const includeDates = c.req.query("dates") === "1" || c.req.query("dates") === "true";
   if (band && !["morning", "daytime", "evening", "night"].includes(band)) {
     return c.json({ error: "band must be morning, daytime, evening or night" }, 400);
   }
@@ -756,6 +757,7 @@ app.get("/api/heatmap", async (c) => {
         to,
         band: band as never,
         season: season as never,
+        includeDates,
       }),
     ),
   );

@@ -37,12 +37,13 @@ The screens listed here in earlier drafts now live under Explore. Remaining whol
 
 ## 2. Hotspots and places
 
+Shipped: circle/polygon area stats on Hotspots, worked out in the browser from the loaded heatmap.
+
 - Split a blob that mixed two venues
 - Time-of-day heat: mornings vs nights at a place
 - Seasonal heatmaps (summer vs winter)
 - "How I got here" from a hotspot: inbound corridors
 - Radius slider for cluster size
-- Draw a polygon and get stats inside it
 - Hex / H3 grid instead of raw points
 - Elevation / terrain overlay
 - Indoor vs outdoor guess (weak signal; show as guess)

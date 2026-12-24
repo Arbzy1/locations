@@ -1006,7 +1006,15 @@ export function seasonMonths(season: HeatmapSeason): number[] {
 export async function getHeatmap(
   db: ReturnType<typeof createDb>,
   tenant: TenantId,
-  opts?: { sourceIds?: string[]; from?: string; to?: string; band?: HeatmapBand; season?: HeatmapSeason },
+  opts?: {
+    sourceIds?: string[];
+    from?: string;
+    to?: string;
+    band?: HeatmapBand;
+    season?: HeatmapSeason;
+    /** Hotspots area stats: attach each cell's visited dates (browser point-in-polygon). */
+    includeDates?: boolean;
+  },
 ) {
   const hidden = await hiddenPlaceKeySet(db, tenant);
   const filters = [eq(visits.tenant, tenant)];
@@ -1041,27 +1049,32 @@ export async function getHeatmap(
   // One scan: grouping sets give the (cell, cluster, type) breakdown, per-cell rollup
   // rows (perCell = 1) with each cell's distinct-day count, and per-place rows
   // (perPlace = 1) with true totals for each real place, which can span several cells.
-  const rows = await db
-    .select({
-      lat: cellLat,
-      lon: cellLon,
-      cluster,
-      semanticType,
-      perCell: sql<number>`grouping(${cluster}, ${semanticType})`,
-      perPlace: sql<number>`grouping(${cellLat})`,
-      place: visits.placeKey,
-      n: sql<number>`count(*)::int`,
-      minutes: sql<number>`coalesce(sum(${visits.durationMinutes}::text::float8), 0)`,
-      days: sql<number>`count(distinct ${visits.date})::int`,
-      // The cell's most common real place (labels, hiding) and Google's own name for it.
-      placeKey: sql<string | null>`mode() within group (order by ${visits.placeKey})`,
-      googleName: sql<string | null>`mode() within group (order by ${visits.googleName})`,
-    })
-    .from(visits)
-    .where(and(...filters))
-    .groupBy(
-      sql`grouping sets ((${cellLat}, ${cellLon}, ${cluster}, ${semanticType}), (${cellLat}, ${cellLon}), (${visits.placeKey}))`,
-    );
+  const groupBy = sql`grouping sets ((${cellLat}, ${cellLon}, ${cluster}, ${semanticType}), (${cellLat}, ${cellLon}), (${visits.placeKey}))`;
+  const fields = {
+    lat: cellLat,
+    lon: cellLon,
+    cluster,
+    semanticType,
+    perCell: sql<number>`grouping(${cluster}, ${semanticType})`,
+    perPlace: sql<number>`grouping(${cellLat})`,
+    place: visits.placeKey,
+    n: sql<number>`count(*)::int`,
+    minutes: sql<number>`coalesce(sum(${visits.durationMinutes}::text::float8), 0)`,
+    days: sql<number>`count(distinct ${visits.date})::int`,
+    // The cell's most common real place (labels, hiding) and Google's own name for it.
+    placeKey: sql<string | null>`mode() within group (order by ${visits.placeKey})`,
+    googleName: sql<string | null>`mode() within group (order by ${visits.googleName})`,
+  };
+  const rows = opts?.includeDates
+    ? await db
+        .select({
+          ...fields,
+          dates: sql<string[]>`array_agg(distinct ${visits.date} order by ${visits.date})`,
+        })
+        .from(visits)
+        .where(and(...filters))
+        .groupBy(groupBy)
+    : await db.select(fields).from(visits).where(and(...filters)).groupBy(groupBy);
 
   type Cell = {
     lat: number;
@@ -1069,6 +1082,7 @@ export async function getHeatmap(
     count: number;
     totalDurationMinutes: number;
     days: number;
+    dates?: string[];
     clusters: Map<string, number>;
     types: Map<string, number>;
     placeKey: string | null;
@@ -1104,6 +1118,7 @@ export async function getHeatmap(
     const cell = cellFor(Number(p.lat), Number(p.lon));
     if (Number(p.perCell) !== 0) {
       cell.days = p.days;
+      if ("dates" in p && Array.isArray(p.dates)) cell.dates = p.dates;
       cell.placeKey = p.placeKey;
       cell.googleName = cleanGoogleName(p.googleName);
       continue;
@@ -1180,6 +1195,7 @@ export async function getHeatmap(
         street: null as string | null,
         totalDurationMinutes: Math.round(cell.totalDurationMinutes),
         uniqueDays: cell.days,
+        ...(cell.dates ? { dates: cell.dates } : {}),
         /** Totals for the whole place (all its cells), so a list can show it once. */
         place: placeTotal(cell.placeKey),
         topTypes: types,

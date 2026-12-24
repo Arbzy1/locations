@@ -59,6 +59,22 @@ describe("GET /api/heatmap", () => {
     expect(getHeatmap).not.toHaveBeenCalledWith(expect.anything(), "user-a", expect.anything());
   });
 
+  it("requests cell dates for area stats when dates=1", async () => {
+    getSession.mockResolvedValue(sessionUser({ id: "user-a" }));
+    await request("/api/heatmap?dates=1");
+    expect(getHeatmap).toHaveBeenLastCalledWith(
+      expect.anything(),
+      "user-a",
+      expect.objectContaining({ includeDates: true }),
+    );
+    await request("/api/heatmap");
+    expect(getHeatmap).toHaveBeenLastCalledWith(
+      expect.anything(),
+      "user-a",
+      expect.objectContaining({ includeDates: false }),
+    );
+  });
+
   it("allows demo reads", async () => {
     getSession.mockResolvedValue(sessionUser({ id: "demo-1", role: "demo" }));
     const res = await request("/api/heatmap");
