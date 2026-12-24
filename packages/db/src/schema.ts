@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   pgTable,
   text,
@@ -222,6 +223,20 @@ export const visits = pgTable(
     index("visits_place_id_idx").on(t.placeId),
     index("visits_tenant_source_idx").on(t.tenant, t.sourceId),
     index("visits_tenant_cluster_idx").on(t.tenant, t.cluster),
+    // Substring search (searchTenant) on a space-separated copy of each column.
+    // The padding gives pg_trgm trigrams to match even a two-character term.
+    index("visits_cluster_trgm_idx").using(
+      "gin",
+      sql`regexp_replace(lower(${t.cluster}), '(.)', '\\1 ', 'g') gin_trgm_ops`,
+    ),
+    index("visits_semantic_type_trgm_idx").using(
+      "gin",
+      sql`regexp_replace(lower(${t.semanticType}), '(.)', '\\1 ', 'g') gin_trgm_ops`,
+    ),
+    index("visits_google_name_trgm_idx").using(
+      "gin",
+      sql`regexp_replace(lower(${t.googleName}), '(.)', '\\1 ', 'g') gin_trgm_ops`,
+    ),
   ],
 );
 
@@ -312,7 +327,13 @@ export const placeLabels = pgTable(
     tags: jsonb("tags").$type<string[]>().notNull().default([]),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.tenant, t.placeKey] })],
+  (t) => [
+    primaryKey({ columns: [t.tenant, t.placeKey] }),
+    index("place_labels_label_trgm_idx").using(
+      "gin",
+      sql`regexp_replace(lower(${t.label}), '(.)', '\\1 ', 'g') gin_trgm_ops`,
+    ),
+  ],
 );
 
 /**

@@ -2915,6 +2915,26 @@ export function escapeLikeTerm(term: string): string {
   return term.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 }
 
+/**
+ * The indexed copy of a searchable text column: each character followed by a
+ * space. pg_trgm indexes three-character trigrams, so a two-character search
+ * ("ho") would otherwise have no trigram to use and fall back to a full scan.
+ * This expression must stay identical to the one in schema.ts and the
+ * generated migration for the GIN index to match.
+ */
+export function paddedSearchExpression(column: SQLWrapper) {
+  return sql`regexp_replace(lower(${column}), '(.)', '\\1 ', 'g')`;
+}
+
+/** LIKE pattern (with literal % and _ escaped) matching a padded search column. */
+export function paddedLikePattern(term: string): string {
+  const chars: string[] = [];
+  for (const ch of term.toLowerCase()) {
+    chars.push(ch === "\\" || ch === "%" || ch === "_" ? `\\${ch}` : ch);
+  }
+  return `%${chars.join(" ")} %`;
+}
+
 /** Day rows are keyed by ISO date, so only a date-shaped term can match one. */
 export function isDateLikeTerm(term: string): boolean {
   return /^[0-9][0-9-]*$/.test(term);
@@ -2928,8 +2948,10 @@ export async function searchTenant(
   const term = q.trim().slice(0, 80);
   if (term.length < 2) return { places: [], days: [] };
   const like = `%${escapeLikeTerm(term)}%`;
+  const paddedLike = paddedLikePattern(term);
   const needle = term.toLowerCase();
   const hidden = await hiddenPlaceKeySet(db, tenant);
+  const labelText = paddedSearchExpression(placeLabels.label);
   // Only labels that match come back, not every label the tenant has ever set.
   const matchedLabels = await db
     .select({ placeKey: placeLabels.placeKey, label: placeLabels.label })
@@ -2938,13 +2960,17 @@ export async function searchTenant(
       and(
         eq(placeLabels.tenant, tenant),
         eq(placeLabels.hidden, false),
-        or(ilike(placeLabels.label, like), sql`${placeLabels.tags}::text ilike ${like}`),
+        or(sql`${labelText} like ${paddedLike}`, sql`${placeLabels.tags}::text ilike ${like}`),
       ),
     )
     .limit(30);
   const labelKeys = matchedLabels.map((row) => row.placeKey);
   // Google's own place names too: "Main Building" or "The Gym" were not findable by name.
-  const clusterMatch = [ilike(visits.cluster, like), ilike(visits.semanticType, like), ilike(visits.googleName, like)];
+  const clusterMatch = [
+    sql`${paddedSearchExpression(visits.cluster)} like ${paddedLike}`,
+    sql`${paddedSearchExpression(visits.semanticType)} like ${paddedLike}`,
+    sql`${paddedSearchExpression(visits.googleName)} like ${paddedLike}`,
+  ];
   if (labelKeys.length) {
     clusterMatch.push(inArray(visits.cluster, labelKeys), inArray(visits.placeKey, labelKeys));
   }

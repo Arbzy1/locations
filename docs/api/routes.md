@@ -58,7 +58,7 @@ All other `/api/*` require a session.
 | GET | `/api/admin/analytics` | staff; role counts, unverified exact, entitled/lapsed sampled, signups by week |
 | GET | `/api/admin/audit` | staff; action log with scrubbed meta; `action`, `cursor` |
 | GET | `/api/admin/diagnostics` | staff; Worker/Neon/flag/vendor booleans plus `version` |
-| GET | `/api/search` | `q=` places (cluster, type, labels, tags) and days; hidden omitted; ISO date is exact; rate-limited |
+| GET | `/api/search` | `q=` places (cluster, type, labels, tags) and days; hidden omitted; ISO date is exact; trigger-indexed substring search including 2-character terms ([search](../engineering/search.md)); rate-limited 60/min |
 | GET | `/api/sources` | |
 | PATCH/DELETE | `/api/sources/:id` | not demo; PATCH `label` and/or allowlisted `color` |
 | GET | `/api/import/status` | includes `chosenFile`, `timezoneWarning` |

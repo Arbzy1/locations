@@ -211,6 +211,13 @@
       "when": 1755555200000,
       "tag": "0029_cron_eligibility_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1755641600000,
+      "tag": "0030_search_trgm",
+      "breakpoints": true
     }
   ]
 }
