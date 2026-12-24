@@ -30,8 +30,16 @@ const DEMO_BLOCKED_AUTH_PATHS: Record<string, Set<string>> = {
     "/api/auth/revoke-session",
     "/api/auth/revoke-sessions",
     "/api/auth/revoke-other-sessions",
+    "/api/auth/passkey/verify-registration",
+    "/api/auth/passkey/delete-passkey",
+    "/api/auth/passkey/update-passkey",
+    "/api/auth/passkey/generate-register-options",
   ]),
-  GET: new Set(["/api/auth/list-sessions"]),
+  GET: new Set([
+    "/api/auth/list-sessions",
+    "/api/auth/passkey/list-user-passkeys",
+    "/api/auth/passkey/generate-register-options",
+  ]),
 };
 
 export function isDemoBlockedAuthPath(method: string, path: string): boolean {

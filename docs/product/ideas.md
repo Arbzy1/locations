@@ -6,7 +6,7 @@ Privacy default stays: no live sharing, and no sharing maps with strangers unles
 
 Items marked **(API ready)** already have endpoints or schema fields. They need UI, not a new backend.
 
-Highest leverage remaining: seasonal heatmaps, passkeys, sharing (if ever).
+Highest leverage remaining: seasonal heatmaps, sharing (if ever).
 
 Do not start with live sharing, family tenancy, or an LLM that sees coordinates.
 
@@ -37,12 +37,13 @@ The screens listed here in earlier drafts now live under Explore. Remaining whol
 
 ## 2. Hotspots and places
 
+Shipped: circle/polygon area stats on Hotspots, worked out in the browser from the loaded heatmap.
+
 - Split a blob that mixed two venues
 - Time-of-day heat: mornings vs nights at a place
 - Seasonal heatmaps (summer vs winter)
 - "How I got here" from a hotspot: inbound corridors
 - Radius slider for cluster size
-- Draw a polygon and get stats inside it
 - Hex / H3 grid instead of raw points
 - Elevation / terrain overlay
 - Indoor vs outdoor guess (weak signal; show as guess)
@@ -82,12 +83,11 @@ Shipped from this list: year-in-review chapters, streaks, new/lapsed places, per
 
 ## 6. Search, filters, and navigation
 
-Shipped: command palette (desktop dialog, mobile sheet), URL-synced Hotspots and Day Trips filters, GPS jump, recent places, local presets, and `g h` / `[` `]` chords. Insights is not date-sliced (analytics cache is whole-tenant).
+Shipped: command palette (desktop dialog, mobile sheet), URL-synced Hotspots and Day Trips filters, GPS jump, recent places, saved presets synced across devices when storage is allowed, and `g h` / `[` `]` chords. Insights is not date-sliced (analytics cache is whole-tenant).
 
 Remaining:
 
 - Filter Insights / year-review by date range (needs a recompute, not a chrome toggle)
-- Saved presets synced across devices (would be a tenant table)
 
 ---
 
@@ -111,7 +111,10 @@ Remaining:
 
 ## 9. Account, billing, privacy
 
-- Passkeys
+Shipped: passkeys in Settings > Account (add, list and remove; lock-out guards keep another sign-in method).
+
+Remaining:
+
 - Family plan: conflicts with tenant-per-user; only if you redesign tenancy
 - Referral / gift subscription
 

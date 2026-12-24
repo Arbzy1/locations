@@ -6,6 +6,7 @@ import { Input } from "../ui/input";
 import { EjectField } from "../ui/eject-field";
 import PasswordInput from "../auth/PasswordInput";
 import SettingsSessions from "./SettingsSessions";
+import SettingsPasskey from "./SettingsPasskey";
 import SettingsTwoFactor from "./SettingsTwoFactor";
 
 type Props = {
@@ -226,7 +227,12 @@ export default function SettingsAccount({ currentToken, onMessage, onError }: Pr
           </Button>
         </Card>
 
-        {!isDemo && <SettingsTwoFactor onMessage={onMessage} onError={onError} />}
+        {!isDemo && (
+          <>
+            <SettingsPasskey onMessage={onMessage} onError={onError} />
+            <SettingsTwoFactor onMessage={onMessage} onError={onError} />
+          </>
+        )}
       </div>
 
       <SettingsSessions currentToken={currentToken} onMessage={onMessage} onError={onError} />

@@ -22,6 +22,7 @@ export const RESTORED_TABLES = [
   "analytics_cache",
   "place_labels",
   "place_merges",
+  "filter_presets",
   "named_trips",
   "life_chapters",
   "timeline_overrides",
@@ -41,6 +42,7 @@ const LOGIN_TABLES = [
   ["user", "id"],
   ["account", "user_id"],
   ["two_factor", "user_id"],
+  ["passkey", "user_id"],
 ] as const;
 
 const BATCH = 500;

@@ -96,6 +96,23 @@
   cursor: pointer;
 }
 
+.mm-area-handle {
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 2px solid var(--on-accent);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 35%);
+  cursor: grab;
+  touch-action: none;
+}
+
+.mm-area-handle:active {
+  cursor: grabbing;
+  filter: brightness(1.1);
+}
+
 .mm-playback {
   width: 16px;
   height: 16px;

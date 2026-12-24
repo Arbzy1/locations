@@ -13,6 +13,7 @@ server, and say so.
 - Favourite, colour, and tags on a place
 - Hide a place from Hotspots, search, Insights lists, and the place directory (discovery only). Day View, place-history rows, cluster detail, and corridors still list those visits. Hide is not a delete.
 - Home and work guess pins on the Hotspots map when those clusters have coordinates
+- Draw a circle or polygon area on Hotspots (mouse or touch, draggable handles) or enter a centre and radius from the keyboard; see visits, days, time spent, first/last date and links to matching days, all worked out in the browser from the loaded heatmap with no extra request
 - **Day View:** one day on a map plus a chronological timeline; optional source chips colour the timeline and journeys
 - **Photos of a day:** choose photos from your device and see them on the day they were taken, as pins on the map at your position then. They are read in the browser, never uploaded or saved, and gone when you reload
 - Calendar of days that have data; previous/next day
@@ -93,7 +94,7 @@ server, and say so.
 - Command palette from the header (`Ctrl/Cmd+K`). Desktop dialog, bottom sheet on phones
 - Search places (including your labels and tags), ISO dates, months, Explore pages, and `lat,lon` GPS jump
 - Hidden places stay out of search, heatmap, and directory lists. Day View and place-history rows still list those visits. Hide is discovery-only, not a privacy wipe.
-- Recent places and named filter presets stay on this device
+- Recent places stay on this device. Named filter presets stay local-only when optional storage is refused or you are signed out; with storage allowed they sync to your signed-in account across devices (and are included in account export and deletion)
 - Keyboard: `g` then `h`/`d`/`t`/`i`/`e`/`s` for main pages; `[` / `]` previous/next day
 - Hotspots and Day Trips filters live in the URL so refresh keeps them
 
@@ -120,9 +121,10 @@ server, and say so.
 - Onboarding at `/onboarding` guides users through export, email verification and import. Empty accounts are sent there from Hotspots.
 - Import history and data-health counts under Explore
 - Verify email with a link or a 6-digit code; resend from Settings
-- Sign in with Google (when `GET /api/config` `googleAuth` is true), password, a one-time email link, or a 6-digit code
+- Sign in with Google (when `GET /api/config` `googleAuth` is true), password, a one-time email link, a 6-digit code, or a passkey on devices/browsers that support WebAuthn
 - Forgot password; choose a new password at `/reset-password`
 - **Two-step sign-in:** a code from an authenticator app after your password, with one-time backup codes; turn it on or off and make new codes in Settings
+- **Passkeys:** add, list and remove passkeys in Settings > Account for a phishing-resistant sign-in on this device; password, Google and emailed sign-in stay available, and removing the last passkey is blocked while no other sign-in method remains
 - Change display name, email (re-verify), and password from Settings
 - List signed-in sessions and revoke one or all other devices from Settings
 - Download a JSON summary of overview, sources, settings, and place labels
@@ -155,4 +157,3 @@ Possible later work (not a roadmap): [Further features and pages](ideas.md).
 - Live Google Location sharing, or a phone app of our own (phone sync uses Overland or OwnTracks)
 - Sharing a map with other people
 - Photo uploads or storage (day photos stay on your device)
-- Passkeys

@@ -3,7 +3,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { Link } from 'react-router-dom';
 import { authClient, signIn, continueWithGoogle } from '../../lib/auth';
 import { startDemoSession } from '../../lib/demo';
-import { Play } from 'lucide-react';
+import { Play, KeyRound } from 'lucide-react';
 import PasswordInput from './PasswordInput';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -29,6 +29,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [passkeyLoading, setPasskeyLoading] = useState(false);
   const [linkSent, setLinkSent] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState('');
@@ -42,7 +43,9 @@ export default function LoginPage() {
 
   useDocumentTitle('Sign in');
 
-  const busy = loading || demoLoading || googleLoading;
+  const busy = loading || demoLoading || googleLoading || passkeyLoading;
+  const passkeySupported =
+    typeof window !== 'undefined' && 'PublicKeyCredential' in window;
 
   const sendMagicLink = async () => {
     setError('');
@@ -170,6 +173,26 @@ export default function LoginPage() {
     window.location.assign('/hotspots');
   };
 
+  const tryPasskey = async () => {
+    setError('');
+    setPasskeyLoading(true);
+    try {
+      const result = await authClient.signIn.passkey();
+      if (result.error) {
+        setError(
+          result.error.message ||
+            'Passkey sign-in did not complete. Try again or sign in another way.',
+        );
+        return;
+      }
+      window.location.assign('/hotspots');
+    } catch {
+      setError('Unable to use a passkey. Try another sign-in method.');
+    } finally {
+      setPasskeyLoading(false);
+    }
+  };
+
   const tryGoogle = async () => {
     setError('');
     setGoogleLoading(true);
@@ -202,6 +225,20 @@ export default function LoginPage() {
     <AuthShell title="Sign in" subtitle="Your Google Timeline, private, as a map journal.">
       {googleAuth ? (
         <GoogleButton disabled={busy} onClick={() => void tryGoogle()} />
+      ) : null}
+
+      {passkeySupported ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-3 w-full"
+          title="Sign in with a passkey on this device"
+          disabled={busy}
+          onClick={() => void tryPasskey()}
+        >
+          <KeyRound size={16} />
+          {passkeyLoading ? 'Waiting for passkey...' : 'Sign in with a passkey'}
+        </Button>
       ) : null}
 
       {googleAuth ? (

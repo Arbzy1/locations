@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   pgTable,
   text,
@@ -75,6 +76,30 @@ export const twoFactor = pgTable(
     lockedUntil: timestamp("locked_until"),
   },
   (t) => [index("two_factor_user_id_idx").on(t.userId), index("two_factor_secret_idx").on(t.secret)],
+);
+
+/** Better Auth passkey plugin: WebAuthn credentials linked to a user. */
+export const passkey = pgTable(
+  "passkey",
+  {
+    id: text("id").primaryKey(),
+    name: text("name"),
+    publicKey: text("public_key").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    credentialID: text("credential_id").notNull(),
+    counter: integer("counter").notNull().default(0),
+    deviceType: text("device_type").notNull(),
+    backedUp: boolean("backed_up").notNull().default(false),
+    transports: text("transports"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    aaguid: text("aaguid"),
+  },
+  (t) => [
+    index("passkey_user_id_idx").on(t.userId),
+    uniqueIndex("passkey_credential_id_uidx").on(t.credentialID),
+  ],
 );
 
 export const session = pgTable(
@@ -222,6 +247,20 @@ export const visits = pgTable(
     index("visits_place_id_idx").on(t.placeId),
     index("visits_tenant_source_idx").on(t.tenant, t.sourceId),
     index("visits_tenant_cluster_idx").on(t.tenant, t.cluster),
+    // Substring search (searchTenant) on a space-separated copy of each column.
+    // The padding gives pg_trgm trigrams to match even a two-character term.
+    index("visits_cluster_trgm_idx").using(
+      "gin",
+      sql`regexp_replace(lower(${t.cluster}), '(.)', '\\1 ', 'g') gin_trgm_ops`,
+    ),
+    index("visits_semantic_type_trgm_idx").using(
+      "gin",
+      sql`regexp_replace(lower(${t.semanticType}), '(.)', '\\1 ', 'g') gin_trgm_ops`,
+    ),
+    index("visits_google_name_trgm_idx").using(
+      "gin",
+      sql`regexp_replace(lower(${t.googleName}), '(.)', '\\1 ', 'g') gin_trgm_ops`,
+    ),
   ],
 );
 
@@ -312,7 +351,13 @@ export const placeLabels = pgTable(
     tags: jsonb("tags").$type<string[]>().notNull().default([]),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.tenant, t.placeKey] })],
+  (t) => [
+    primaryKey({ columns: [t.tenant, t.placeKey] }),
+    index("place_labels_label_trgm_idx").using(
+      "gin",
+      sql`regexp_replace(lower(${t.label}), '(.)', '\\1 ', 'g') gin_trgm_ops`,
+    ),
+  ],
 );
 
 /**
@@ -332,6 +377,28 @@ export const placeMerges = pgTable(
     index("place_merges_tenant_into_idx").on(t.tenant, t.intoKey),
   ],
 );
+
+/**
+ * Saved filter views (Hotspots and Day Trips URL queries). Tenant-scoped so they
+ * sync across a person's devices; local-only until storage consent is allowed.
+ */
+export const filterPresets = pgTable(
+  "filter_presets",
+  {
+    id: text("id").primaryKey(),
+    tenant: text("tenant").notNull(),
+    name: text("name").notNull(),
+    path: text("path").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("filter_presets_tenant_name_uidx").on(t.tenant, t.name),
+    index("filter_presets_tenant_updated_idx").on(t.tenant, t.updatedAt),
+  ],
+);
+
+export type FilterPresetRow = typeof filterPresets.$inferSelect;
 
 export const namedTrips = pgTable(
   "named_trips",

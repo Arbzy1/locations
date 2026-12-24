@@ -6,7 +6,7 @@ import { getHeatmap } from "@locations/api/services";
 // The fake returns what that query would: rows per (cell, cluster, type) with perCell 0,
 // plus one per-cell rollup row (perCell 1) carrying the distinct-day count.
 type Part = { lat: string; lon: string; cluster: string; semanticType: string; n: number; minutes: number };
-type Days = { lat: string; lon: string; days: number };
+type Days = { lat: string; lon: string; days: number; dates?: string[] };
 
 function fakeDb(parts: Part[], dayCounts: Days[]) {
   const rows = [
@@ -64,6 +64,22 @@ describe("getHeatmap", () => {
     });
     // Only "Unknown" known: it is kept rather than showing no type at all.
     expect(gym).toMatchObject({ count: 3, uniqueDays: 3, topTypes: ["Unknown"] });
+    expect(home).not.toHaveProperty("dates");
+  });
+
+  it("attaches each cell's visited dates only when area stats request them", async () => {
+    const parts: Part[] = [
+      { lat: "51.5", lon: "-0.1", cluster: "Home", semanticType: "Home", n: 2, minutes: 60 },
+    ];
+    const days = [
+      { lat: "51.5", lon: "-0.1", days: 2, dates: ["2024-01-02", "2024-02-03"] },
+    ];
+    const points = await getHeatmap(fakeDb(parts, days), "t1" as never, { includeDates: true });
+    expect(points[0]).toMatchObject({
+      lat: 51.5,
+      lon: -0.1,
+      dates: ["2024-01-02", "2024-02-03"],
+    });
   });
 
   it("does not depend on the order Postgres returns groups", async () => {

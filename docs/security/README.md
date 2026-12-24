@@ -15,6 +15,7 @@ Keep Drizzle tenant filters **and** FORCE RLS. Full classes:
 ## Auth
 
 - Verified email before import (always on, including when signup is disabled). Session cookies HttpOnly, Secure on HTTPS, SameSite=Lax.
+- Passkeys (Better Auth passkey plugin): Settings > Account lists, adds and removes WebAuthn credentials, and the sign-in page offers a passkey when the browser supports it. Passkeys are refused for two-factor accounts so they cannot skip the authenticator, demo cannot manage them, and removing the last passkey is blocked when no password or Google sign-in remains. Details and recovery: [auth and billing](../architecture/auth-and-billing.md#passkeys).
 - Password reset and email change revoke other sessions. Email OTPs are stored hashed (3 attempts). Better Auth 1.7.
 - Limit new expensive or email-sending routes with `sharedRateLimit` (`apps/api/src/limits/shared.ts`). It checks this instance's own counter, then one in a Durable Object (`LIMITS`) that every instance shares. Sign-in, sign-up, reset and code requests, the demo, search, places, import, exports, billing, admin changes and journey cost all use it. Reading the session, and browser error reports, use the local counter only.
 - Auth limits per network (an IPv6 /64 counts as one): 15 writes a minute, and 20 requests an hour that send an email.

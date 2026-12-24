@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -10,14 +10,18 @@ import {
 } from "@tests/helpers/api-route-catalog";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
-const indexSource = readFileSync(join(root, "apps/api/src/index.ts"), "utf8");
+const routesDir = join(root, "apps/api/src/routes");
+const routeSources = readdirSync(routesDir)
+  .filter((name) => name.endsWith(".ts") && name !== "context.ts")
+  .sort()
+  .map((name) => readFileSync(join(routesDir, name), "utf8"));
 const adminSource = readFileSync(join(root, "apps/api/src/admin.ts"), "utf8");
 const brimSource = readFileSync(join(root, "apps/api/src/brim/routes.ts"), "utf8");
 
 describe("API route catalog", () => {
-  it("matches every Hono /api route in apps/api/src/index.ts, admin.ts, and brim/routes.ts", () => {
+  it("matches every Hono /api route in apps/api/src/routes, admin.ts, and brim/routes.ts", () => {
     const parsed = [
-      ...parseHonoApiRoutes(indexSource),
+      ...routeSources.flatMap((source) => parseHonoApiRoutes(source)),
       ...parseHonoApiRoutes(adminSource),
       ...parseHonoApiRoutes(brimSource),
     ];
