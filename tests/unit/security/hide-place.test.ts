@@ -21,11 +21,14 @@ describe("hide-place is discovery only", () => {
   });
 
   it("filters heatmap and search, not Day View or cluster visits", () => {
-    const services = readFileSync(join(root, "apps/api/src/services.ts"), "utf8");
+    const heatmapSource = readFileSync(join(root, "apps/api/src/services/heatmap.ts"), "utf8");
+    const searchSource = readFileSync(join(root, "apps/api/src/services/search.ts"), "utf8");
+    const daySource = readFileSync(join(root, "apps/api/src/services/day.ts"), "utf8");
+    const dayBuildSource = readFileSync(join(root, "apps/api/src/services/day-build.ts"), "utf8");
     const catalog = readFileSync(join(root, "apps/api/src/catalog.ts"), "utf8");
-    const heatmap = fnBody(services, "getHeatmap");
-    const search = fnBody(services, "searchTenant");
-    const day = fnBody(services, "loadDayRows") + fnBody(services, "buildDay");
+    const heatmap = fnBody(heatmapSource, "getHeatmap");
+    const search = fnBody(searchSource, "searchTenant");
+    const day = fnBody(daySource, "loadDayRows") + fnBody(dayBuildSource, "buildDay");
     const cluster = fnBody(catalog, "getCluster");
     const visits = fnBody(catalog, "listClusterVisits");
     expect(heatmap).toContain("hiddenPlaceKeySet");
