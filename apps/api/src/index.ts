@@ -86,6 +86,9 @@ import {
   getSubscription,
   getUserSettings,
   listPlaceLabels,
+  listFilterPresets,
+  saveFilterPreset,
+  deleteFilterPreset,
   listSources,
   removeSource,
   resolveCoords,
@@ -1840,6 +1843,35 @@ app.get("/api/places/labels", async (c) => {
   const tenant = c.get("tenant");
   const labels = await withTenant(db, tenant, (tx) => listPlaceLabels(tx, tenant));
   return c.json(labels);
+});
+
+app.get("/api/filter-presets", async (c) => {
+  const db = requestDb(c);
+  const tenant = c.get("tenant");
+  return c.json(await withTenant(db, tenant, (tx) => listFilterPresets(tx, tenant)));
+});
+
+app.post("/api/filter-presets", async (c) => {
+  const blocked = blockDemo(c.get("user"));
+  if (blocked) return c.json(blocked, 403);
+  const body = await c.req.json().catch(() => null);
+  const tenant = c.get("tenant");
+  const db = requestDb(c);
+  const result = await withTenant(db, tenant, (tx) => saveFilterPreset(tx, tenant, body));
+  if ("error" in result) return c.json({ error: result.error }, 400);
+  return c.json(result);
+});
+
+app.delete("/api/filter-presets/:id", async (c) => {
+  const blocked = blockDemo(c.get("user"));
+  if (blocked) return c.json(blocked, 403);
+  const tenant = c.get("tenant");
+  const db = requestDb(c);
+  const removed = await withTenant(db, tenant, (tx) =>
+    deleteFilterPreset(tx, tenant, c.req.param("id")),
+  );
+  if (!removed) return c.json({ error: "Not found" }, 404);
+  return c.json({ ok: true });
 });
 
 app.post("/api/account/delete", async (c) => {

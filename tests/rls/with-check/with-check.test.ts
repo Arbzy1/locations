@@ -29,4 +29,23 @@ describe.skipIf(!url)("WITH CHECK rejects cross-tenant inserts", () => {
       ]),
     ).rejects.toThrow(/row-level security policy/i);
   });
+
+  it("rejects a filter_presets insert whose tenant differs from the GUC", async ({ skip }) => {
+    const sql = rlsSql();
+    if ((await prepareRlsAppRole(sql)) === "unavailable") {
+      skip();
+      return;
+    }
+    const tenantA = `rls-check-preset-a-${randomUUID()}`;
+    const tenantB = `rls-check-preset-b-${randomUUID()}`;
+    await expect(
+      rlsTransaction(sql, [
+        sql`SELECT set_config('app.tenant', ${tenantA}, true)`,
+        sql`
+          INSERT INTO filter_presets (id, tenant, name, path)
+          VALUES (${randomUUID()}, ${tenantB}, 'Probe', '/hotspots')
+        `,
+      ]),
+    ).rejects.toThrow(/row-level security policy/i);
+  });
 });

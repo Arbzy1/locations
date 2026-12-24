@@ -9,6 +9,7 @@ export const TENANT_TABLES = [
   "export_jobs",
   "place_labels",
   "place_merges",
+  "filter_presets",
   "user_settings",
   "subscriptions",
   "named_trips",

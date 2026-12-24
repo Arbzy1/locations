@@ -82,12 +82,11 @@ Shipped from this list: year-in-review chapters, streaks, new/lapsed places, per
 
 ## 6. Search, filters, and navigation
 
-Shipped: command palette (desktop dialog, mobile sheet), URL-synced Hotspots and Day Trips filters, GPS jump, recent places, local presets, and `g h` / `[` `]` chords. Insights is not date-sliced (analytics cache is whole-tenant).
+Shipped: command palette (desktop dialog, mobile sheet), URL-synced Hotspots and Day Trips filters, GPS jump, recent places, saved presets synced across devices when storage is allowed, and `g h` / `[` `]` chords. Insights is not date-sliced (analytics cache is whole-tenant).
 
 Remaining:
 
 - Filter Insights / year-review by date range (needs a recompute, not a chrome toggle)
-- Saved presets synced across devices (would be a tenant table)
 
 ---
 

@@ -31,6 +31,7 @@ export type ExportAccountPayload = {
   settings: unknown;
   labels: unknown;
   placeMerges?: unknown[];
+  filterPresets?: unknown[];
   namedTrips?: unknown[];
   lifeChapters?: unknown[];
   timelineOverrides?: unknown[];
@@ -72,6 +73,7 @@ export function buildExportReadmeHtml(payload: ExportAccountPayload): string {
     )
     .join("");
   const tripCount = payload.namedTrips?.length ?? 0;
+  const presetCount = payload.filterPresets?.length ?? 0;
   const chapterCount = payload.lifeChapters?.length ?? 0;
   const overrideCount = payload.timelineOverrides?.length ?? 0;
   const vehicleCount = payload.journeyCost?.vehicles.length ?? 0;
@@ -88,7 +90,7 @@ export function buildExportReadmeHtml(payload: ExportAccountPayload): string {
   <p>Exported at ${escapeHtml(payload.exportedAt)} for tenant ${escapeHtml(payload.tenant)}.</p>
   <h2>Contents</h2>
   <ul>
-    <li><code>account.json</code>: overview, sources, settings, place labels, merged places, named trips, life chapters, subscription summary, and job history</li>
+    <li><code>account.json</code>: overview, sources, settings, place labels, merged places, saved filter presets, named trips, life chapters, subscription summary, and job history</li>
     <li><code>visits.jsonl</code>: one visit per line</li>
     <li><code>activities.jsonl</code>: one activity per line</li>
     <li><code>overrides.jsonl</code>: timeline notes and transport-mode fixes</li>
@@ -100,6 +102,7 @@ export function buildExportReadmeHtml(payload: ExportAccountPayload): string {
     <li>Activities: ${payload.overview.total_activities ?? 0}</li>
     <li>Days with data: ${payload.overview.days_with_data ?? 0}</li>
     <li>Unique places: ${payload.overview.unique_places ?? 0}</li>
+    <li>Saved filter presets: ${presetCount}</li>
     <li>Named trips: ${tripCount}</li>
     <li>Life chapters: ${chapterCount}</li>
     <li>Timeline overrides: ${overrideCount}</li>

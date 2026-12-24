@@ -75,13 +75,16 @@ All other `/api/*` require a session.
 | POST | `/api/billing/checkout` | `{ interval: monthly\|yearly }`; rate-limited |
 | POST | `/api/billing/portal` | rate-limited |
 | POST | `/api/account/delete` | GDPR wipe inside `withTenant`; rate-limited; R2 prefixes paged |
-| GET | `/api/account/export` | JSON summary across all tenant tables (overview, sources, settings, labels, trips, chapters, overrides, billing summary, Journey cost) |
+| GET | `/api/account/export` | JSON summary across all tenant tables (overview, sources, settings, labels, filter presets, trips, chapters, overrides, billing summary, Journey cost) |
 | POST | `/api/account/export-pack` | Start GDPR ZIP job (queued via `IMPORT_QUEUE` when bound, `waitUntil` fallback); 409 if one is already running |
 | GET | `/api/account/export-pack/:jobId` | Job status (no R2 key) |
 | GET | `/api/account/export-pack/:jobId/file` | Download ZIP then delete the R2 object (24h expiry sweep on cron) |
 | PATCH | `/api/account/settings` | units, validated IANA timezone, recap, retentionYears, map bookmarks, allowlisted custom tiles |
 | GET | `/api/places/labels` | user place names, hidden, favourite, colour, tags |
 | PATCH | `/api/places/labels` | `{ placeKey, label?, hidden?, favourite?, color?, tags? }`; `color` is an allowlisted token; demo 403 |
+| GET | `/api/filter-presets` | saved filter views for the signed-in account (`{ id, name, path, createdAt, updatedAt }`), newest first |
+| POST | `/api/filter-presets` | not demo; upserts `{ name, path }` by name (max 8); returns `{ preset }` |
+| DELETE | `/api/filter-presets/:id` | not demo; missing or another tenant's id 404 |
 | DELETE | `/api/places/:key/data` | not demo; deletes every stay at the place, journeys to or from it, and GPS points within 200 m; marks aggregates stale |
 | PATCH | `/api/overrides` | not demo; `{ kind: visit\|activity, start, note?, mode? }`; a mode fix also updates the journey row so stats and Routes follow; no mode means Google's label again |
 

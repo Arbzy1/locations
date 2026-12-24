@@ -25,6 +25,7 @@ export const CORE_TENANT_TABLES_TESTED = [
   "life_chapters",
   "timeline_overrides",
   "place_merges",
+  "filter_presets",
   "hidden_items",
 ] as const;
 
@@ -228,6 +229,37 @@ describe.skipIf(!url)("FORCE RLS (throwaway database)", () => {
       await rlsTransaction(sql, [
         sql`SELECT set_config('app.tenant', ${tenantA}, true)`,
         sql`DELETE FROM timeline_overrides WHERE tenant = ${tenantA} AND item_start = ${start}`,
+      ]);
+    }
+  });
+
+  it("hides other-tenant filter_presets rows without a Drizzle tenant filter", async ({ skip }) => {
+    const sql = rlsSql();
+    if ((await prepareRlsAppRole(sql)) === "unavailable") {
+      skip();
+      return;
+    }
+    const tenantA = `rls-preset-a-${randomUUID()}`;
+    const tenantB = `rls-preset-b-${randomUUID()}`;
+    const presetId = randomUUID();
+    try {
+      await rlsTransaction(sql, [
+        sql`SELECT set_config('app.tenant', ${tenantA}, true)`,
+        sql`
+          INSERT INTO filter_presets (id, tenant, name, path)
+          VALUES (${presetId}, ${tenantA}, 'Work trips', '/hotspots?from=2024-01-01&to=2024-12-31')
+        `,
+      ]);
+      const results = await rlsTransaction(sql, [
+        sql`SELECT set_config('app.tenant', ${tenantB}, true)`,
+        sql`SELECT id FROM filter_presets WHERE id = ${presetId}`,
+      ]);
+      const visible = results[results.length - 1] as { id: string }[];
+      expect(visible).toEqual([]);
+    } finally {
+      await rlsTransaction(sql, [
+        sql`SELECT set_config('app.tenant', ${tenantA}, true)`,
+        sql`DELETE FROM filter_presets WHERE tenant = ${tenantA} AND id = ${presetId}`,
       ]);
     }
   });

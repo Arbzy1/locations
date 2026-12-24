@@ -1,13 +1,15 @@
 import { preferenceStorage } from '../preference-storage';
 export const RECENT_PLACES_KEY = "locations-recent-places";
 export const FILTER_PRESETS_KEY = "locations-filter-presets";
+export const FILTER_PRESETS_SYNCED_KEY = "locations-filter-presets-synced";
 export const NAV_EXPANDED_KEY = "locations-nav-expanded";
 
 export type RecentPlace = { cluster: string; label: string; at: number };
-export type FilterPreset = { name: string; path: string };
+export type FilterPreset = { id?: string; name: string; path: string };
 
+export const MAX_FILTER_PRESETS = 8;
 const MAX_RECENTS = 8;
-const MAX_PRESETS = 8;
+const MAX_PRESETS = MAX_FILTER_PRESETS;
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -17,6 +19,17 @@ function readJson<T>(key: string, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+function validPreset(row: unknown): row is FilterPreset {
+  if (!row || typeof row !== "object") return false;
+  const preset = row as FilterPreset;
+  return (
+    typeof preset.name === "string" &&
+    typeof preset.path === "string" &&
+    preset.path.startsWith("/") &&
+    (preset.id === undefined || typeof preset.id === "string")
+  );
 }
 
 export function loadNavExpanded(): boolean {
@@ -61,19 +74,23 @@ export function loadFilterPresets(): FilterPreset[] {
   const rows = readJson<unknown>(FILTER_PRESETS_KEY, []);
   if (!Array.isArray(rows)) return [];
   return rows
-    .filter((r): r is FilterPreset => {
-      if (!r || typeof r !== "object") return false;
-      const row = r as FilterPreset;
-      return typeof row.name === "string" && typeof row.path === "string" && row.path.startsWith("/");
-    })
+    .filter(validPreset)
+    .map(({ id, name, path }) => (id ? { id, name, path } : { name, path }))
     .slice(0, MAX_PRESETS);
 }
 
+export function replaceFilterPresets(rows: FilterPreset[]): FilterPreset[] {
+  const next = rows.filter(validPreset).slice(0, MAX_PRESETS);
+  preferenceStorage.setItem(FILTER_PRESETS_KEY, JSON.stringify(next));
+  return next;
+}
+
 export function saveFilterPreset(name: string, path: string): FilterPreset[] {
-  const trimmed = name.trim().slice(0, 40);
-  if (!trimmed || !path.startsWith("/")) return loadFilterPresets();
+  const trimmed = name.replace(/\s+/g, " ").trim().slice(0, 40);
+  if (!trimmed || !path.startsWith("/") || path.startsWith("//")) return loadFilterPresets();
+  const existing = loadFilterPresets().find((p) => p.name === trimmed);
   const next = [
-    { name: trimmed, path },
+    { ...(existing?.id ? { id: existing.id } : {}), name: trimmed, path },
     ...loadFilterPresets().filter((p) => p.name !== trimmed),
   ].slice(0, MAX_PRESETS);
   preferenceStorage.setItem(FILTER_PRESETS_KEY, JSON.stringify(next));
@@ -84,4 +101,17 @@ export function deleteFilterPreset(name: string): FilterPreset[] {
   const next = loadFilterPresets().filter((p) => p.name !== name);
   preferenceStorage.setItem(FILTER_PRESETS_KEY, JSON.stringify(next));
   return next;
+}
+
+/** Account id this device last merged its local presets into, or null. */
+export function loadFilterPresetsSynced(): string | null {
+  try {
+    return preferenceStorage.getItem(FILTER_PRESETS_SYNCED_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function markFilterPresetsSynced(accountId: string): void {
+  preferenceStorage.setItem(FILTER_PRESETS_SYNCED_KEY, accountId);
 }

@@ -15,6 +15,7 @@ import {
   placeCache,
   placeLabels,
   placeMerges,
+  filterPresets,
   timelineOverrides,
   hiddenItems,
   TRANSPORT_MODE_MAP,
@@ -2391,6 +2392,7 @@ export async function getAccountExportPayload(
   const sources = await listSources(db, tenant);
   const settings = await getUserSettings(db, tenant);
   const labels = await listPlaceLabels(db, tenant);
+  const presets = await listFilterPresets(db, tenant);
   const merges = await db
     .select({ placeKey: placeMerges.placeKey, intoKey: placeMerges.intoKey, updatedAt: placeMerges.updatedAt })
     .from(placeMerges)
@@ -2533,6 +2535,7 @@ export async function getAccountExportPayload(
     settings,
     labels,
     placeMerges: merges,
+    filterPresets: presets,
     namedTrips: trips,
     lifeChapters: chapters,
     timelineOverrides: overrides,
@@ -3083,6 +3086,105 @@ export async function listPlaceLabels(db: ReturnType<typeof createDb>, tenant: T
   return db.select().from(placeLabels).where(eq(placeLabels.tenant, tenant));
 }
 
+export const FILTER_PRESETS_MAX = 8;
+
+export type FilterPresetInput = { name: string; path: string };
+
+/** Validate and normalise a saved view before touching the tenant table. */
+export function parseFilterPresetInput(
+  input: unknown,
+): { ok: true; value: FilterPresetInput } | { ok: false; error: string } {
+  if (!input || typeof input !== "object") return { ok: false, error: "JSON body required" };
+  const body = input as { name?: unknown; path?: unknown };
+  if (typeof body.name !== "string" || typeof body.path !== "string") {
+    return { ok: false, error: "name and path are required" };
+  }
+  const name = body.name.replace(/\s+/g, " ").trim().slice(0, 40);
+  if (!name) return { ok: false, error: "name is required" };
+  const path = body.path.trim();
+  if (!path || path.length > 2000 || !path.startsWith("/") || path.startsWith("//") || path.includes("\\")) {
+    return { ok: false, error: "path must be an app path" };
+  }
+  return { ok: true, value: { name, path } };
+}
+
+export async function listFilterPresets(db: ReturnType<typeof createDb>, tenant: TenantId) {
+  return db
+    .select({
+      id: filterPresets.id,
+      name: filterPresets.name,
+      path: filterPresets.path,
+      createdAt: filterPresets.createdAt,
+      updatedAt: filterPresets.updatedAt,
+    })
+    .from(filterPresets)
+    .where(eq(filterPresets.tenant, tenant))
+    .orderBy(desc(filterPresets.updatedAt));
+}
+
+export async function saveFilterPreset(
+  db: ReturnType<typeof createDb>,
+  tenant: TenantId,
+  input: unknown,
+): Promise<
+  | { preset: { id: string; name: string; path: string; createdAt: Date; updatedAt: Date } }
+  | { error: string }
+> {
+  const parsed = parseFilterPresetInput(input);
+  if (!parsed.ok) return { error: parsed.error };
+  const { name, path } = parsed.value;
+  const existing = await db
+    .select({ id: filterPresets.id })
+    .from(filterPresets)
+    .where(and(eq(filterPresets.tenant, tenant), eq(filterPresets.name, name)))
+    .limit(1);
+  const now = new Date();
+  if (existing[0]) {
+    const [preset] = await db
+      .update(filterPresets)
+      .set({ path, updatedAt: now })
+      .where(and(eq(filterPresets.tenant, tenant), eq(filterPresets.id, existing[0].id)))
+      .returning({
+        id: filterPresets.id,
+        name: filterPresets.name,
+        path: filterPresets.path,
+        createdAt: filterPresets.createdAt,
+        updatedAt: filterPresets.updatedAt,
+      });
+    if (preset) return { preset };
+  }
+  const current = await db
+    .select({ id: filterPresets.id })
+    .from(filterPresets)
+    .where(eq(filterPresets.tenant, tenant));
+  if (current.length >= FILTER_PRESETS_MAX) {
+    return { error: `At most ${FILTER_PRESETS_MAX} saved views` };
+  }
+  const [preset] = await db
+    .insert(filterPresets)
+    .values({ id: crypto.randomUUID(), tenant, name, path, createdAt: now, updatedAt: now })
+    .returning({
+      id: filterPresets.id,
+      name: filterPresets.name,
+      path: filterPresets.path,
+      createdAt: filterPresets.createdAt,
+      updatedAt: filterPresets.updatedAt,
+    });
+  return { preset };
+}
+
+export async function deleteFilterPreset(
+  db: ReturnType<typeof createDb>,
+  tenant: TenantId,
+  id: string,
+) {
+  const deleted = await db
+    .delete(filterPresets)
+    .where(and(eq(filterPresets.tenant, tenant), eq(filterPresets.id, id.slice(0, 100))))
+    .returning({ id: filterPresets.id });
+  return deleted.length > 0;
+}
+
 export async function previewImport(
   db: ReturnType<typeof createDb>,
   tenant: TenantId,
@@ -3251,6 +3353,7 @@ export async function wipeTenantData(
   await db.delete(dataSources).where(eq(dataSources.tenant, tenant));
   await db.delete(placeLabels).where(eq(placeLabels.tenant, tenant));
   await db.delete(placeMerges).where(eq(placeMerges.tenant, tenant));
+  await db.delete(filterPresets).where(eq(filterPresets.tenant, tenant));
   await db.delete(namedTrips).where(eq(namedTrips.tenant, tenant));
   await db.delete(lifeChapters).where(eq(lifeChapters.tenant, tenant));
   // Notes and transport-mode fixes the user made on their timeline.

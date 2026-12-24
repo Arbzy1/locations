@@ -93,7 +93,7 @@ server, and say so.
 - Command palette from the header (`Ctrl/Cmd+K`). Desktop dialog, bottom sheet on phones
 - Search places (including your labels and tags), ISO dates, months, Explore pages, and `lat,lon` GPS jump
 - Hidden places stay out of search, heatmap, and directory lists. Day View and place-history rows still list those visits. Hide is discovery-only, not a privacy wipe.
-- Recent places and named filter presets stay on this device
+- Recent places stay on this device. Named filter presets stay local-only when optional storage is refused or you are signed out; with storage allowed they sync to your signed-in account across devices (and are included in account export and deletion)
 - Keyboard: `g` then `h`/`d`/`t`/`i`/`e`/`s` for main pages; `[` / `]` previous/next day
 - Hotspots and Day Trips filters live in the URL so refresh keeps them
 

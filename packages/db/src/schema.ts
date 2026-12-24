@@ -354,6 +354,28 @@ export const placeMerges = pgTable(
   ],
 );
 
+/**
+ * Saved filter views (Hotspots and Day Trips URL queries). Tenant-scoped so they
+ * sync across a person's devices; local-only until storage consent is allowed.
+ */
+export const filterPresets = pgTable(
+  "filter_presets",
+  {
+    id: text("id").primaryKey(),
+    tenant: text("tenant").notNull(),
+    name: text("name").notNull(),
+    path: text("path").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("filter_presets_tenant_name_uidx").on(t.tenant, t.name),
+    index("filter_presets_tenant_updated_idx").on(t.tenant, t.updatedAt),
+  ],
+);
+
+export type FilterPresetRow = typeof filterPresets.$inferSelect;
+
 export const namedTrips = pgTable(
   "named_trips",
   {
