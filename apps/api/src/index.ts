@@ -36,9 +36,7 @@ import { registerTimelineRoutes } from "./routes/timeline";
 import { registerLiveRoutes } from "./routes/live";
 import { registerTripRoutes } from "./routes/trips";
 import { registerBillingRoutes } from "./routes/billing";
-
 export const app = new Hono<AppEnv>();
-
 /**
  * Last-resort handler for anything a route did not catch. The client gets a generic
  * message and a request id; the log gets the route pattern and the error's class name
@@ -70,11 +68,9 @@ app.onError((err, c) => {
   );
   return c.json({ error: "Something went wrong. Try again in a moment.", requestId }, 500);
 });
-
 // Server-Timing (total, auth, db, ...) so each request's cost shows in DevTools.
 // Durations only; never names, coordinates, or query text.
 app.use("/api/*", timing({ crossOrigin: false }));
-
 app.use("/api/*", async (c, next) => {
   const pools: Variables["pools"] = [];
   c.set("pools", pools);
@@ -86,7 +82,6 @@ app.use("/api/*", async (c, next) => {
     }
   }
 });
-
 app.use("*", async (c, next) => {
   await next();
   const noStore = c.req.path.startsWith("/api/") && c.req.path !== "/api/health";
@@ -97,7 +92,6 @@ app.use("*", async (c, next) => {
     extraCspSources: cspSourcesForHosts(extraCspHostsFromEnv(c.env)),
   });
 });
-
 app.use(
   "*",
   cors({
@@ -107,11 +101,9 @@ app.use(
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   }),
 );
-
 // Public routes: phone uploads (token, not cookie) and browser error reports.
 registerPublicRoutes(app);
 registerAuthRoutes(app);
-
 app.use("/api/*", async (c, next) => {
   if (
     c.req.path.startsWith("/api/auth") ||
