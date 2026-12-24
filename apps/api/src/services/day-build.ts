@@ -544,13 +544,11 @@ export async function buildDay(
   const userPlaceLabels = rows.placeLabels ?? new Map<string, string>();
   const overrides = rows.overrides ?? new Map<string, TimelineOverrideRow>();
   const originalModes = rows.originalModes ?? new Map<string, string>();
-
   await report({
     stage: "Building timeline",
     detail: `${dayVisits.length} visits ? ${dayActivities.length} journeys`,
     percent: 8,
   });
-
   const events = buildDayEvents(dayVisits, dayActivities);
   const ctx: DayBuildContext = {
     db,
@@ -568,7 +566,6 @@ export async function buildDay(
     drawnEnds: new Map<ActivityRow, { start: LatLon; end: LatLon }>(),
     journeyEnds: new Map<Record<string, unknown>, { from: number | null; to: number | null }>(),
   };
-
   // Journeys route concurrently (bounded): each is cache reads plus maybe OSRM and
   // Nominatim, and done one by one a busy day paid every round trip in sequence.
   // Budgets reserve synchronously, so the live-call caps still hold.
@@ -577,7 +574,6 @@ export async function buildDay(
   const enrichedActivities = await mapLimit(activityIdxs, DAY_ROUTE_CONCURRENCY, async (idx) =>
     enrichDayActivity(ctx, idx, activityProgress),
   );
-
   const connectorCandidates = buildConnectorCandidates(
     events,
     ctx.snappedStart,
@@ -588,17 +584,12 @@ export async function buildDay(
   const connectors = await mapLimit(connectorCandidates, DAY_ROUTE_CONCURRENCY, async (c) =>
     resolveConnector(ctx, c, connectorProgress),
   );
-
   const visitEvents = events.filter((e): e is VisitEvent => e.type === "visit");
   const placeNames = await resolveDayPlaceNames(ctx, collectUniqueCoords(visitEvents));
-
   await report({ stage: "Assembling day view", percent: 97 });
-
   const { enrichedVisits, visitNameByEvent } = assembleVisits(ctx, visitEvents, placeNames);
   applyResolvedPlaceNames(ctx, enrichedActivities, connectors, placeNames, visitNameByEvent);
-
   await report({ stage: "Ready", percent: 100 });
-
   return {
     date,
     visits: enrichedVisits,
