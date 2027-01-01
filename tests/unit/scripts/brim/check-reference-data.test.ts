@@ -43,7 +43,7 @@ describe("brim check-reference-data", () => {
       if (url.includes("dart-charge")) {
         return new Response("Not found", { status: 404 });
       }
-      return new Response("45p per business mile, 25p after 10,000 miles", { status: 200 });
+      return new Response("55p per business mile, 25p after 10,000 miles", { status: 200 });
     };
 
     const summary = await evaluateEntries(entries, {

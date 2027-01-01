@@ -70,7 +70,7 @@ server, and say so.
 - **Mileage** (`/mileage`): every car journey in a UK tax year (6 April to 5 April), opening on the latest year with car journeys
 - Mark journeys business or personal, with a purpose; mark all journeys to or from Work in one go (with HMRC's commuting note)
 - **Mark by place:** the places you drove to most that year, each with journeys and miles, marked business in one go with a purpose
-- HMRC approved mileage allowance: 45p a mile for the first 10,000 business miles, then 25p; motorcycles 24p
+- HMRC approved mileage allowance: 55p a mile for the first 10,000 business miles (45p for tax years up to 2025/26), then 25p; motorcycles 24p
 - Export the business journeys as CSV, or **Print or PDF** a claim (name, vehicle, optional registration, rate bands, every journey with time and purpose, totals, a warning for journeys with no purpose, and a note that it supports your records and is not tax advice)
 - Journey ends are named by your label, Google's name, Home or Work, then a street from places already looked up
 

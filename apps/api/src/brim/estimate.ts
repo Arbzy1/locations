@@ -535,16 +535,18 @@ async function estimateFromBody(
   }
 
   const miles = effectiveDistance / 1609.344;
+  const taxYearStart = ukTaxYearStartUtc(realNowIso);
   const ytd = await ytdMiles(
     db,
     tenant,
-    ukTaxYearStartUtc(realNowIso),
+    taxYearStart,
     realNowIso,
     vehicleInline?.kind,
   );
   const hmrc = hmrcAmapPence(miles, ytd, {
     kind: vehicleInline?.kind,
     passengers: body.passengers,
+    taxYear: Number(taxYearStart.slice(0, 4)),
   });
 
   const alternatives = await Promise.all(
@@ -593,8 +595,8 @@ async function estimateFromBody(
       approvedPence: hmrc.approvedPence,
       deltaPence: estimate.cost.totalPence.point - hmrc.approvedPence,
       ytdMiles: ytd,
-      bandMiles45: hmrc.bandMiles45,
-      bandMiles25: hmrc.bandMiles25,
+      bandMilesFirst: hmrc.bandMilesFirst,
+      bandMilesAfter: hmrc.bandMilesAfter,
       ...(hmrc.motorcycleMiles !== undefined ? { motorcycleMiles: hmrc.motorcycleMiles } : {}),
       ...(hmrc.passengerPence !== undefined ? { passengerPence: hmrc.passengerPence } : {}),
       crossedThreshold: hmrc.crossedThreshold,

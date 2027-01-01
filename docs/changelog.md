@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+HMRC mileage uses 55p a mile for the first 10,000 business miles from 6 April 2026, and still 45p for earlier tax years. The mileage page, CSV, printed claim and Journey cost all follow the tax year.
+
 New home page with pictures of the app, how it works in three steps, and what happens to your data. The public pages no longer scroll sideways on phones.
 
 Day View can show a day as a table, with the same stays and journeys as the timeline. Your choice is remembered.

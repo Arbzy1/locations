@@ -36,6 +36,7 @@ describe("mileageReport", () => {
     const r = mileageReport(
       [journey("2025-05-01T08:00:00Z", 10), journey("2025-05-01T18:00:00Z", 10, false), journey("2025-05-02T08:00:00Z", 12.34)],
       "car",
+      2025,
     );
     expect(r.journeys).toBe(2);
     expect(r.businessMiles).toBe(22.3);
@@ -51,17 +52,28 @@ describe("mileageReport", () => {
     const r = mileageReport(
       [journey("2025-09-01T08:00:00Z", 100), journey("2025-08-01T08:00:00Z", 9950)],
       "car",
+      2025,
     );
     expect(r.lines.map((l) => l.rate)).toEqual(["45p", "45p/25p"]);
     // 9,950 at 45p, then 50 at 45p and 50 at 25p.
-    expect(r.milesAt45).toBe(10000);
+    expect(r.milesAtFirst).toBe(10000);
     expect(r.milesAt25).toBe(50);
     expect(r.pence).toBe(10000 * 45 + 50 * 25);
     expect(r.milesLeftAtHigherRate).toBe(0);
   });
 
+  it("pays 55p from 2026/27, then 25p", () => {
+    const r = mileageReport([journey("2026-04-06T08:00:00Z", 9950), journey("2026-05-01T08:00:00Z", 100), journey("2026-05-02T08:00:00Z", 1)], "car", 2026);
+    expect(r.lines.map((l) => l.rate)).toEqual(["55p", "55p/25p", "25p"]);
+    expect(r.pence).toBe(10000 * 55 + 51 * 25);
+    const doc = mileageClaimHtml(r, { taxYearLabel: "2026/27", vehicle: "car", generatedOn: "1 Jan 2027" });
+    expect(doc).toContain("Car or van (55p a mile, 25p after 10,000)");
+    expect(doc).toContain("Miles at 55p");
+    expect(doc).not.toContain("45p");
+  });
+
   it("pays motorcycles 24p a mile with no threshold", () => {
-    const r = mileageReport([journey("2025-05-01T08:00:00Z", 12000)], "motorcycle");
+    const r = mileageReport([journey("2025-05-01T08:00:00Z", 12000)], "motorcycle", 2025);
     expect(r.lines[0]?.rate).toBe("24p");
     expect(r.pence).toBe(12000 * 24);
   });
@@ -77,6 +89,7 @@ describe("mileageCsv", () => {
     const r = mileageReport(
       [journey("2025-05-01T08:00:00Z", 10, true, { fromName: "Home", toName: "Office, Unit 2", purpose: 'Client "A" visit' })],
       "car",
+      2025,
     );
     expect(mileageCsv(r).split("\r\n")).toEqual([
       "Date,From,To,Miles,Purpose,Rate,Amount (£)",
@@ -87,7 +100,7 @@ describe("mileageCsv", () => {
   });
 
   it("stops spreadsheets running a cell as a formula", () => {
-    const r = mileageReport([journey("2025-05-01T08:00:00Z", 1, true, { purpose: "=HYPERLINK(1)" })], "car");
+    const r = mileageReport([journey("2025-05-01T08:00:00Z", 1, true, { purpose: "=HYPERLINK(1)" })], "car", 2025);
     expect(mileageCsv(r)).toContain("'=HYPERLINK(1)");
   });
 });
@@ -136,6 +149,7 @@ describe("mileageClaimHtml", () => {
       journey("2025-05-02T08:00:00Z", 4, true, { fromName: "Home", toName: "Supplier" }),
     ],
     "car",
+    2025,
   );
   const doc = mileageClaimHtml(report, {
     taxYearLabel: "2025/26",

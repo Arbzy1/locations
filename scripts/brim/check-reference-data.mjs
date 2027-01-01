@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 export const MAX_AGE_DAYS = 180;
 export const HMRC_AMAP_SOURCE_URL =
-  "https://www.gov.uk/government/publications/rates-and-allowances-travel-mileage-and-fuel-allowances/travel-mileage-and-fuel-allowances-rates-for-vehicles";
+  "https://www.gov.uk/government/publications/rates-and-allowances-travel-mileage-and-fuel-allowances/travel-mileage-and-fuel-rates-and-allowances";
 export const USER_AGENT = "Locations-BrimReferenceCheck/1.0 (https://github.com/Arbzy1/locations)";
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -308,8 +308,8 @@ async function inspectLiveDiff(entry, probe, ctx) {
   }
 
   if (entry.kind === "hmrc" && probe.body) {
-    if (!probe.body.includes("45p") || !probe.body.includes("25p")) {
-      diffs.push("Expected 45p/25p AMAP rates not matched in static HTML");
+    if (!probe.body.includes("55p") || !probe.body.includes("25p")) {
+      diffs.push("Expected 55p/25p AMAP rates not matched in static HTML");
     }
   }
 

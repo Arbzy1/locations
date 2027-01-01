@@ -163,8 +163,9 @@ export async function journeySummaryHandler(c: BrimContext) {
 
   const actualPence = rows.reduce((sum, j) => sum + (snap(j).cost?.totalPence?.point ?? 0), 0);
   const passengerPence = rows.reduce((sum, j) => sum + (snap(j).hmrc?.passengerPence ?? 0), 0);
-  const carHmrc = hmrcAmapPence(carVanMiles, 0, { kind: "car" });
-  const motoHmrc = hmrcAmapPence(motoMiles, 0, { kind: "motorcycle" });
+  const taxYear = Number(yearStart.slice(0, 4));
+  const carHmrc = hmrcAmapPence(carVanMiles, 0, { kind: "car", taxYear });
+  const motoHmrc = hmrcAmapPence(motoMiles, 0, { kind: "motorcycle", taxYear });
   void kindById;
 
   return c.json({

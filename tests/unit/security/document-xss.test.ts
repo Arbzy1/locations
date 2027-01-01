@@ -12,6 +12,7 @@ const claim = (s: string) =>
     mileageReport(
       [{ start: "2025-05-01T08:00:00Z", date: "2025-05-01", distanceMeters: 5 * METRES_PER_MILE, business: true, fromName: s, toName: s, purpose: s }],
       "car",
+      2025,
     ),
     { taxYearLabel: "2025/26", vehicle: "car", name: s, registration: s, generatedOn: "1 May 2025", timeOf: () => s },
   );

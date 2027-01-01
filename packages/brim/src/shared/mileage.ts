@@ -1,10 +1,10 @@
 /**
  * UK business mileage from real Timeline journeys: tax-year dates, HMRC approved
- * mileage allowance per journey (45p then 25p after 10,000 miles, motorcycles 24p),
+ * mileage allowance per journey (55p, or 45p up to 2025/26, then 25p after 10,000 miles; motorcycles 24p),
  * and the CSV a claim is made from. Pure, so the browser and the API agree.
  */
 
-import { hmrcAmapPence } from './hmrc.js';
+import { hmrcAmapPence, hmrcFirstBandPence } from './hmrc.js';
 
 export type MileageVehicle = 'car' | 'motorcycle';
 
@@ -50,7 +50,7 @@ export type MileageLine = {
   toName: string;
   miles: number;
   purpose: string;
-  /** "45p", "25p", "24p" or "45p/25p" when the journey crosses 10,000 miles. */
+  /** "55p" ("45p" up to 2025/26), "25p", "24p" or "55p/25p" when the journey crosses 10,000 miles. */
   rate: string;
   pence: number;
 };
@@ -60,26 +60,39 @@ export type MileageReport = {
   businessMiles: number;
   journeys: number;
   pence: number;
-  milesAt45: number;
+  /** Pence a mile for the first 10,000 miles of this tax year (cars and vans). */
+  firstPence: number;
+  milesAtFirst: number;
   milesAt25: number;
   /** Business miles left at the higher rate this tax year (cars and vans). */
   milesLeftAtHigherRate: number;
 };
 
-/** Business journeys in time order, each priced with the miles claimed before it. */
-export function mileageReport(journeys: MileageJourneyInput[], vehicle: MileageVehicle): MileageReport {
+/** One tax year's business journeys in time order, each priced with the miles claimed before it. */
+export function mileageReport(
+  journeys: MileageJourneyInput[],
+  vehicle: MileageVehicle,
+  taxYear: number,
+): MileageReport {
+  const firstPence = hmrcFirstBandPence(taxYear);
   const business = journeys.filter((j) => j.business).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
   const lines: MileageLine[] = [];
   let ytd = 0;
   let pence = 0;
-  let milesAt45 = 0;
+  let milesAtFirst = 0;
   let milesAt25 = 0;
   for (const j of business) {
     const miles = claimMiles(j.distanceMeters);
-    const amap = hmrcAmapPence(miles, ytd, { kind: vehicle === 'motorcycle' ? 'motorcycle' : 'car' });
+    const amap = hmrcAmapPence(miles, ytd, { kind: vehicle === 'motorcycle' ? 'motorcycle' : 'car', taxYear });
     const linePence = Math.round(amap.approvedPence);
     const rate =
-      vehicle === 'motorcycle' ? '24p' : amap.crossedThreshold ? '45p/25p' : amap.bandMiles25 > 0 ? '25p' : '45p';
+      vehicle === 'motorcycle'
+        ? '24p'
+        : amap.crossedThreshold
+          ? `${firstPence}p/25p`
+          : amap.bandMilesAfter > 0
+            ? '25p'
+            : `${firstPence}p`;
     lines.push({
       start: j.start,
       date: j.date,
@@ -92,15 +105,16 @@ export function mileageReport(journeys: MileageJourneyInput[], vehicle: MileageV
     });
     ytd = Math.round((ytd + miles) * 10) / 10;
     pence += linePence;
-    milesAt45 += amap.bandMiles45;
-    milesAt25 += amap.bandMiles25;
+    milesAtFirst += amap.bandMilesFirst;
+    milesAt25 += amap.bandMilesAfter;
   }
   return {
     lines,
     businessMiles: ytd,
     journeys: lines.length,
     pence,
-    milesAt45: Math.round(milesAt45 * 10) / 10,
+    firstPence,
+    milesAtFirst: Math.round(milesAtFirst * 10) / 10,
     milesAt25: Math.round(milesAt25 * 10) / 10,
     milesLeftAtHigherRate: vehicle === 'motorcycle' ? 0 : Math.max(0, Math.round((10_000 - ytd) * 10) / 10),
   };
@@ -206,11 +220,11 @@ function html(text: string | number): string {
  * the HMRC bands, every business journey with its purpose, and the totals.
  */
 export function mileageClaimHtml(report: MileageReport, meta: MileageClaimMeta): string {
-  const vehicleText = meta.vehicle === 'motorcycle' ? 'Motorcycle (24p a mile)' : 'Car or van (45p a mile, 25p after 10,000)';
+  const vehicleText = meta.vehicle === 'motorcycle' ? 'Motorcycle (24p a mile)' : `Car or van (${report.firstPence}p a mile, 25p after 10,000)`;
   const bands =
     meta.vehicle === 'motorcycle'
       ? `<tr><td>Miles at 24p</td><td class="n">${report.businessMiles.toFixed(1)}</td></tr>`
-      : `<tr><td>Miles at 45p</td><td class="n">${report.milesAt45.toFixed(1)}</td></tr>` +
+      : `<tr><td>Miles at ${report.firstPence}p</td><td class="n">${report.milesAtFirst.toFixed(1)}</td></tr>` +
         `<tr><td>Miles at 25p</td><td class="n">${report.milesAt25.toFixed(1)}</td></tr>`;
   const missing = report.lines.filter((l) => !l.purpose.trim()).length;
   const rows = report.lines
