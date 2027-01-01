@@ -63,7 +63,7 @@ const GUIDES: Record<string, PageMeta> = {
   "hmrc-mileage-from-google-timeline": {
     title: "Business mileage for HMRC from your Google Timeline",
     description:
-      "Rebuild last tax year's business journeys from your Timeline for a Self Assessment claim at 45p and 25p a mile.",
+      "Rebuild last tax year's business journeys from your Timeline for a Self Assessment claim at HMRC's mileage rates.",
     type: "article",
     jsonLdType: "Article",
   },

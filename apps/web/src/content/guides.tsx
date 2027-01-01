@@ -166,7 +166,7 @@ export const GUIDE_BODIES: Record<GuideSlug, ReactNode> = {
       <p>
         If you are self-employed and drive for work, you can claim HMRC&apos;s approved mileage rates instead of actual car costs:{' '}
         <strong>45p a mile for the first 10,000 business miles</strong> in a tax year and <strong>25p</strong> after that (motorcycles
-        24p). The Self Assessment deadline for online returns is <strong>31 January</strong>.
+        24p). From 6 April 2026 the first 10,000 miles are paid at <strong>55p</strong>. The Self Assessment deadline for online returns is <strong>31 January</strong>.
       </p>
       <H>What HMRC expects you to record</H>
       <ul className="list-disc space-y-1 pl-5">

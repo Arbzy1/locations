@@ -59,8 +59,9 @@ export default function MileagePage() {
           toName: j.toName,
         })),
         vehicle,
+        taxYear,
       ),
-    [journeys, vehicle],
+    [journeys, vehicle, taxYear],
   );
   const lineByStart = useMemo(() => new Map(report.lines.map((l) => [l.start, l])), [report]);
   const visible = onlyBusiness ? journeys.filter((j) => j.business) : journeys;
@@ -159,7 +160,7 @@ export default function MileagePage() {
           <span className="mb-1 block">Vehicle</span>
           <select
             className={selectClass}
-            title="Cars and vans get 45p a mile, then 25p after 10,000 miles; motorcycles 24p"
+            title={`Cars and vans get ${report.firstPence}p a mile, then 25p after 10,000 miles; motorcycles 24p`}
             value={vehicle}
             onChange={(e) => setVehicle(e.target.value as MileageVehicle)}
           >
@@ -220,7 +221,7 @@ export default function MileagePage() {
           {vehicle === 'motorcycle'
             ? 'Motorcycles: 24p a mile all year.'
             : report.milesLeftAtHigherRate > 0
-              ? `45p a mile for the first 10,000 business miles, then 25p. ${formatNumber(report.milesLeftAtHigherRate, undefined, UK_LOCALE)} miles left at 45p this tax year.`
+              ? `${report.firstPence}p a mile for the first 10,000 business miles, then 25p. ${formatNumber(report.milesLeftAtHigherRate, undefined, UK_LOCALE)} miles left at ${report.firstPence}p this tax year.`
               : `Over 10,000 business miles: ${formatNumber(report.milesAt25, undefined, UK_LOCALE)} miles at 25p.`}{' '}
           Miles come from your Timeline and may differ from the road distance.
         </p>

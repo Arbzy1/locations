@@ -44,11 +44,13 @@ export * from './types.js';
 export { parseMapsUrl, isMapsShortUrl, type MapsParseResult } from './maps-url.js';
 export {
   hmrcAmapPence,
+  hmrcFirstBandPence,
   ukTaxYearStartUtc,
   HMRC_AMAP_MOTORCYCLE_PENCE,
   HMRC_AMAP_PASSENGER_PENCE,
   HMRC_AMAP_PENCE_AFTER,
   HMRC_AMAP_PENCE_FIRST,
+  HMRC_AMAP_PENCE_FIRST_TO_2025,
   HMRC_AMAP_THRESHOLD_MILES,
   type HmrcAmapOptions,
 } from './hmrc.js';
