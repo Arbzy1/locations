@@ -30,6 +30,26 @@ export function assertLocalDatabase(url) {
   return url;
 }
 
+/**
+ * Stripe test-mode billing for the e2e spec (tests/e2e/50-billing.spec.ts).
+ * Only the STRIPE_TEST_* names are read, so a live key sitting in the shell
+ * under STRIPE_SECRET_KEY can never reach the local Worker, and a key that
+ * is not test-mode is refused outright. Returns worker env-file lines.
+ */
+export function stripeTestEnvLines(env = process.env) {
+  const key = env.STRIPE_TEST_SECRET_KEY?.trim() ?? "";
+  if (!key) return "";
+  if (!key.startsWith("sk_test_")) {
+    throw new Error("STRIPE_TEST_SECRET_KEY must be a Stripe test-mode key (sk_test_...). Refusing to start.");
+  }
+  const lines = [`STRIPE_SECRET_KEY=${key}`];
+  const webhook = env.STRIPE_TEST_WEBHOOK_SECRET?.trim();
+  if (webhook) lines.push(`STRIPE_WEBHOOK_SECRET=${webhook}`);
+  const price = env.STRIPE_TEST_PRICE_MONTHLY?.trim();
+  if (price) lines.push(`STRIPE_PRICE_MONTHLY=${price}`);
+  return `${lines.join("\n")}\n`;
+}
+
 function fail(message) {
   console.error(`\n${message}`);
   process.exit(1);
@@ -75,11 +95,17 @@ function main() {
   run("npm", ["run", "db:import-demo"], env, true);
 
   // With --env-file, Wrangler ignores .dev.vars, which may hold a real database.
+  let stripeLines = "";
+  try {
+    stripeLines = stripeTestEnvLines();
+  } catch (err) {
+    fail(err.message);
+  }
   const secrets = mkdtempSync(join(tmpdir(), "locations-dev-"));
   const envFile = join(secrets, "worker.env");
   writeFileSync(
     envFile,
-    `DATABASE_URL=${assertLocalDatabase(db.CI_DB_APP_URL)}\nBETTER_AUTH_SECRET=${randomBytes(32).toString("hex")}\n`,
+    `DATABASE_URL=${assertLocalDatabase(db.CI_DB_APP_URL)}\nBETTER_AUTH_SECRET=${randomBytes(32).toString("hex")}\n${stripeLines}`,
     { mode: 0o600 },
   );
   ensureWebDist();
