@@ -64,6 +64,12 @@ jobs:
       - run: npm run build:all
       # The same command a new contributor runs, so this also proves `npm run dev:local`.
       - name: Start the app
+        env:
+          # Empty until the owner adds them; tests/e2e/50-billing.spec.ts
+          # then skips with the missing names. Test mode only.
+          STRIPE_TEST_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+          STRIPE_TEST_WEBHOOK_SECRET: ${{ secrets.STRIPE_TEST_WEBHOOK_SECRET }}
+          STRIPE_TEST_PRICE_MONTHLY: ${{ secrets.STRIPE_TEST_PRICE_MONTHLY }}
         run: |
           npm run dev:local -- --no-web > wrangler.log 2>&1 &
           for i in $(seq 1 180); do
@@ -74,6 +80,9 @@ jobs:
       - name: Run Playwright e2e
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:8787
+          STRIPE_TEST_SECRET_KEY: ${{ secrets.STRIPE_TEST_SECRET_KEY }}
+          STRIPE_TEST_WEBHOOK_SECRET: ${{ secrets.STRIPE_TEST_WEBHOOK_SECRET }}
+          STRIPE_TEST_PRICE_MONTHLY: ${{ secrets.STRIPE_TEST_PRICE_MONTHLY }}
         run: npm run test:e2e
       - name: Show the Worker log
         if: failure()

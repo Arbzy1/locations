@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertLocalDatabase, readPairs } from "../../../../scripts/dev-local.mjs";
+import { assertLocalDatabase, readPairs, stripeTestEnvLines } from "../../../../scripts/dev-local.mjs";
 
 describe("dev:local", () => {
   it("only ever accepts its own Docker database", () => {
@@ -21,5 +21,19 @@ describe("dev:local", () => {
       DEMO_EMAIL: "demo@example.test",
       DEMO_PASSWORD: "a=b-c",
     });
+  });
+
+  it("forwards only Stripe test-mode billing vars to the local Worker", () => {
+    expect(stripeTestEnvLines({})).toBe("");
+    // A live key under the production name is never read.
+    expect(stripeTestEnvLines({ STRIPE_SECRET_KEY: "sk_live_made-up" })).toBe("");
+    expect(() => stripeTestEnvLines({ STRIPE_TEST_SECRET_KEY: "sk_live_made-up" })).toThrow(/test-mode/);
+    expect(
+      stripeTestEnvLines({
+        STRIPE_TEST_SECRET_KEY: "sk_test_made-up",
+        STRIPE_TEST_WEBHOOK_SECRET: "whsec_made-up",
+        STRIPE_TEST_PRICE_MONTHLY: "price_made-up",
+      }),
+    ).toBe("STRIPE_SECRET_KEY=sk_test_made-up\nSTRIPE_WEBHOOK_SECRET=whsec_made-up\nSTRIPE_PRICE_MONTHLY=price_made-up\n");
   });
 });
